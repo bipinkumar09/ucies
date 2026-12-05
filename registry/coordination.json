@@ -210,7 +210,8 @@
         "PROD-UCIES-006",
         "PROD-UCIES-007",
         "PROD-UCIES-008",
-        "PROD-UCIES-009"
+        "PROD-UCIES-009",
+        "PROD-UCIES-010"
       ],
       "verification": "Compare the complete branch diff with the artifact ledger; every path must appear once, exist, and map back to at least one requirement."
     },
@@ -247,7 +248,8 @@
         "PROD-UCIES-004",
         "PROD-UCIES-008",
         "PROD-UCIES-007",
-        "PROD-UCIES-009"
+        "PROD-UCIES-009",
+        "PROD-UCIES-010"
       ],
       "verification": "Review the mapped plan and code; keep the issue open until its full production closure criteria and evidence are satisfied."
     },
@@ -667,6 +669,16 @@
         "ISS-025-SCOPE",
         "PR-SCOPE-001"
       ]
+    },
+    {
+      "id": "PROD-UCIES-010",
+      "path": "src/ucies/gates.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
     }
   ],
   "work_items": [
@@ -735,6 +747,7 @@
         "scripts/validate_coordination.py",
         "scripts/validate_registries.py",
         "src/ucies/enforce.py",
+        "src/ucies/gates.py",
         "src/ucies/models.py",
         "tests/test_enforcement.py"
       ],
@@ -782,7 +795,8 @@
         "PROD-UCIES-006",
         "PROD-UCIES-007",
         "PROD-UCIES-008",
-        "PROD-UCIES-009"
+        "PROD-UCIES-009",
+        "PROD-UCIES-010"
       ],
       "required_review_scopes": [
         "architecture"
