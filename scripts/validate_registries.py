@@ -81,6 +81,12 @@ def main():
         # Runtime packages cannot rely on a repository-relative YAML file, so
         # enforce.py carries an installable status snapshot. Fail CI on drift.
         enforcement_source = (ROOT / "src" / "ucies" / "enforce.py").read_text(encoding="utf-8")
+        adoption_match = re.search(r'^_LAW_REGISTRY_ADOPTION_STATUS = "([^"]+)"$', enforcement_source, re.M)
+        registry_adoption_match = re.search(r"^status:\s*(.+)$", laws_text or "", re.M)
+        if not adoption_match or not registry_adoption_match:
+            fail(4, "could not compare runtime and registry-wide law adoption status")
+        elif adoption_match.group(1) != registry_adoption_match.group(1).strip().strip('"').strip("'"):
+            fail(4, "runtime registry-wide adoption status differs from registry/laws.yaml")
         runtime_status = dict(re.findall(r'"(LAW-\d{3})": "(defined|principle_only|adopted)"', enforcement_source))
         registry_status = {law["id"]: law.get("status", "") for law in laws if "id" in law}
         if runtime_status != registry_status:

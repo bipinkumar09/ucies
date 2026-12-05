@@ -27,6 +27,7 @@ from typing import List, Optional, Dict, Tuple
 # Kept in sync with registry/laws.yaml by scripts/validate_registries.py.  The
 # runtime library is installable without repository files, so it cannot safely
 # discover policy state from a checkout-relative path.
+_LAW_REGISTRY_ADOPTION_STATUS = "partially-specified; adoption-pending"
 _LAW_REGISTRY_STATUS: Dict[str, str] = {
     "LAW-001": "principle_only", "LAW-002": "principle_only", "LAW-003": "defined",
     "LAW-004": "principle_only", "LAW-005": "principle_only", "LAW-006": "defined",
@@ -51,7 +52,8 @@ class EnforcementResult:
     """Outcome of a single enforcement check."""
 
     __slots__ = (
-        "law_id", "passed", "candidate_passed", "registry_status", "message", "detail"
+        "law_id", "passed", "candidate_passed", "registry_status",
+        "registry_adoption_status", "message", "detail"
     )
 
     def __init__(
@@ -64,9 +66,14 @@ class EnforcementResult:
         self.law_id = law_id
         self.candidate_passed = passed
         self.registry_status = _LAW_REGISTRY_STATUS.get(law_id, "not_a_registry_law")
+        self.registry_adoption_status = _LAW_REGISTRY_ADOPTION_STATUS
         # Draft and principle-only controls are useful candidate predicates,
         # but cannot be represented as operative legal/policy compliance.
-        self.passed = passed and self.registry_status == "adopted"
+        self.passed = (
+            passed
+            and self.registry_status == "adopted"
+            and self.registry_adoption_status == "adopted"
+        )
         self.message = message
         self.detail = detail or {}
 
@@ -76,6 +83,7 @@ class EnforcementResult:
             "passed": self.passed,
             "candidate_passed": self.candidate_passed,
             "registry_status": self.registry_status,
+            "registry_adoption_status": self.registry_adoption_status,
             "message": self.message,
             "detail": self.detail,
         }

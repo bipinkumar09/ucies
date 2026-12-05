@@ -37,6 +37,7 @@ from ucies.enforce import (
     enforce_law_036_assessment_supremacy,
     EnforcementResult,
 )
+import ucies.enforce as enforcement_module
 from ucies.gates import (
     CACAGate,
     CACAGateTracker,
@@ -566,6 +567,7 @@ def test_enforcement_result_to_dict():
         "passed": False,
         "candidate_passed": True,
         "registry_status": "principle_only",
+        "registry_adoption_status": "partially-specified; adoption-pending",
         "message": "ok",
         "detail": {},
     }
@@ -584,6 +586,17 @@ def test_candidate_law_predicate_does_not_claim_effective_compliance():
     assert principle.registry_status == "principle_only"
     assert unknown.passed is False
     assert unknown.registry_status == "not_a_registry_law"
+
+
+def test_law_and_registry_must_both_be_adopted_for_pass(monkeypatch):
+    monkeypatch.setitem(enforcement_module._LAW_REGISTRY_STATUS, "LAW-003", "adopted")
+    pending = EnforcementResult("LAW-003", True)
+    assert pending.candidate_passed is True
+    assert pending.passed is False
+
+    monkeypatch.setattr(enforcement_module, "_LAW_REGISTRY_ADOPTION_STATUS", "adopted")
+    adopted = EnforcementResult("LAW-003", True)
+    assert adopted.passed is True
 
 
 def test_enforcement_result_repr():
