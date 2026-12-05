@@ -36,3 +36,6 @@ jobs:
 
       - name: Run enforcement tests
         run: python -m pytest -q
+
+      - name: Validate contracts with conformance checker
+        run: python scripts/check_conformance.py tests/fixtures/

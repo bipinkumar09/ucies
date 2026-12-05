@@ -1,0 +1,6 @@
+{
+  "gates": [
+    {"id": "G1", "name": "Baseline", "status": "PASSED", "valid_until": "2027-12-05T10:00:00Z"},
+    {"id": "G2", "name": "Assessment", "status": "NOT_STARTED"}
+  ]
+}

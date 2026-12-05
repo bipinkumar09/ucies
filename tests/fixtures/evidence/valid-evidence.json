@@ -1,0 +1,9 @@
+{
+  "id": "EV-0001",
+  "source": "Test source",
+  "acquisition_method": "manual",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "owner": "test-owner",
+  "epistemic_status": "OBSERVED",
+  "confidence": 0.9
+}

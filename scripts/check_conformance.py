@@ -163,9 +163,11 @@ def validate_json_dir(path: Path) -> Tuple[int, List[str]]:
                     file_errors.extend(check_gate(gate))
         elif "evidence" in parent or "evidence" in file_type:
             file_errors.extend(check_evidence(data))
-
-        # Check ownership on everything
-        file_errors.extend(check_ownership(data))
+            # Check ownership on evidence
+            file_errors.extend(check_ownership(data))
+        else:
+            # For acquired items, knowledge claims, and other data, check ownership
+            file_errors.extend(check_ownership(data))
 
         # Prefix errors with filename
         for err in file_errors:

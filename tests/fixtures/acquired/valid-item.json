@@ -1,0 +1,9 @@
+{
+  "id": "AIT-0001",
+  "epistemic_status": "OBSERVED",
+  "source": "Test source",
+  "timestamp": "2026-12-05T10:00:00Z",
+  "owner": "test-owner",
+  "acquisition_method": "manual",
+  "context": {"domain": "test", "scope": "test"}
+}
