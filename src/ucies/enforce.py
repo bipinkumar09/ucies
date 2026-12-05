@@ -91,8 +91,16 @@ class EnforcementResult:
         detail: Optional[dict] = None,
         implementation_status: Optional[str] = None,
     ) -> None:
+        if not isinstance(law_id, str) or not law_id.strip() or law_id != law_id.strip():
+            raise ValueError("law/control ID must be a non-empty string")
+        if not isinstance(passed, bool):
+            raise ValueError("predicate result must be a bool")
+        if not isinstance(message, str):
+            raise ValueError("enforcement message must be a string")
         if detail is not None and not isinstance(detail, dict):
             raise ValueError("enforcement detail must be a JSON object")
+        if implementation_status is not None and not isinstance(implementation_status, str):
+            raise ValueError("implementation status must be a string")
         registered_law = law_id in _LAW_REGISTRY_STATUS
         known_internal_control = law_id in _INTERNAL_CONTROL_IDS
         if not registered_law and not known_internal_control:
@@ -100,10 +108,10 @@ class EnforcementResult:
                 raise ValueError("unregistered law/control IDs cannot be promoted to an implemented status")
             implementation = "not_implemented"
         else:
-            implementation = implementation_status or _LAW_IMPLEMENTATION_STATUS.get(
+            implementation = implementation_status if implementation_status is not None else _LAW_IMPLEMENTATION_STATUS.get(
                 law_id, "internal_control"
             )
-        if implementation not in {
+        if not isinstance(implementation, str) or implementation not in {
             "not_implemented", "partial", "verified", "internal_control"
         }:
             raise ValueError(f"invalid implementation status: {implementation}")

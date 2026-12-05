@@ -706,6 +706,24 @@ def test_enforcement_result_to_dict():
     }
 
 
+@pytest.mark.parametrize(
+    "law_id,predicate,message,implementation_status",
+    [
+        ("LAW-003", "false", "bad predicate", None),
+        ("LAW-003", True, "ok", []),
+        (" LAW-003", True, "ok", None),
+        ("LAW-003", True, 7, None),
+    ],
+)
+def test_enforcement_result_rejects_malformed_status_inputs(
+    law_id, predicate, message, implementation_status
+):
+    with pytest.raises(ValueError):
+        EnforcementResult(
+            law_id, predicate, message, implementation_status=implementation_status
+        )
+
+
 def test_enforcement_result_and_nested_detail_cannot_be_tampered_with():
     result = EnforcementResult(
         "LAW-003", True, detail={"decision": {"reasons": ["missing durable store"]}}
