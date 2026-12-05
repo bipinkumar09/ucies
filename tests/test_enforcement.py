@@ -1,15 +1,14 @@
 """Comprehensive test suite for UCIES enforcement system.
 
 Tests every law, every model, every enforcement function.
+All tests use pytest assert idiom (no return values).
 """
 
-import sys
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from typing import List
 
-# Add src to path
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+import pytest
 
 from ucies.models import (
     AcquiredItem,
@@ -48,8 +47,11 @@ from ucies.gates import (
 )
 
 
-def create_test_acquired_item(**kwargs) -> AcquiredItem:
-    """Create a valid test AcquiredItem with optional overrides."""
+# ---------------------------------------------------------------------------
+# Test fixtures
+# ---------------------------------------------------------------------------
+
+def create_item(**kwargs) -> AcquiredItem:
     defaults = {
         "id": "AIT-0001",
         "name": "Test Item",
@@ -64,8 +66,7 @@ def create_test_acquired_item(**kwargs) -> AcquiredItem:
     return AcquiredItem(**defaults)
 
 
-def create_test_evidence(**kwargs) -> EvidenceRecord:
-    """Create a valid test EvidenceRecord with optional overrides."""
+def create_evidence(**kwargs) -> EvidenceRecord:
     defaults = {
         "id": "EV-0001",
         "source": "Test Source",
@@ -79,8 +80,7 @@ def create_test_evidence(**kwargs) -> EvidenceRecord:
     return EvidenceRecord(**defaults)
 
 
-def create_test_knowledge(**kwargs) -> KnowledgeClaim:
-    """Create a valid test KnowledgeClaim with optional overrides."""
+def create_knowledge(**kwargs) -> KnowledgeClaim:
     defaults = {
         "id": "KNO-0001",
         "state": "NEWLY_ACQUIRED",
@@ -92,8 +92,7 @@ def create_test_knowledge(**kwargs) -> KnowledgeClaim:
     return KnowledgeClaim(**defaults)
 
 
-def create_test_audit(**kwargs) -> AuditRecord:
-    """Create a valid test AuditRecord with optional overrides."""
+def create_audit(**kwargs) -> AuditRecord:
     defaults = {
         "id": "AUD-0001",
         "record_type": "test",
@@ -108,451 +107,492 @@ def create_test_audit(**kwargs) -> AuditRecord:
     return AuditRecord(**defaults)
 
 
-def test_epistemic_status_enforcement() -> List[str]:
-    """Test LAW-003: epistemic status enforcement."""
-    errors: List[str] = []
-    
-    # Valid status
-    item = create_test_acquired_item(epistemic_status="OBSERVED")
+# ---------------------------------------------------------------------------
+# Epistemic status enforcement (LAW-003, LAW-004)
+# ---------------------------------------------------------------------------
+
+def test_valid_epistemic_status_passes():
+    item = create_item(epistemic_status="OBSERVED")
     results = enforce_epistemic_status(item)
-    if not all(r.passed for r in results):
-        errors.append("LAW-003: Valid status OBSERVED should pass")
-    
-    # Invalid status
-    try:
-        bad_item = create_test_acquired_item(epistemic_status="INVALID_STATUS")
-        errors.append("LAW-003: Invalid status should raise ValueError")
-    except ValueError:
-        pass  # Expected
-    
-    return errors
+    assert all(r.passed for r in results)
 
 
-def test_knowledge_state_machine() -> List[str]:
-    """Test 12-state knowledge state machine."""
-    errors: List[str] = []
-    
-    # Valid initial state
-    claim = create_test_knowledge(state="NEWLY_ACQUIRED")
-    if claim.state != "NEWLY_ACQUIRED":
-        errors.append("State machine: Initial state should be NEWLY_ACQUIRED")
-    
-    # Valid transition
-    claim.transition("UNDER_ASSESSMENT", "test_owner", "contract-001")
-    if claim.state != "UNDER_ASSESSMENT":
-        errors.append("State machine: Transition to UNDER_ASSESSMENT should work")
-    
-    # Invalid transition
-    try:
-        claim.transition("ACCEPTED_WITHIN_SCOPE", "test_owner", "contract-002")
-        errors.append("State machine: Invalid transition should raise ValueError")
-    except ValueError:
-        pass  # Expected
-    
-    # All 12 states are valid
-    for state in VALID_KNOWLEDGE_STATES:
-        if state not in LEGAL_TRANSITIONS:
-            errors.append(f"State machine: State {state} missing from transitions")
-    
-    return errors
+def test_invalid_epistemic_status_raises():
+    with pytest.raises(ValueError):
+        create_item(epistemic_status="INVALID_STATUS")
 
 
-def test_memory_class_enforcement() -> List[str]:
-    """Test memory class system (7 classes, no cross-class joins)."""
-    errors: List[str] = []
-    
-    # Same class access
-    results = enforce_no_cross_class_access(MemoryClass.MEM_E, MemoryClass.MEM_E)
-    if not results[0].passed:
-        errors.append("Memory class: Same class access should pass")
-    
-    # Different class access
-    results = enforce_no_cross_class_access(MemoryClass.MEM_E, MemoryClass.MEM_K)
-    if results[0].passed:
-        errors.append("Memory class: Cross-class access should fail")
-    
-    # All 7 classes exist
-    expected_classes = {
-        "MEM-W", "MEM-E", "MEM-K", "MEM-M", "MEM-D", "MEM-P", "MEM-U"
+def test_all_14_statuses_are_valid():
+    expected = {
+        "OBSERVED", "REPORTED", "RECORDED", "INFERRED", "HYPOTHESISED", "ASSUMED",
+        "SIMULATED", "EXPERIMENTALLY_VALIDATED", "INDEPENDENTLY_VERIFIED",
+        "DISPUTED", "UNKNOWN", "INACCESSIBLE", "UNOBSERVABLE", "INAPPLICABLE"
     }
-    actual_classes = {cls.value for cls in MemoryClass}
-    if expected_classes != actual_classes:
-        errors.append(f"Memory class: Missing classes {expected_classes - actual_classes}")
-    
-    return errors
+    assert VALID_EPISTEMIC_STATUSES == expected
 
 
-def test_ownership_validator() -> List[str]:
-    """Test ownership validator (one canonical owner per element)."""
-    errors: List[str] = []
-    
-    # Single owner
+# ---------------------------------------------------------------------------
+# Knowledge state machine (12-state)
+# ---------------------------------------------------------------------------
+
+def test_initial_state_is_newly_acquired():
+    claim = create_knowledge(state="NEWLY_ACQUIRED")
+    assert claim.state == "NEWLY_ACQUIRED"
+
+
+def test_valid_transition_works():
+    claim = create_knowledge(state="NEWLY_ACQUIRED")
+    claim.transition("UNDER_ASSESSMENT", "test_owner", "contract-001")
+    assert claim.state == "UNDER_ASSESSMENT"
+
+
+def test_invalid_transition_raises():
+    claim = create_knowledge(state="NEWLY_ACQUIRED")
+    with pytest.raises(ValueError):
+        claim.transition("ACCEPTED_WITHIN_SCOPE", "test_owner", "contract-002")
+
+
+def test_all_12_states_in_transitions():
+    for state in VALID_KNOWLEDGE_STATES:
+        assert state in LEGAL_TRANSITIONS, f"State {state} missing from transitions"
+
+
+def test_terminal_states_have_no_outgoing():
+    terminals = {"SUPERSEDED", "EXPIRED", "RETRACTED", "WITHDRAWN"}
+    for state in terminals:
+        assert LEGAL_TRANSITIONS[state] == frozenset(), f"Terminal state {state} should have no outgoing transitions"
+
+
+# ---------------------------------------------------------------------------
+# Memory class system (7 classes)
+# ---------------------------------------------------------------------------
+
+def test_same_class_access_passes():
+    results = enforce_no_cross_class_access(MemoryClass.MEM_E, MemoryClass.MEM_E)
+    assert results[0].passed
+
+
+def test_cross_class_access_fails():
+    results = enforce_no_cross_class_access(MemoryClass.MEM_E, MemoryClass.MEM_K)
+    assert not results[0].passed
+
+
+def test_all_7_memory_classes_exist():
+    expected = {"MEM-W", "MEM-E", "MEM-K", "MEM-M", "MEM-D", "MEM-P", "MEM-U"}
+    actual = {cls.value for cls in MemoryClass}
+    assert actual == expected
+
+
+# ---------------------------------------------------------------------------
+# Ownership validator
+# ---------------------------------------------------------------------------
+
+def test_single_owner_passes():
     results = enforce_single_owner("test-id", ["owner1"])
-    if not results[0].passed:
-        errors.append("Ownership: Single owner should pass")
-    
-    # Multiple owners
+    assert results[0].passed
+
+
+def test_multiple_owners_fails():
     results = enforce_single_owner("test-id", ["owner1", "owner2"])
-    if results[0].passed:
-        errors.append("Ownership: Multiple owners should fail")
-    
-    # No owners
+    assert not results[0].passed
+
+
+def test_no_owners_fails():
     results = enforce_single_owner("test-id", [])
-    if results[0].passed:
-        errors.append("Ownership: No owners should fail")
-    
-    return errors
+    assert not results[0].passed
 
 
-def test_traceability() -> List[str]:
-    """Test traceability (source, context, chain)."""
-    errors: List[str] = []
-    
-    # Valid item
-    item = create_test_acquired_item()
+# ---------------------------------------------------------------------------
+# Traceability
+# ---------------------------------------------------------------------------
+
+def test_valid_item_passes_traceability():
+    item = create_item()
     results = enforce_traceability(item)
-    if not all(r.passed for r in results):
-        errors.append("Traceability: Valid item should pass")
-    
-    # Missing source
-    bad_item = create_test_acquired_item(source="")
-    results = enforce_traceability(bad_item)
-    if all(r.passed for r in results):
-        errors.append("Traceability: Missing source should fail")
-    
-    return errors
+    assert all(r.passed for r in results)
 
 
-def test_evidence_integrity() -> List[str]:
-    """Test evidence integrity (LAW-006)."""
-    errors: List[str] = []
-    
-    # Valid evidence
-    record = create_test_evidence()
+def test_missing_source_fails_traceability():
+    item = create_item(source="")
+    results = enforce_traceability(item)
+    assert not all(r.passed for r in results)
+
+
+# ---------------------------------------------------------------------------
+# Evidence integrity (LAW-006)
+# ---------------------------------------------------------------------------
+
+def test_valid_evidence_passes_hash_check():
+    record = create_evidence()
     results = enforce_evidence_integrity(record)
     hash_checks = [r for r in results if "HASH" in r.law_id]
-    if not all(r.passed for r in hash_checks):
-        errors.append("Evidence: Valid evidence should pass hash check")
-    
-    # Missing source
-    bad_record = create_test_evidence(source="")
-    results = enforce_evidence_integrity(bad_record)
-    if all(r.passed for r in results):
-        errors.append("Evidence: Missing source should fail")
-    
-    return errors
+    assert all(r.passed for r in hash_checks)
 
 
-def test_supersession() -> List[str]:
-    """Test supersession (LAW-015)."""
-    errors: List[str] = []
-    
-    # Valid supersession
-    current = create_test_knowledge(id="KNO-0001")
-    superseding = create_test_knowledge(id="KNO-0002", supersession_links=["KNO-0001"])
+def test_missing_source_fails():
+    record = create_evidence(source="")
+    results = enforce_evidence_integrity(record)
+    assert not all(r.passed for r in results)
+
+
+# ---------------------------------------------------------------------------
+# Supersession (LAW-015)
+# ---------------------------------------------------------------------------
+
+def test_valid_supersession_passes():
+    current = create_knowledge(id="KNO-0001")
+    superseding = create_knowledge(id="KNO-0002", supersession_links=["KNO-0001"])
     results = enforce_supersession(current, superseding)
-    if not results[0].passed:
-        errors.append("Supersession: Valid supersession should pass")
-    
-    # Missing link
-    current2 = create_test_knowledge(id="KNO-0003")
-    superseding2 = create_test_knowledge(id="KNO-0004", supersession_links=[])
-    results = enforce_supersession(current2, superseding2)
-    if results[0].passed:
-        errors.append("Supersession: Missing link should fail")
-    
-    return errors
+    assert results[0].passed
 
 
-def test_retention() -> List[str]:
-    """Test retention rules per memory class."""
-    errors: List[str] = []
-    
-    # Evidence (permanent)
+def test_missing_supersession_link_fails():
+    current = create_knowledge(id="KNO-0003")
+    superseding = create_knowledge(id="KNO-0004", supersession_links=[])
+    results = enforce_supersession(current, superseding)
+    assert not results[0].passed
+
+
+# ---------------------------------------------------------------------------
+# Retention (plan/11)
+# ---------------------------------------------------------------------------
+
+def test_evidence_is_permanent():
     results = enforce_retention("evidence", MemoryClass.MEM_E, 999)
-    if not results[0].passed:
-        errors.append("Retention: Evidence should be permanent")
-    
-    # Working memory (session-scoped)
+    assert results[0].passed
+
+
+def test_working_memory_is_session_scoped():
     results = enforce_retention("working", MemoryClass.MEM_W, 0)
-    if not results[0].passed:
-        errors.append("Retention: Working memory should be session-scoped")
-    
-    # Working memory with days (should fail)
+    assert results[0].passed
+
+
+def test_working_memory_with_days_fails():
     results = enforce_retention("working", MemoryClass.MEM_W, 10)
-    if results[0].passed:
-        errors.append("Retention: Working memory with days should fail")
-    
-    return errors
+    assert not results[0].passed
 
 
-def test_law_001_sovereign_purpose() -> List[str]:
-    """Test LAW-001: Sovereign purpose."""
-    errors: List[str] = []
-    
-    # Valid item with owner
-    item = create_test_acquired_item()
+# ---------------------------------------------------------------------------
+# LAW-001: Sovereign purpose
+# ---------------------------------------------------------------------------
+
+def test_law_001_with_owner_passes():
+    item = create_item()
     results = enforce_law_001_sovereign_purpose(item)
-    if not results[0].passed:
-        errors.append("LAW-001: Item with owner should pass")
-    
-    # Item without owner
-    bad_item = create_test_acquired_item(owner="")
-    results = enforce_law_001_sovereign_purpose(bad_item)
-    if results[0].passed:
-        errors.append("LAW-001: Item without owner should fail")
-    
-    return errors
+    assert results[0].passed
 
 
-def test_law_002_identity_continuity() -> List[str]:
-    """Test LAW-002: Identity continuity."""
-    errors: List[str] = []
-    
-    # Valid
+def test_law_001_without_owner_fails():
+    item = create_item(owner="")
+    results = enforce_law_001_sovereign_purpose(item)
+    assert not results[0].passed
+
+
+# ---------------------------------------------------------------------------
+# LAW-002: Identity continuity
+# ---------------------------------------------------------------------------
+
+def test_law_002_valid_identity_passes():
     results = enforce_law_002_identity_continuity("test-id", "test-owner")
-    if not results[0].passed:
-        errors.append("LAW-002: Valid identity should pass")
-    
-    # Missing ID
+    assert results[0].passed
+
+
+def test_law_002_missing_id_fails():
     results = enforce_law_002_identity_continuity("", "test-owner")
-    if results[0].passed:
-        errors.append("LAW-002: Missing ID should fail")
-    
-    return errors
+    assert not results[0].passed
 
 
-def test_law_003_epistemic() -> List[str]:
-    """Test LAW-003: epistemic status enforcement."""
-    errors: List[str] = []
-    
-    # Valid status
-    item = create_test_acquired_item(epistemic_status="OBSERVED")
-    results = enforce_epistemic_status(item)
-    if not all(r.passed for r in results):
-        errors.append("LAW-003: Valid status OBSERVED should pass")
-    
-    # Invalid status
-    try:
-        bad_item = create_test_acquired_item(epistemic_status="INVALID_STATUS")
-        errors.append("LAW-003: Invalid status should raise ValueError")
-    except ValueError:
-        pass  # Expected
-    
-    # All 14 statuses are valid
-    for status in VALID_EPISTEMIC_STATUSES:
-        if status not in {
-            "OBSERVED", "REPORTED", "RECORDED", "INFERRED", "HYPOTHESISED", "ASSUMED",
-            "SIMULATED", "EXPERIMENTALLY_VALIDATED", "INDEPENDENTLY_VERIFIED",
-            "DISPUTED", "UNKNOWN", "INACCESSIBLE", "UNOBSERVABLE", "INAPPLICABLE"
-        }:
-            errors.append(f"LAW-003: Invalid status {status}")
-    
-    return errors
+def test_law_002_missing_owner_fails():
+    results = enforce_law_002_identity_continuity("test-id", "")
+    assert not results[0].passed
 
 
-def test_law_034_responsibility_separation() -> List[str]:
-    """Test LAW-034: Responsibility separation."""
-    errors: List[str] = []
-    
-    # Same class
+# ---------------------------------------------------------------------------
+# LAW-034: Responsibility separation
+# ---------------------------------------------------------------------------
+
+def test_law_034_same_class_passes():
     results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_E)
-    if not results[0].passed:
-        errors.append("LAW-034: Same class should pass")
-    
-    # Different class
+    assert results[0].passed
+
+
+def test_law_034_different_class_fails():
     results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_K)
-    if results[0].passed:
-        errors.append("LAW-034: Different class should fail")
-    
-    return errors
+    assert not results[0].passed
 
 
-def test_law_036_assessment_supremacy() -> List[str]:
-    """Test LAW-036: Assessment supremacy."""
-    errors: List[str] = []
-    
-    # Gate passed
+# ---------------------------------------------------------------------------
+# LAW-036: Assessment supremacy
+# ---------------------------------------------------------------------------
+
+def test_law_036_gate_passed_passes():
     results = enforce_law_036_assessment_supremacy(True)
-    if not results[0].passed:
-        errors.append("LAW-036: Gate passed should pass")
-    
-    # Gate not passed
+    assert results[0].passed
+
+
+def test_law_036_gate_not_passed_fails():
     results = enforce_law_036_assessment_supremacy(False)
-    if results[0].passed:
-        errors.append("LAW-036: Gate not passed should fail")
-    
-    return errors
+    assert not results[0].passed
 
 
-def test_caca_gates() -> List[str]:
-    """Test CACA gate tracker."""
-    errors: List[str] = []
-    
+# ---------------------------------------------------------------------------
+# CACA gates
+# ---------------------------------------------------------------------------
+
+def test_16_gates_exist():
     tracker = CACAGateTracker()
-    
-    # All 16 gates exist
-    if len(tracker.list_gates()) != 16:
-        errors.append(f"CACA gates: Expected 16 gates, got {len(tracker.list_gates())}")
-    
-    # Gate IDs are G1..G16
-    expected_ids = {f"G{i}" for i in range(1, 17)}
-    actual_ids = {gate.id for gate in tracker.list_gates()}
-    if expected_ids != actual_ids:
-        errors.append(f"CACA gates: Missing gate IDs {expected_ids - actual_ids}")
-    
-    # Mark gate as passed
+    assert len(tracker.list_gates()) == 16
+
+
+def test_gate_ids_are_g1_to_g16():
+    tracker = CACAGateTracker()
+    expected = {f"G{i}" for i in range(1, 17)}
+    actual = {gate.id for gate in tracker.list_gates()}
+    assert actual == expected
+
+
+def test_mark_gate_passed_works():
+    tracker = CACAGateTracker()
     tracker.mark_passed("G1")
     gate = tracker.get_gate("G1")
-    if gate.status != GateStatus.PASSED:
-        errors.append("CACA gates: Mark passed should work")
-    
-    # Check expiry
+    assert gate.status == GateStatus.PASSED
+
+
+def test_expired_gate_detected():
+    tracker = CACAGateTracker()
+    tracker.mark_passed("G1")
+    gate = tracker.get_gate("G1")
     gate.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
     gate.check_expiry()
-    if gate.status != GateStatus.EXPIRED:
-        errors.append("CACA gates: Expired gate should be marked expired")
-    
-    return errors
+    assert gate.status == GateStatus.EXPIRED
 
 
-def test_enforce_all() -> List[str]:
-    """Test enforce_all (runs all applicable law checks)."""
-    errors: List[str] = []
-    
-    # Valid item
-    item = create_test_acquired_item()
+def test_mark_blocked_works():
+    tracker = CACAGateTracker()
+    tracker.mark_blocked("G2", "Missing dependency")
+    gate = tracker.get_gate("G2")
+    assert gate.status == GateStatus.BLOCKED
+    assert gate.blocked_by == "Missing dependency"
+
+
+def test_all_passed_false_initially():
+    tracker = CACAGateTracker()
+    assert not tracker.all_passed()
+
+
+def test_all_passed_true_when_all_passed():
+    tracker = CACAGateTracker()
+    for i in range(1, 17):
+        tracker.mark_passed(f"G{i}")
+    assert tracker.all_passed()
+    assert tracker.passed_count() == 16
+
+
+def test_validate_all_no_errors():
+    tracker = CACAGateTracker()
+    valid, errors = tracker.validate_all()
+    assert valid
+    assert errors == []
+
+
+# ---------------------------------------------------------------------------
+# Aggregate enforcement functions
+# ---------------------------------------------------------------------------
+
+def test_enforce_all_returns_results():
+    item = create_item()
     results = enforce_all(item)
-    if not results:
-        errors.append("enforce_all: Should return results")
-    
-    # All results should have law_id
+    assert len(results) > 0
     for result in results:
-        if not result.law_id:
-            errors.append("enforce_all: Result missing law_id")
-        if not hasattr(result, "passed"):
-            errors.append("enforce_all: Result missing passed attribute")
-    
-    return errors
+        assert result.law_id
+        assert hasattr(result, "passed")
 
 
-def test_enforce_evidence() -> List[str]:
-    """Test enforce_evidence (runs all evidence law checks)."""
-    errors: List[str] = []
-    
-    record = create_test_evidence()
+def test_enforce_evidence_returns_results():
+    record = create_evidence()
     results = enforce_evidence(record)
-    if not results:
-        errors.append("enforce_evidence: Should return results")
-    
-    return errors
+    assert len(results) > 0
 
 
-def test_enforce_knowledge() -> List[str]:
-    """Test enforce_knowledge (runs all knowledge law checks)."""
-    errors: List[str] = []
-    
-    claim = create_test_knowledge()
+def test_enforce_knowledge_returns_results():
+    claim = create_knowledge()
     results = enforce_knowledge(claim)
-    if not results:
-        errors.append("enforce_knowledge: Should return results")
-    
-    return errors
+    assert len(results) > 0
 
 
-def test_audit_record() -> List[str]:
-    """Test audit record creation and validation."""
-    errors: List[str] = []
-    
-    record = create_test_audit()
-    valid, errs = record.validate()
-    if not valid:
-        errors.append(f"Audit record: Valid record failed validation: {errs}")
-    
-    # Missing caller identity
-    bad_record = create_test_audit(caller_identity="")
-    valid, errs = bad_record.validate()
-    if valid:
-        errors.append("Audit record: Missing caller should fail validation")
-    
-    return errors
+# ---------------------------------------------------------------------------
+# Audit record
+# ---------------------------------------------------------------------------
+
+def test_valid_audit_passes_validation():
+    record = create_audit()
+    valid, _ = record.validate()
+    assert valid
 
 
-def test_to_dict_methods() -> List[str]:
-    """Test to_dict() methods on all models."""
-    errors: List[str] = []
-    
-    item = create_test_acquired_item()
-    item_dict = item.to_dict()
-    if not isinstance(item_dict, dict):
-        errors.append("to_dict: AcquiredItem should return dict")
-    if "id" not in item_dict:
-        errors.append("to_dict: AcquiredItem dict missing id")
-    
-    record = create_test_evidence()
-    record_dict = record.to_dict()
-    if not isinstance(record_dict, dict):
-        errors.append("to_dict: EvidenceRecord should return dict")
-    
-    claim = create_test_knowledge()
-    claim_dict = claim.to_dict()
-    if not isinstance(claim_dict, dict):
-        errors.append("to_dict: KnowledgeClaim should return dict")
-    
-    return errors
+def test_missing_caller_identity_fails_validation():
+    record = create_audit(caller_identity="")
+    valid, _ = record.validate()
+    assert not valid
 
 
-def main() -> int:
-    """Run all tests."""
-    print("Running UCIES enforcement system tests...")
-    print("=" * 60)
-    
-    all_errors: List[str] = []
-    
-    test_functions = [
-        ("Epistemic status enforcement", test_epistemic_status_enforcement),
-        ("Knowledge state machine", test_knowledge_state_machine),
-        ("Memory class enforcement", test_memory_class_enforcement),
-        ("Ownership validator", test_ownership_validator),
-        ("Traceability", test_traceability),
-        ("Evidence integrity", test_evidence_integrity),
-        ("Supersession", test_supersession),
-        ("Retention", test_retention),
-        ("LAW-001 sovereign purpose", test_law_001_sovereign_purpose),
-        ("LAW-002 identity continuity", test_law_002_identity_continuity),
-        ("LAW-003 epistemic", test_law_003_epistemic),
-        ("LAW-034 responsibility separation", test_law_034_responsibility_separation),
-        ("LAW-036 assessment supremacy", test_law_036_assessment_supremacy),
-        ("CACA gates", test_caca_gates),
-        ("enforce_all", test_enforce_all),
-        ("enforce_evidence", test_enforce_evidence),
-        ("enforce_knowledge", test_enforce_knowledge),
-        ("Audit record", test_audit_record),
-        ("to_dict methods", test_to_dict_methods),
-    ]
-    
-    for name, test_func in test_functions:
-        try:
-            errors = test_func()
-            if errors:
-                print(f"❌ {name}: {len(errors)} errors")
-                for err in errors:
-                    print(f"   - {err}")
-                all_errors.extend(errors)
-            else:
-                print(f"✓ {name}")
-        except Exception as e:
-            print(f"❌ {name}: Exception - {e}")
-            all_errors.append(f"{name}: {e}")
-    
-    print("=" * 60)
-    if all_errors:
-        print(f"FAILED: {len(all_errors)} total errors")
-        return 1
-    else:
-        print("SUCCESS: All tests passed")
-        return 0
+def test_missing_authorising_interface_fails_validation():
+    record = create_audit(authorising_interface="")
+    valid, _ = record.validate()
+    assert not valid
 
 
-if __name__ == "__main__":
-    sys.exit(main())
+# ---------------------------------------------------------------------------
+# to_dict methods
+# ---------------------------------------------------------------------------
+
+def test_acquired_item_to_dict():
+    item = create_item()
+    d = item.to_dict()
+    assert isinstance(d, dict)
+    assert "id" in d
+    assert "epistemic_status" in d
+    assert "owner" in d
+
+
+def test_evidence_record_to_dict():
+    record = create_evidence()
+    d = record.to_dict()
+    assert isinstance(d, dict)
+    assert "id" in d
+
+
+def test_knowledge_claim_to_dict():
+    claim = create_knowledge()
+    d = claim.to_dict()
+    assert isinstance(d, dict)
+    assert "id" in d
+    assert "state" in d
+
+
+# ---------------------------------------------------------------------------
+# EnforcementResult
+# ---------------------------------------------------------------------------
+
+def test_enforcement_result_to_dict():
+    result = EnforcementResult("LAW-001", True, "ok")
+    d = result.to_dict()
+    assert d == {"law": "LAW-001", "passed": True, "message": "ok", "detail": {}}
+
+
+def test_enforcement_result_repr():
+    result = EnforcementResult("LAW-001", True)
+    assert "LAW-001" in repr(result)
+
+
+# ---------------------------------------------------------------------------
+# Edge cases
+# ---------------------------------------------------------------------------
+
+def test_acquired_item_with_empty_context():
+    item = create_item(context={})
+    assert item.context == {}
+
+
+def test_evidence_record_confidence_zero():
+    record = create_evidence(confidence=0.0)
+    assert record.confidence == 0.0
+
+
+def test_evidence_record_confidence_one():
+    record = create_evidence(confidence=1.0)
+    assert record.confidence == 1.0
+
+
+def test_evidence_record_confidence_out_of_range_raises():
+    with pytest.raises(ValueError):
+        create_evidence(confidence=1.1)
+
+    with pytest.raises(ValueError):
+        create_evidence(confidence=-0.1)
+
+
+def test_knowledge_claim_state_history():
+    claim = create_knowledge(state="NEWLY_ACQUIRED")
+    claim.transition("UNDER_ASSESSMENT", "owner1", "contract-1")
+    claim.transition("VERIFIED", "owner1", "contract-1")
+    assert len(claim.state_history) == 2
+    assert claim.state_history[0].from_state == "NEWLY_ACQUIRED"
+    assert claim.state_history[0].to_state == "UNDER_ASSESSMENT"
+    assert claim.state_history[1].from_state == "UNDER_ASSESSMENT"
+    assert claim.state_history[1].to_state == "VERIFIED"
+
+
+def test_supersession_state_transition():
+    claim = create_knowledge(state="VERIFIED")
+    claim.transition("SUPERSEDED", "owner1", "contract-1")
+    assert claim.state == "SUPERSEDED"
+
+
+def test_disputed_can_return_to_assessment():
+    claim = create_knowledge(state="NEWLY_ACQUIRED")
+    claim.transition("UNDER_ASSESSMENT", "owner1", "contract-1")
+    claim.transition("DISPUTED", "owner1", "contract-1")
+    claim.transition("UNDER_ASSESSMENT", "owner1", "contract-1")
+    assert claim.state == "UNDER_ASSESSMENT"
+    assert len(claim.state_history) == 3
+
+
+def test_retention_for_knowledge():
+    results = enforce_retention("knowledge", MemoryClass.MEM_K, 999)
+    assert results[0].passed
+
+
+def test_enforce_law_024_accountability():
+    from ucies.enforce import enforce_law_024_accountability
+    record = create_audit()
+    results = enforce_law_024_accountability(record)
+    assert results[0].passed
+
+    bad_record = create_audit(caller_identity="")
+    results = enforce_law_024_accountability(bad_record)
+    assert not results[0].passed
+
+
+def test_enforce_law_031_cross_domain():
+    from ucies.enforce import enforce_law_031_no_cross_domain_leakage
+    results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_b", True)
+    assert results[0].passed
+
+    results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_b", False)
+    assert not results[0].passed
+
+    results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_a", False)
+    assert results[0].passed
+
+
+def test_enforce_law_032_cross_domain_contamination():
+    from ucies.enforce import enforce_law_032_no_cross_domain_contamination
+    results = enforce_law_032_no_cross_domain_contamination("domain_a", "domain_b", True)
+    assert results[0].passed
+
+    results = enforce_law_032_no_cross_domain_contamination("domain_a", "domain_b", False)
+    assert not results[0].passed
+
+
+def test_enforce_law_008_acquisition_governance():
+    from ucies.enforce import enforce_law_008_acquisition_governance
+    item = create_item()
+    results = enforce_law_008_acquisition_governance(item)
+    assert results[0].passed
+
+    item = create_item(source="")
+    results = enforce_law_008_acquisition_governance(item)
+    assert not results[0].passed
+
+
+def test_enforce_law_019_no_false_completeness():
+    from ucies.enforce import enforce_law_019_no_false_completeness
+    results = enforce_law_019_no_false_completeness("UNKNOWN")
+    assert results[0].passed  # structural pass
+
+
+def test_enforce_law_007_simulation_segregation():
+    from ucies.enforce import enforce_law_007_simulation_segregation
+    results = enforce_law_007_simulation_segregation("SIMULATED")
+    assert results[0].passed  # structural pass

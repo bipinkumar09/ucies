@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ucies"
+version = "0.1.0"
+description = "UCIES governance enforcement system: laws, models, gates"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+# Disable auto-loading so the environment's pytest-asyncio plugin (which emits
+# Python 3.15 deprecation warnings) is not loaded; this suite is fully synchronous.
+addopts = "-p no:asyncio"
