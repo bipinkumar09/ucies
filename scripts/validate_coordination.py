@@ -104,10 +104,16 @@ def main():
     agents = data.get("agents", [])
     requirements = data.get("requirements", [])
     artifacts = data.get("artifacts", [])
+    evidence = data.get("evidence", [])
     work_items = data.get("work_items", [])
     agent_ids = unique_ids(agents, "agents")
     requirement_ids = unique_ids(requirements, "requirements")
     artifact_ids = unique_ids(artifacts, "artifacts")
+    evidence_ids = unique_ids(evidence, "evidence")
+    evidence_by_id = {e.get("id"): e for e in evidence}
+    for record in evidence:
+        if not record.get("source") or record.get("status") not in {"observed", "verified", "unverified"}:
+            fail(f"evidence {record.get('id')} needs a source and valid status")
     work_ids = unique_ids(work_items, "work_items")
     del work_ids
 
@@ -143,8 +149,18 @@ def main():
         status = artifact.get("status")
         if status not in ARTIFACT_STATES:
             fail(f"artifact {artifact.get('id')} has invalid status {status!r}")
-        if status in EVIDENCE_REQUIRED_ARTIFACT_STATES and not artifact.get("evidence_refs"):
+        refs = artifact.get("evidence_refs", [])
+        if status in EVIDENCE_REQUIRED_ARTIFACT_STATES and not refs:
             fail(f"artifact {artifact.get('id')} status {status} requires evidence_refs")
+        for ref in refs:
+            if ref not in evidence_ids:
+                fail(f"artifact {artifact.get('id')} references missing evidence {ref}")
+            elif evidence_by_id[ref].get("status") != "verified":
+                fail(f"artifact {artifact.get('id')} requires verified evidence {ref}")
+        if artifact.get("semantic_dedup_review") == "complete":
+            ref = artifact.get("semantic_dedup_evidence_ref")
+            if ref not in evidence_ids or evidence_by_id.get(ref, {}).get("status") != "verified":
+                fail(f"artifact {artifact.get('id')} semantic dedup review requires a verified evidence reference")
         if status in EVIDENCE_REQUIRED_ARTIFACT_STATES and artifact.get("semantic_dedup_review") != "complete":
             fail(f"artifact {artifact.get('id')} status {status} requires completed semantic dedup review")
         raw_path = artifact.get("path")
@@ -187,7 +203,11 @@ def main():
         if state in TERMINAL_WORK_STATES:
             criteria = item.get("acceptance", [])
             results = item.get("acceptance_results", [])
-            passed = {r.get("criterion") for r in results if r.get("result") == "pass" and r.get("evidence_ref")}
+            passed = set()
+            for result in results:
+                ref = result.get("evidence_ref")
+                if result.get("result") == "pass" and ref in evidence_ids and evidence_by_id[ref].get("status") == "verified":
+                    passed.add(result.get("criterion"))
             missing = [criterion for criterion in criteria if criterion not in passed]
             if missing:
                 fail(f"terminal work item {item.get('id')} has unpassed or unevidenced acceptance criteria: {len(missing)}")
@@ -195,11 +215,18 @@ def main():
                 fail(f"terminal work item {item.get('id')} still has open blockers")
             reviews = item.get("review_dispositions", [])
             for scope in item.get("required_review_scopes", []):
-                matching = [r for r in reviews if r.get("scope") == scope and r.get("status") == "approved" and r.get("independent") is True and r.get("author_conflict") is False and r.get("evidence_ref") and r.get("reviewer_id")]
+                matching = [r for r in reviews if r.get("scope") == scope and r.get("status") == "approved" and r.get("independent") is True and r.get("author_conflict") is False and r.get("evidence_ref") in evidence_ids and evidence_by_id[r.get("evidence_ref")].get("status") == "verified" and r.get("reviewer_id")]
                 if not matching:
                     fail(f"terminal work item {item.get('id')} lacks independent approved review evidence for {scope}")
-        if state == "closed" and not (item.get("closure_authority") and item.get("closure_evidence_ref")):
-            fail(f"closed work item {item.get('id')} requires closure authority and evidence")
+            if state in TERMINAL_WORK_STATES:
+                for artifact_id in item.get("artifact_ids", []):
+                    artifact = artifacts_by_id.get(artifact_id, {})
+                    if artifact.get("semantic_dedup_review") != "complete" or artifact.get("semantic_dedup_evidence_ref") not in evidence_ids:
+                        fail(f"terminal work item {item.get('id')} has artifact without evidenced semantic dedup review: {artifact_id}")
+        if state == "closed":
+            ref = item.get("closure_evidence_ref")
+            if not item.get("closure_authority") or ref not in evidence_ids or evidence_by_id[ref].get("status") != "verified":
+                fail(f"closed work item {item.get('id')} requires closure authority and verified evidence")
         if state in LIVE:
             agent = item.get("primary_agent")
             if agent not in agents_by_id:

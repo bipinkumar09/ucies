@@ -613,5 +613,6 @@
       "review_dispositions": []
     }
   ],
-  "current_state_note": "Current PR inventory and leases are synchronized to the branch diff. Semantic duplication and external acceptance require human/source-owner evidence; no approval or closure is implied."
+  "current_state_note": "Current PR inventory and leases are synchronized to the branch diff. Semantic duplication and external acceptance require human/source-owner evidence; no approval or closure is implied.",
+  "evidence": []
 }
