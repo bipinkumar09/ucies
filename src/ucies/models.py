@@ -325,26 +325,35 @@ class KnowledgeClaim:
     state: str = "NEWLY_ACQUIRED"
     scope: str = ""
     owner: str = ""
-    evidence_ids: list[str] = field(default_factory=list)
-    supersession_links: list[str] = field(default_factory=list)
+    evidence_ids: tuple[str, ...] | list[str] = field(default_factory=list)
+    supersession_links: tuple[str, ...] | list[str] = field(default_factory=list)
     expiry: datetime | None = None
     created_at: datetime = field(default_factory=_utc_now)
     updated_at: datetime = field(default_factory=_utc_now)
     state_history: tuple[_TransitionRecord, ...] = field(default_factory=tuple)
 
     def __setattr__(self, name: str, value: Any) -> None:
-        if name in {"state", "state_history"} and name in self.__dict__:
-            raise AttributeError(f"{name} is transition-controlled; use transition()")
+        if name in self.__dict__:
+            raise AttributeError(
+                f"{name} is immutable on a claim snapshot; create a successor or use transition()"
+            )
         object.__setattr__(self, name, value)
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
         if not self.id:
-            self.id = _generate_id("KNO", id_provider)
+            object.__setattr__(self, "id", _generate_id("KNO", id_provider))
         _validate_id(self.id, "KNO")
         if self.state not in VALID_KNOWLEDGE_STATES:
             raise ValueError(
                 f"state must be one of {sorted(VALID_KNOWLEDGE_STATES)}, got {self.state!r}"
             )
+        for field_name in ("evidence_ids", "supersession_links"):
+            values = getattr(self, field_name)
+            if not isinstance(values, (list, tuple)) or any(
+                not isinstance(value, str) or not value.strip() for value in values
+            ):
+                raise ValueError(f"{field_name} must be a list or tuple of non-empty IDs")
+            object.__setattr__(self, field_name, tuple(value.strip() for value in values))
         object.__setattr__(self, "state_history", tuple(self.state_history))
 
     def transition(self, new_state: str, owner: str, contract_id: str) -> None:
@@ -370,7 +379,7 @@ class KnowledgeClaim:
         )
         object.__setattr__(self, "state_history", (*self.state_history, record))
         object.__setattr__(self, "state", new_state)
-        self.updated_at = record.timestamp
+        object.__setattr__(self, "updated_at", record.timestamp)
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []

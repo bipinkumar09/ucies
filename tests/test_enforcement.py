@@ -162,6 +162,29 @@ def test_transition_history_cannot_be_replaced_or_mutated():
         claim.state_history.append("forged")
 
 
+def test_knowledge_claim_snapshot_and_lineage_links_are_immutable():
+    evidence_ids = ["EV-00000000-0000-4000-8000-000000000001"]
+    supersession_links = ["KNO-00000000-0000-4000-8000-000000000002"]
+    claim = create_knowledge(evidence_ids=evidence_ids, supersession_links=supersession_links)
+    evidence_ids.append("EV-00000000-0000-4000-8000-000000000003")
+    supersession_links.clear()
+
+    assert claim.evidence_ids == ("EV-00000000-0000-4000-8000-000000000001",)
+    assert claim.supersession_links == ("KNO-00000000-0000-4000-8000-000000000002",)
+    with pytest.raises(AttributeError, match="immutable on a claim snapshot"):
+        claim.owner = "forged-owner"
+    with pytest.raises(AttributeError, match="immutable on a claim snapshot"):
+        claim.evidence_ids = ()
+    with pytest.raises(AttributeError, match="immutable on a claim snapshot"):
+        claim.supersession_links = ()
+
+
+@pytest.mark.parametrize("field_name", ["evidence_ids", "supersession_links"])
+def test_knowledge_claim_rejects_malformed_lineage_links(field_name):
+    with pytest.raises(ValueError, match="non-empty IDs"):
+        create_knowledge(**{field_name: ["  "]})
+
+
 @pytest.mark.parametrize(
     "owner,contract_id",
     [("", "contract-001"), ("owner", ""), ("  ", "contract-001")],
