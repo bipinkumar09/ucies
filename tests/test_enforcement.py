@@ -125,6 +125,12 @@ def test_invalid_epistemic_status_raises():
         create_item(epistemic_status="INVALID_STATUS")
 
 
+def test_epistemic_predicate_fails_closed_on_malformed_runtime_value():
+    item = create_item()
+    object.__setattr__(item, "epistemic_status", [])
+    assert not enforce_epistemic_status(item)[0].predicate_passed
+
+
 def test_acquired_item_is_an_immutable_snapshot():
     context = {"domain": {"name": "Jyotish"}}
     item = create_item(context=context)
@@ -336,6 +342,13 @@ def test_missing_source_fails_traceability():
     assert not results[1].candidate_passed
 
 
+def test_traceability_rejects_whitespace_source_and_empty_context():
+    item = create_item(source="   ", context={"domain": "", "scope": "", "classification": ""})
+    results = enforce_traceability(item)
+    assert not results[0].predicate_passed
+    assert not results[0].candidate_passed
+
+
 # ---------------------------------------------------------------------------
 # Evidence integrity (LAW-006)
 # ---------------------------------------------------------------------------
@@ -446,6 +459,10 @@ def test_law_001_without_owner_fails():
     item = create_item(owner="")
     results = enforce_law_001_sovereign_purpose(item)
     assert not results[0].predicate_passed
+
+
+def test_law_001_rejects_whitespace_owner():
+    assert not enforce_law_001_sovereign_purpose(create_item(owner="  "))[0].predicate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -1047,6 +1064,14 @@ def test_enforce_law_024_accountability():
     bad_record = create_audit(caller_identity="")
     results = enforce_law_024_accountability(bad_record)
     assert not results[0].candidate_passed
+    assert not enforce_law_024_accountability(create_audit(caller_identity=" "))[0].predicate_passed
+
+
+def test_knowledge_state_does_not_claim_evidence_is_uncontaminated():
+    results = enforce_knowledge_state(create_knowledge())
+    assert results[0].predicate_passed
+    assert not results[1].predicate_passed
+    assert not results[1].candidate_passed
 
 
 def test_enforce_law_031_cross_domain():

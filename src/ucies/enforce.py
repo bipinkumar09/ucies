@@ -190,7 +190,10 @@ def enforce_epistemic_status(item: AcquiredItem) -> List[EnforcementResult]:
     """
     results: List[EnforcementResult] = []
 
-    status_ok = item.epistemic_status in VALID_EPISTEMIC_STATUSES
+    status_ok = (
+        isinstance(item.epistemic_status, str)
+        and item.epistemic_status in VALID_EPISTEMIC_STATUSES
+    )
     results.append(EnforcementResult(
         "LAW-003",
         status_ok,
@@ -219,14 +222,14 @@ def enforce_evidence_integrity(record: EvidenceRecord) -> List[EnforcementResult
     """
     results: List[EnforcementResult] = []
 
-    has_source = bool(record.source)
-    has_method = bool(record.acquisition_method)
+    has_source = isinstance(record.source, str) and bool(record.source.strip())
+    has_method = isinstance(record.acquisition_method, str) and bool(record.acquisition_method.strip())
     has_timestamp = (
         isinstance(record.timestamp, datetime)
         and record.timestamp.tzinfo is not None
         and record.timestamp.utcoffset() is not None
     )
-    has_hash = bool(record.integrity_hash)
+    has_hash = isinstance(record.integrity_hash, str) and bool(record.integrity_hash.strip())
     try:
         hash_matches = has_hash and record.integrity_hash == record.calculate_integrity_hash()
     except (AttributeError, TypeError, ValueError, OverflowError):
@@ -269,22 +272,19 @@ def enforce_knowledge_state(claim: KnowledgeClaim) -> List[EnforcementResult]:
     """
     results: List[EnforcementResult] = []
 
-    state_ok = claim.state in VALID_KNOWLEDGE_STATES
+    state_ok = isinstance(claim.state, str) and claim.state in VALID_KNOWLEDGE_STATES
     results.append(EnforcementResult(
         "LAW-014",
         state_ok,
         "" if state_ok else f"Invalid state: {claim.state}",
     ))
 
-    # Check quarantine contamination
-    contaminated = False
-    if claim.state == "QUARANTINED":
-        contaminated = True
-
+    # State alone cannot establish that the linked evidence is free of
+    # quarantined or simulated material. Fail closed until evidence is supplied.
     results.append(EnforcementResult(
         "LAW-016",
-        not contaminated,
-        "" if not contaminated else "Contaminated content detected (quarantined)",
+        False,
+        "Knowledge state alone cannot establish evidence is free of quarantined or simulated content",
     ))
 
     return results
@@ -350,10 +350,18 @@ def enforce_traceability(item: AcquiredItem) -> List[EnforcementResult]:
     """
     results: List[EnforcementResult] = []
 
-    has_source = bool(item.source)
-    has_method = bool(item.acquisition_method)
-    has_context = bool(item.context)
-    has_timestamp = item.timestamp is not None
+    has_source = isinstance(item.source, str) and bool(item.source.strip())
+    has_method = isinstance(item.acquisition_method, str) and bool(item.acquisition_method.strip())
+    has_context = isinstance(item.context, Mapping) and any(
+        isinstance(value, str) and bool(value.strip())
+        or value not in (None, {}, [], ())
+        for value in item.context.values()
+    )
+    has_timestamp = (
+        isinstance(item.timestamp, datetime)
+        and item.timestamp.tzinfo is not None
+        and item.timestamp.utcoffset() is not None
+    )
 
     results.append(EnforcementResult(
         "LAW-010",
@@ -455,7 +463,7 @@ def enforce_law_001_sovereign_purpose(item: AcquiredItem) -> List[EnforcementRes
     Structural check: item must be owned (owner is set).
     """
     results: List[EnforcementResult] = []
-    ok = bool(item.owner)
+    ok = isinstance(item.owner, str) and bool(item.owner.strip())
     results.append(EnforcementResult(
         "LAW-001",
         ok,
@@ -591,8 +599,8 @@ def enforce_law_022_data_protection() -> List[EnforcementResult]:
 def enforce_law_024_accountability(record: AuditRecord) -> List[EnforcementResult]:
     """LAW-024 (defined, EC-024): Every action has an accountable party."""
     results: List[EnforcementResult] = []
-    has_caller = bool(record.caller_identity)
-    has_interface = bool(record.authorising_interface)
+    has_caller = isinstance(record.caller_identity, str) and bool(record.caller_identity.strip())
+    has_interface = isinstance(record.authorising_interface, str) and bool(record.authorising_interface.strip())
     results.append(EnforcementResult(
         "LAW-024",
         has_caller and has_interface,
