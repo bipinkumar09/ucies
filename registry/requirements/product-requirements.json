@@ -115,9 +115,12 @@
       ],
       "acceptance_criteria": [
         "All core operator journeys can be completed without a pointer.",
-        "Status and errors are not encoded by color alone."
+        "Status and errors are not encoded by color alone.",
+        "All core journeys expose programmatic names, roles, states, visible keyboard focus, and actionable error recovery to assistive technologies.",
+        "At 200% zoom and narrow viewport reflow, core journeys remain operable without loss of content or two-dimensional scrolling except where essential.",
+        "Reduced-motion preferences are respected and contrast meets the adopted WCAG 2.2 AA criteria."
       ],
-      "verification_plan": "Automated accessibility scans plus assistive-technology review; not run.",
+      "verification_plan": "Automated accessibility scans, keyboard-only journey checks, zoom/reflow checks, and manual screen-reader review; test with representative disabled users before release; not run.",
       "verification_state": "not_run",
       "owner_role": "unassigned",
       "approving_authority": "pending authorized assignment",
@@ -294,9 +297,13 @@
       ],
       "acceptance_criteria": [
         "Every supported locale has human-reviewed translation and localized date/time handling.",
-        "Core journeys remain operable on mobile, keyboard, screen reader, and low bandwidth."
+        "Core journeys remain operable on mobile, keyboard, screen reader, and low bandwidth.",
+        "All core journeys expose programmatic names, roles, states, visible keyboard focus, and actionable error recovery to assistive technologies.",
+        "At 200% zoom and narrow viewport reflow, core journeys remain operable without loss of content or two-dimensional scrolling except where essential.",
+        "Reduced-motion preferences are respected and contrast meets the adopted WCAG 2.2 AA criteria.",
+        "Accessibility feedback has a published route and known limitations are documented for each released interface."
       ],
-      "verification_plan": "Locale fixtures, WCAG 2.2 AA evaluation, and representative user testing; not run.",
+      "verification_plan": "Locale fixtures, automated accessibility scans, keyboard-only and zoom/reflow checks, manual assistive-technology review, and testing with representative disabled users; not run.",
       "verification_state": "not_run",
       "owner_role": "unassigned",
       "approving_authority": "pending authorized assignment",
