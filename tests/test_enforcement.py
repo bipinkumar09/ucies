@@ -144,6 +144,32 @@ def test_valid_transition_works():
     assert claim.state == "UNDER_ASSESSMENT"
 
 
+def test_direct_state_assignment_is_rejected():
+    claim = create_knowledge()
+    with pytest.raises(AttributeError, match="use transition"):
+        claim.state = "VERIFIED"
+
+
+def test_transition_history_cannot_be_replaced_or_mutated():
+    claim = create_knowledge()
+    with pytest.raises(AttributeError, match="state_history"):
+        claim.state_history = ()
+    with pytest.raises(AttributeError):
+        claim.state_history.append("forged")
+
+
+@pytest.mark.parametrize(
+    "owner,contract_id",
+    [("", "contract-001"), ("owner", ""), ("  ", "contract-001")],
+)
+def test_transition_requires_accountability_context(owner, contract_id):
+    claim = create_knowledge()
+    with pytest.raises(ValueError):
+        claim.transition("UNDER_ASSESSMENT", owner, contract_id)
+    assert claim.state == "NEWLY_ACQUIRED"
+    assert claim.state_history == ()
+
+
 def test_invalid_transition_raises():
     claim = create_knowledge(state="NEWLY_ACQUIRED")
     with pytest.raises(ValueError):

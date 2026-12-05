@@ -245,7 +245,7 @@ class EvidenceRecord:
 # KnowledgeClaim  (12-state machine, spec §10)
 # ---------------------------------------------------------------------------
 
-@dataclass
+@dataclass(frozen=True)
 class _TransitionRecord:
     from_state: str
     to_state: str
@@ -271,7 +271,12 @@ class KnowledgeClaim:
     expiry: datetime | None = None
     created_at: datetime = field(default_factory=_utc_now)
     updated_at: datetime = field(default_factory=_utc_now)
-    state_history: list[_TransitionRecord] = field(default_factory=list)
+    state_history: tuple[_TransitionRecord, ...] = field(default_factory=tuple)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in {"state", "state_history"} and name in self.__dict__:
+            raise AttributeError(f"{name} is transition-controlled; use transition()")
+        object.__setattr__(self, name, value)
 
     def __post_init__(self) -> None:
         _validate_id(self.id, "KNO")
@@ -279,9 +284,14 @@ class KnowledgeClaim:
             raise ValueError(
                 f"state must be one of {sorted(VALID_KNOWLEDGE_STATES)}, got {self.state!r}"
             )
+        object.__setattr__(self, "state_history", tuple(self.state_history))
 
     def transition(self, new_state: str, owner: str, contract_id: str) -> None:
         """Apply a legal state transition.  Raises ValueError on illegal moves."""
+        if not isinstance(owner, str) or not owner.strip():
+            raise ValueError("transition owner is required")
+        if not isinstance(contract_id, str) or not contract_id.strip():
+            raise ValueError("authorising contract/interface ID is required")
         if new_state not in VALID_KNOWLEDGE_STATES:
             raise ValueError(f"Invalid state: {new_state!r}")
         allowed = LEGAL_TRANSITIONS.get(self.state, frozenset())
@@ -297,8 +307,8 @@ class KnowledgeClaim:
             owner=owner,
             contract_id=contract_id,
         )
-        self.state_history.append(record)
-        self.state = new_state
+        object.__setattr__(self, "state_history", (*self.state_history, record))
+        object.__setattr__(self, "state", new_state)
         self.updated_at = record.timestamp
 
     def validate(self) -> tuple[bool, list[str]]:
