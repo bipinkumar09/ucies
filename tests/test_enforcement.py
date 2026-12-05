@@ -441,6 +441,9 @@ def test_gate_state_cannot_be_rewritten_after_passing():
         gate.evidence_refs = ()
     with pytest.raises(AttributeError, match="gate-controlled"):
         gate.status = GateStatus.BLOCKED
+    with pytest.raises(ValueError, match="moved back to IN_PROGRESS"):
+        gate.mark_passed(evidence_refs=["REPORT-002"], assessed_by="assessor",
+                         independent_reviewer_id="reviewer")
     assert gate.is_valid()
 
 

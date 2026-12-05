@@ -63,6 +63,8 @@ class CACAGate:
         expires_at: Optional[datetime] = None,
     ) -> None:
         """Pass only with traceable evidence and a separate reviewer identity."""
+        if self.status == GateStatus.PASSED:
+            raise ValueError("PASSED gate must be moved back to IN_PROGRESS before reassessment")
         if not isinstance(evidence_refs, (list, tuple)) or not evidence_refs or any(
             not isinstance(ref, str) or not ref.strip() for ref in evidence_refs
         ):
