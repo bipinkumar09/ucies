@@ -117,6 +117,7 @@ def test_valid_epistemic_status_passes():
     results = enforce_epistemic_status(item)
     assert results[0].candidate_passed
     assert results[1].predicate_passed
+    assert results[1].law_id == "CONTROL-STATUS-IMMUTABILITY"
     assert not results[1].candidate_passed
 
 
@@ -1086,7 +1087,7 @@ def test_enforce_law_024_accountability():
 def test_evidence_aggregate_rejects_whitespace_source():
     assert not next(
         result for result in enforce_evidence(create_evidence(source=" "))
-        if result.law_id == "LAW-008"
+        if result.law_id == "CONTROL-ACQUISITION-METADATA"
     ).predicate_passed
 
 
@@ -1178,3 +1179,49 @@ def test_delegation_requires_authorization_evidence():
     from ucies.enforce import enforce_law_026_no_unauthorised_delegation
     assert not enforce_law_026_no_unauthorised_delegation("item", "owner", "delegate")[0].predicate_passed
     assert not enforce_law_026_no_unauthorised_delegation(" ", "owner", "owner")[0].predicate_passed
+
+
+def test_legacy_unmapped_checks_never_emit_canonical_law_results():
+    from ucies.enforce import (
+        enforce_law_001_sovereign_purpose,
+        enforce_law_002_identity_continuity,
+        enforce_law_005_domain_independence,
+        enforce_law_008_acquisition_governance,
+        enforce_law_012_unambiguous_expression,
+        enforce_law_013_transparency,
+        enforce_law_017_express_context,
+        enforce_law_018_context_independence,
+        enforce_law_019_no_false_completeness,
+        enforce_law_021_no_hidden_assumptions,
+        enforce_law_022_data_protection,
+        enforce_law_026_no_unauthorised_delegation,
+        enforce_law_027_autonomous_restraint,
+        enforce_law_028_sovereign_supervision,
+        enforce_law_029_no_hidden_data,
+        enforce_law_030_self_containment,
+        enforce_law_031_no_cross_domain_leakage,
+        enforce_law_032_no_cross_domain_contamination,
+    )
+    results = [
+        enforce_single_owner("item", ["owner"])[0],
+        enforce_law_001_sovereign_purpose(create_item())[0],
+        enforce_law_002_identity_continuity("record", "owner")[0],
+        enforce_law_005_domain_independence(create_item())[0],
+        enforce_law_008_acquisition_governance(create_item())[0],
+        enforce_law_012_unambiguous_expression(create_item())[0],
+        enforce_law_013_transparency(create_item())[0],
+        enforce_law_017_express_context(create_item())[0],
+        enforce_law_018_context_independence(create_item())[0],
+        enforce_law_019_no_false_completeness("UNKNOWN")[0],
+        enforce_law_021_no_hidden_assumptions(create_item())[0],
+        enforce_law_022_data_protection()[0],
+        enforce_law_026_no_unauthorised_delegation("item", "owner", "owner")[0],
+        enforce_law_027_autonomous_restraint()[0],
+        enforce_law_028_sovereign_supervision()[0],
+        enforce_law_029_no_hidden_data(create_item())[0],
+        enforce_law_030_self_containment()[0],
+        enforce_law_031_no_cross_domain_leakage("same", "same", False)[0],
+        enforce_law_032_no_cross_domain_contamination("same", "same", False)[0],
+    ]
+    assert all(result.law_id.startswith("CONTROL-") for result in results)
+    assert all(not result.candidate_passed and not result.passed for result in results)

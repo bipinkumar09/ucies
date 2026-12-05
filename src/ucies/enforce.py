@@ -203,7 +203,7 @@ def enforce_epistemic_status(item: AcquiredItem) -> List[EnforcementResult]:
     # LAW-004: check if status is being changed without audit
     # (at acquisition time, status is set — immutable after that)
     results.append(EnforcementResult(
-        "LAW-004",
+        "CONTROL-STATUS-IMMUTABILITY",
         True,
         "Status immutable after acquisition (architecture enforced)",
     ))
@@ -319,7 +319,7 @@ def enforce_no_cross_class_access(
 
 
 def enforce_single_owner(element_id: str, owners: List[str]) -> List[EnforcementResult]:
-    """LAW-033: One canonical owner per element."""
+    """Legacy ownership-count check; canonical law/control mapping is unresolved."""
     results: List[EnforcementResult] = []
     valid_owner_list = isinstance(owners, (list, tuple)) and all(
         isinstance(owner, str) and bool(owner.strip()) for owner in owners
@@ -331,7 +331,7 @@ def enforce_single_owner(element_id: str, owners: List[str]) -> List[Enforcement
         and len(owners) == 1
     )
     results.append(EnforcementResult(
-        "LAW-033",
+        "CONTROL-SINGLE-OWNER",
         ok,
         "" if ok else "Element ID and exactly one non-empty owner are required",
     ))
@@ -352,10 +352,9 @@ def enforce_traceability(item: AcquiredItem) -> List[EnforcementResult]:
 
     has_source = isinstance(item.source, str) and bool(item.source.strip())
     has_method = isinstance(item.acquisition_method, str) and bool(item.acquisition_method.strip())
-    has_context = isinstance(item.context, Mapping) and any(
-        isinstance(value, str) and bool(value.strip())
-        or value not in (None, {}, [], ())
-        for value in item.context.values()
+    has_context = isinstance(item.context, Mapping) and all(
+        isinstance(item.context.get(key), str) and bool(item.context[key].strip())
+        for key in ("domain", "scope", "classification")
     )
     has_timestamp = (
         isinstance(item.timestamp, datetime)
@@ -372,7 +371,8 @@ def enforce_traceability(item: AcquiredItem) -> List[EnforcementResult]:
     results.append(EnforcementResult(
         "LAW-020",
         has_method and has_timestamp,
-        "" if (has_method and has_timestamp) else "Missing method or timestamp",
+        "Method and timestamp are present; this does not establish a reproducible pipeline record"
+        if (has_method and has_timestamp) else "Missing method or timestamp",
     ))
 
     return results
@@ -458,14 +458,14 @@ def enforce_retention(
 
 
 def enforce_law_001_sovereign_purpose(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-001 (defined, EC-001): Sovereign purpose — system exists only for defined sovereign purposes.
+    """Legacy owner-presence check; canonical LAW-001 mapping is unresolved.
     
     Structural check: item must be owned (owner is set).
     """
     results: List[EnforcementResult] = []
     ok = isinstance(item.owner, str) and bool(item.owner.strip())
     results.append(EnforcementResult(
-        "LAW-001",
+        "CONTROL-OWNER-PRESENCE",
         ok,
         "" if ok else "No owner — cannot enforce sovereign purpose",
     ))
@@ -473,14 +473,14 @@ def enforce_law_001_sovereign_purpose(item: AcquiredItem) -> List[EnforcementRes
 
 
 def enforce_law_002_identity_continuity(record_id: str, owner: str) -> List[EnforcementResult]:
-    """LAW-002 (defined, EC-002): Identity continuity — ID and owner carried through lifecycle."""
+    """Legacy identity-presence check; canonical LAW-002 mapping is unresolved."""
     results: List[EnforcementResult] = []
     ok = (
         isinstance(record_id, str) and bool(record_id.strip())
         and isinstance(owner, str) and bool(owner.strip())
     )
     results.append(EnforcementResult(
-        "LAW-002",
+        "CONTROL-IDENTITY-PRESENCE",
         ok,
         "" if ok else "Identity or owner missing",
     ))
@@ -488,9 +488,9 @@ def enforce_law_002_identity_continuity(record_id: str, owner: str) -> List[Enfo
 
 
 def enforce_law_005_domain_independence(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-005 (principle_only): Domain independence — no domain-specific logic in core."""
+    """Legacy domain-independence check; canonical LAW-005 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-005",
+        "CONTROL-DOMAIN-INDEPENDENCE",
         False,
         "Cannot verify domain independence from an acquired item; architecture review is required",
     )]
@@ -511,14 +511,14 @@ def enforce_law_007_simulation_segregation(status: str) -> List[EnforcementResul
 
 
 def enforce_law_008_acquisition_governance(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-008 (principle_only): Acquisition governance — every acquisition is recorded."""
+    """Legacy acquisition-metadata check; canonical LAW-008 mapping is unresolved."""
     results: List[EnforcementResult] = []
     has_record = (
         isinstance(item.id, str) and bool(item.id.strip())
         and isinstance(item.source, str) and bool(item.source.strip())
     )
     results.append(EnforcementResult(
-        "LAW-008",
+        "CONTROL-ACQUISITION-METADATA",
         has_record,
         "" if has_record else "Acquisition not recorded",
     ))
@@ -526,29 +526,29 @@ def enforce_law_008_acquisition_governance(item: AcquiredItem) -> List[Enforceme
 
 
 def enforce_law_012_unambiguous_expression(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-012 (principle_only): Unambiguous expression — no vagueness."""
+    """Legacy expression check; canonical LAW-012 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-012",
+        "CONTROL-UNAMBIGUOUS-EXPRESSION",
         False,
         "Cannot verify unambiguous expression from the structured data model alone",
     )]
 
 
 def enforce_law_013_transparency(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-013 (principle_only): Transparency — all processes are visible."""
+    """Legacy transparency check; canonical LAW-013 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-013",
+        "CONTROL-TRANSPARENCY",
         False,
         "Audit visibility cannot be established from this item; audit evidence is required",
     )]
 
 
 def enforce_law_017_express_context(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-017 (principle_only): Express context — context is explicit."""
+    """Legacy context-presence check; canonical LAW-017 mapping is unresolved."""
     results: List[EnforcementResult] = []
     has_context = bool(item.context)
     results.append(EnforcementResult(
-        "LAW-017",
+        "CONTROL-CONTEXT-PRESENCE",
         has_context,
         "" if has_context else "Context not explicit",
     ))
@@ -556,19 +556,19 @@ def enforce_law_017_express_context(item: AcquiredItem) -> List[EnforcementResul
 
 
 def enforce_law_018_context_independence(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-018 (principle_only): Context independence — not tied to one domain."""
+    """Legacy context-independence check; canonical LAW-018 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-018",
+        "CONTROL-CONTEXT-INDEPENDENCE",
         False,
         "Cannot verify context independence from an acquired item; architecture review is required",
     )]
 
 
 def enforce_law_019_no_false_completeness(status: str) -> List[EnforcementResult]:
-    """LAW-019 (defined, EC-019): No false completeness — unknown is marked as unknown."""
+    """Legacy completeness-label check; canonical LAW-019 mapping is unresolved."""
     results: List[EnforcementResult] = []
     results.append(EnforcementResult(
-        "LAW-019",
+        "CONTROL-COMPLETENESS-LABEL",
         False,
         "A status label alone cannot establish completeness; source and coverage evidence are required",
     ))
@@ -576,11 +576,11 @@ def enforce_law_019_no_false_completeness(status: str) -> List[EnforcementResult
 
 
 def enforce_law_021_no_hidden_assumptions(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-021 (principle_only): No hidden assumptions — all assumptions stated."""
+    """Legacy status-presence check; canonical LAW-021 mapping is unresolved."""
     results: List[EnforcementResult] = []
     has_status = bool(item.epistemic_status)
     results.append(EnforcementResult(
-        "LAW-021",
+        "CONTROL-STATUS-PRESENCE",
         has_status,
         "" if has_status else "Assumption not stated",
     ))
@@ -588,9 +588,9 @@ def enforce_law_021_no_hidden_assumptions(item: AcquiredItem) -> List[Enforcemen
 
 
 def enforce_law_022_data_protection() -> List[EnforcementResult]:
-    """LAW-022 (principle_only): Data protection — no PII in public records."""
+    """Legacy data-protection check; canonical LAW-022 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-022",
+        "CONTROL-DATA-PROTECTION",
         False,
         "No data or processing context was supplied to verify data protection",
     )]
@@ -613,19 +613,19 @@ def enforce_law_024_accountability(record: AuditRecord) -> List[EnforcementResul
 def enforce_law_026_no_unauthorised_delegation(
     element_id: str, owner: str, delegate: str
 ) -> List[EnforcementResult]:
-    """LAW-026 (principle_only): No unauthorised delegation — delegation recorded and time-limited."""
+    """Legacy delegation check; canonical LAW-026 mapping is unresolved."""
     results: List[EnforcementResult] = []
     if not isinstance(element_id, str) or not element_id.strip() or not isinstance(owner, str) or not owner.strip() or not isinstance(delegate, str) or not delegate.strip():
-        results.append(EnforcementResult("LAW-026", False, "Element ID, owner, and delegate are required to verify delegation"))
+        results.append(EnforcementResult("CONTROL-DELEGATION", False, "Element ID, owner, and delegate are required to verify delegation"))
     elif owner == delegate:
         results.append(EnforcementResult(
-            "LAW-026",
+            "CONTROL-DELEGATION",
             True,
             "Self-delegation (no transfer of responsibility)",
         ))
     else:
         results.append(EnforcementResult(
-            "LAW-026",
+            "CONTROL-DELEGATION",
             False,
             f"Delegation {owner} -> {delegate} for {element_id} cannot pass without verifiable authorization and audit evidence",
         ))
@@ -633,29 +633,29 @@ def enforce_law_026_no_unauthorised_delegation(
 
 
 def enforce_law_027_autonomous_restraint() -> List[EnforcementResult]:
-    """LAW-027 (principle_only): Autonomous restraint — no autonomous state mutation."""
+    """Legacy autonomous-mutation check; canonical LAW-027 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-027",
+        "CONTROL-AUTONOMOUS-RESTRAINT",
         False,
         "Autonomous mutation controls are not verifiable from this call; runtime control evidence is required",
     )]
 
 
 def enforce_law_028_sovereign_supervision() -> List[EnforcementResult]:
-    """LAW-028 (principle_only): Sovereign supervision — all actions supervised."""
+    """Legacy supervision check; canonical LAW-028 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-028",
+        "CONTROL-SUPERVISION",
         False,
         "Supervision cannot be verified from this call; reviewer and execution evidence are required",
     )]
 
 
 def enforce_law_029_no_hidden_data(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-029 (principle_only): No hidden data — all data visible to owner."""
+    """Legacy owner-presence check; canonical LAW-029 mapping is unresolved."""
     results: List[EnforcementResult] = []
     ok = isinstance(item.owner, str) and bool(item.owner.strip())
     results.append(EnforcementResult(
-        "LAW-029",
+        "CONTROL-DATA-OWNER",
         ok,
         "" if ok else "No owner set — cannot enforce data visibility",
     ))
@@ -663,9 +663,9 @@ def enforce_law_029_no_hidden_data(item: AcquiredItem) -> List[EnforcementResult
 
 
 def enforce_law_030_self_containment() -> List[EnforcementResult]:
-    """LAW-030 (defined, EC-030): Self-containment — no external side effects."""
+    """Legacy self-containment check; canonical LAW-030 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-030",
+        "CONTROL-SELF-CONTAINMENT",
         False,
         "External side effects cannot be assessed without an execution context",
     )]
@@ -674,7 +674,7 @@ def enforce_law_030_self_containment() -> List[EnforcementResult]:
 def enforce_law_031_no_cross_domain_leakage(
     src_domain: str, dst_domain: str, has_gate: bool
 ) -> List[EnforcementResult]:
-    """LAW-031 (principle_only): No cross-domain leakage — transfer only through gate."""
+    """Legacy cross-domain gate check; canonical LAW-031 mapping is unresolved."""
     results: List[EnforcementResult] = []
     valid_domains = (
         isinstance(src_domain, str) and bool(src_domain.strip())
@@ -682,12 +682,12 @@ def enforce_law_031_no_cross_domain_leakage(
         and type(has_gate) is bool
     )
     if not valid_domains:
-        results.append(EnforcementResult("LAW-031", False, "Non-empty domains and an exact boolean gate result are required"))
+        results.append(EnforcementResult("CONTROL-CROSS-DOMAIN-LEAKAGE", False, "Non-empty domains and an exact boolean gate result are required"))
     elif src_domain == dst_domain:
-        results.append(EnforcementResult("LAW-031", True, "Same domain — no cross-domain transfer"))
+        results.append(EnforcementResult("CONTROL-CROSS-DOMAIN-LEAKAGE", True, "Same domain — no cross-domain transfer"))
     else:
         results.append(EnforcementResult(
-            "LAW-031",
+            "CONTROL-CROSS-DOMAIN-LEAKAGE",
             has_gate,
             "" if has_gate else f"Cross-domain transfer {src_domain} -> {dst_domain} without gate",
         ))
@@ -697,7 +697,7 @@ def enforce_law_031_no_cross_domain_leakage(
 def enforce_law_032_no_cross_domain_contamination(
     src_domain: str, dst_domain: str, has_gate: bool
 ) -> List[EnforcementResult]:
-    """LAW-032 (principle_only): No cross-domain contamination — knowledge transfer validated."""
+    """Legacy cross-domain contamination check; canonical LAW-032 mapping is unresolved."""
     results: List[EnforcementResult] = []
     valid_domains = (
         isinstance(src_domain, str) and bool(src_domain.strip())
@@ -705,12 +705,12 @@ def enforce_law_032_no_cross_domain_contamination(
         and type(has_gate) is bool
     )
     if not valid_domains:
-        results.append(EnforcementResult("LAW-032", False, "Non-empty domains and an exact boolean gate result are required"))
+        results.append(EnforcementResult("CONTROL-CROSS-DOMAIN-CONTAMINATION", False, "Non-empty domains and an exact boolean gate result are required"))
     elif src_domain == dst_domain:
-        results.append(EnforcementResult("LAW-032", True, "Same domain — no contamination risk"))
+        results.append(EnforcementResult("CONTROL-CROSS-DOMAIN-CONTAMINATION", True, "Same domain — no contamination risk"))
     else:
         results.append(EnforcementResult(
-            "LAW-032",
+            "CONTROL-CROSS-DOMAIN-CONTAMINATION",
             has_gate,
             "" if has_gate else f"Cross-domain contamination risk: {src_domain} -> {dst_domain} without validation gate",
         ))
@@ -779,7 +779,7 @@ def enforce_evidence(record: EvidenceRecord) -> List[EnforcementResult]:
         and isinstance(record.source, str) and bool(record.source.strip())
     )
     results.append(EnforcementResult(
-        "LAW-008",
+        "CONTROL-ACQUISITION-METADATA",
         has_record,
         "" if has_record else "Acquisition not recorded",
         detail={"evidence_id": record.id},
