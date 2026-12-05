@@ -1,0 +1,412 @@
+"""UCIES core domain model — pilot scope.
+
+Every class here is a first-class entity in the governed interfaces.  IDs follow
+the namespace rules in plan/02 (col 2).  All 14 epistemic statuses are taken from
+registry/ontology/epistemic-statuses.yaml; all 12 knowledge states from
+registry/ontology/knowledge-states.yaml; memory classes from plan/09.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any
+from uuid import uuid4
+
+
+# ---------------------------------------------------------------------------
+# Ontology constants  (source of truth: registry YAML files)
+# ---------------------------------------------------------------------------
+
+VALID_EPISTEMIC_STATUSES: frozenset[str] = frozenset({
+    "OBSERVED", "REPORTED", "RECORDED", "INFERRED", "HYPOTHESISED",
+    "ASSUMED", "SIMULATED", "EXPERIMENTALLY_VALIDATED",
+    "INDEPENDENTLY_VERIFIED", "DISPUTED", "UNKNOWN", "INACCESSIBLE",
+    "UNOBSERVABLE", "INAPPLICABLE",
+})
+
+VALID_KNOWLEDGE_STATES: frozenset[str] = frozenset({
+    "NEWLY_ACQUIRED", "UNDER_ASSESSMENT", "VERIFIED",
+    "CONDITIONALLY_ACCEPTED", "ACCEPTED_WITHIN_SCOPE", "DISPUTED",
+    "REJECTED", "QUARANTINED", "SUPERSEDED", "EXPIRED",
+    "RETRACTED", "WITHDRAWN",
+})
+
+# Legal transitions:  from_state -> set of allowed to_states
+# Source: plan/02 requirements, spec §10
+LEGAL_TRANSITIONS: dict[str, frozenset[str]] = {
+    "NEWLY_ACQUIRED":          frozenset({"UNDER_ASSESSMENT", "REJECTED", "WITHDRAWN"}),
+    "UNDER_ASSESSMENT":        frozenset({"VERIFIED", "CONDITIONALLY_ACCEPTED", "DISPUTED", "REJECTED", "WITHDRAWN"}),
+    "VERIFIED":                frozenset({"ACCEPTED_WITHIN_SCOPE", "CONDITIONALLY_ACCEPTED", "SUPERSEDED", "RETRACTED"}),
+    "CONDITIONALLY_ACCEPTED":  frozenset({"ACCEPTED_WITHIN_SCOPE", "SUPERSEDED", "RETRACTED", "EXPIRED"}),
+    "ACCEPTED_WITHIN_SCOPE":   frozenset({"SUPERSEDED", "RETRACTED", "EXPIRED"}),
+    "DISPUTED":                frozenset({"UNDER_ASSESSMENT", "REJECTED", "SUPERSEDED"}),
+    "REJECTED":                frozenset({"SUPERSEDED"}),
+    "QUARANTINED":             frozenset({"UNDER_ASSESSMENT", "SUPERSEDED", "RETRACTED"}),
+    "SUPERSEDED":              frozenset(),
+    "EXPIRED":                 frozenset(),
+    "RETRACTED":               frozenset(),
+    "WITHDRAWN":               frozenset(),
+}
+
+VALID_ENFORCEMENT_POINTS: frozenset[str] = frozenset({
+    "acquisition", "transition", "write", "read", "pipeline",
+})
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _generate_id(prefix: str, start: int = 1000) -> str:
+    """Return a predictable-looking ID *prefix-####* using a counter.
+
+    In production this is replaced by the Data Registry's assignment service
+    (plan/02 col 2).  The counter is per-prefix, module-level.
+    """
+    _generate_id._counters: dict[str, int] = getattr(_generate_id, "_counters", {})
+    counters = _generate_id._counters
+    counters[prefix] = counters.get(prefix, start)
+    num = counters[prefix]
+    counters[prefix] += 1
+    return f"{prefix}-{num:04d}"
+
+
+def _compute_hash(*parts: str) -> str:
+    return hashlib.sha256(".".join(parts).encode()).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# AcquiredItem  (Law-003: Epistemic Integrity)
+# ---------------------------------------------------------------------------
+
+@dataclass
+class AcquiredItem:
+    """Any item entering the system — must carry an epistemic status (LAW-003)."""
+
+    id: str = field(default_factory=lambda: _generate_id("AIT"))
+    name: str = ""
+    epistemic_status: str = ""
+    source: str = ""
+    acquisition_method: str = ""
+    timestamp: datetime = field(default_factory=_utc_now)
+    owner: str = ""
+    context: dict[str, Any] = field(default_factory=lambda: {
+        "domain": "", "scope": "", "classification": "",
+    })
+
+    def __post_init__(self) -> None:
+        if not self.id or not self.id.startswith("AIT-"):
+            self.id = _generate_id("AIT")
+        if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
+            raise ValueError(
+                f"epistemic_status must be one of {sorted(VALID_EPISTEMIC_STATUSES)}, "
+                f"got {self.epistemic_status!r}"
+            )
+
+    def validate(self) -> tuple[bool, list[str]]:
+        errors: list[str] = []
+        if not self.id:
+            errors.append("id is required")
+        if not self.name:
+            errors.append("name is required")
+        if not self.epistemic_status:
+            errors.append("epistemic_status is required")
+        elif self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
+            errors.append(f"invalid epistemic_status: {self.epistemic_status!r}")
+        if not self.source:
+            errors.append("source is required")
+        if not self.acquisition_method:
+            errors.append("acquisition_method is required")
+        if not self.owner:
+            errors.append("owner is required")
+        return (len(errors) == 0, errors)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "epistemic_status": self.epistemic_status,
+            "source": self.source,
+            "acquisition_method": self.acquisition_method,
+            "timestamp": self.timestamp.isoformat(),
+            "owner": self.owner,
+            "context": dict(self.context),
+        }
+
+
+# ---------------------------------------------------------------------------
+# EvidenceRecord  (Law-006: Evidence Integrity)
+# ---------------------------------------------------------------------------
+
+@dataclass
+class EvidenceRecord:
+    """Provenance record — LAW-006 enforcement (source, method, timestamp, status)."""
+
+    id: str = field(default_factory=lambda: _generate_id("EV"))
+    source: str = ""
+    acquisition_method: str = ""
+    timestamp: datetime = field(default_factory=_utc_now)
+    epistemic_status: str = ""
+    confidence: float = 0.5
+    supersession_links: list[str] = field(default_factory=list)
+    integrity_hash: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.id or not self.id.startswith("EV-"):
+            self.id = _generate_id("EV")
+        if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
+            raise ValueError(
+                f"epistemic_status must be one of {sorted(VALID_EPISTEMIC_STATUSES)}, "
+                f"got {self.epistemic_status!r}"
+            )
+        if not 0 <= self.confidence <= 1:
+            raise ValueError(f"confidence must be 0-1, got {self.confidence}")
+        # Compute integrity hash from immutable fields
+        self.integrity_hash = _compute_hash(
+            self.id, self.source, self.acquisition_method,
+            self.timestamp.isoformat(), self.epistemic_status,
+        )
+
+    def validate(self) -> tuple[bool, list[str]]:
+        errors: list[str] = []
+        if not self.id:
+            errors.append("id is required")
+        if not self.source:
+            errors.append("source is required")
+        if not self.acquisition_method:
+            errors.append("acquisition_method is required")
+        if not self.epistemic_status:
+            errors.append("epistemic_status is required")
+        elif self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
+            errors.append(f"invalid epistemic_status: {self.epistemic_status!r}")
+        if not 0 <= self.confidence <= 1:
+            errors.append("confidence must be between 0 and 1")
+        if not self.integrity_hash:
+            errors.append("integrity_hash is required")
+        return (len(errors) == 0, errors)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "source": self.source,
+            "acquisition_method": self.acquisition_method,
+            "timestamp": self.timestamp.isoformat(),
+            "epistemic_status": self.epistemic_status,
+            "confidence": self.confidence,
+            "supersession_links": list(self.supersession_links),
+            "integrity_hash": self.integrity_hash,
+        }
+
+
+# ---------------------------------------------------------------------------
+# KnowledgeClaim  (12-state machine, spec §10)
+# ---------------------------------------------------------------------------
+
+@dataclass
+class _TransitionRecord:
+    from_state: str
+    to_state: str
+    timestamp: datetime
+    owner: str
+    contract_id: str
+
+
+@dataclass
+class KnowledgeClaim:
+    """Knowledge item with 12-state machine and full transition history.
+
+    LAW-015: superseded/expired/retracted/withdrawn items remain retrievable.
+    LAW-024: every transition carries owner + authorising interface.
+    """
+
+    id: str = field(default_factory=lambda: _generate_id("KNO"))
+    state: str = "NEWLY_ACQUIRED"
+    scope: str = ""
+    owner: str = ""
+    evidence_ids: list[str] = field(default_factory=list)
+    supersession_links: list[str] = field(default_factory=list)
+    expiry: datetime | None = None
+    created_at: datetime = field(default_factory=_utc_now)
+    updated_at: datetime = field(default_factory=_utc_now)
+    state_history: list[_TransitionRecord] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if not self.id or not self.id.startswith("KNO-"):
+            self.id = _generate_id("KNO")
+        if self.state not in VALID_KNOWLEDGE_STATES:
+            raise ValueError(
+                f"state must be one of {sorted(VALID_KNOWLEDGE_STATES)}, got {self.state!r}"
+            )
+
+    def transition(self, new_state: str, owner: str, contract_id: str) -> None:
+        """Apply a legal state transition.  Raises ValueError on illegal moves."""
+        if new_state not in VALID_KNOWLEDGE_STATES:
+            raise ValueError(f"Invalid state: {new_state!r}")
+        allowed = LEGAL_TRANSITIONS.get(self.state, frozenset())
+        if new_state not in allowed:
+            raise ValueError(
+                f"Illegal transition {self.state} -> {new_state}; "
+                f"allowed: {sorted(allowed)}"
+            )
+        record = _TransitionRecord(
+            from_state=self.state,
+            to_state=new_state,
+            timestamp=_utc_now(),
+            owner=owner,
+            contract_id=contract_id,
+        )
+        self.state_history.append(record)
+        self.state = new_state
+        self.updated_at = record.timestamp
+
+    def validate(self) -> tuple[bool, list[str]]:
+        errors: list[str] = []
+        if not self.id:
+            errors.append("id is required")
+        if self.state not in VALID_KNOWLEDGE_STATES:
+            errors.append(f"invalid state: {self.state!r}")
+        if not self.scope:
+            errors.append("scope is required")
+        if not self.owner:
+            errors.append("owner is required")
+        return (len(errors) == 0, errors)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "state": self.state,
+            "scope": self.scope,
+            "owner": self.owner,
+            "evidence_ids": list(self.evidence_ids),
+            "supersession_links": list(self.supersession_links),
+            "expiry": self.expiry.isoformat() if self.expiry else None,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat(),
+            "state_history": [
+                {
+                    "from_state": r.from_state,
+                    "to_state": r.to_state,
+                    "timestamp": r.timestamp.isoformat(),
+                    "owner": r.owner,
+                    "contract_id": r.contract_id,
+                }
+                for r in self.state_history
+            ],
+        }
+
+
+# ---------------------------------------------------------------------------
+# AuditRecord  (append-only audit log, LAW-024 Accountability)
+# ---------------------------------------------------------------------------
+
+@dataclass
+class AuditRecord:
+    """Immutable audit-entry for every write / transition / authorisation."""
+
+    id: str = field(default_factory=lambda: str(uuid4()))
+    record_type: str = ""
+    record_id: str = ""
+    action: str = ""
+    caller_identity: str = ""
+    authorising_interface: str = ""
+    timestamp: datetime = field(default_factory=_utc_now)
+    details: dict[str, Any] = field(default_factory=dict)
+
+    def validate(self) -> tuple[bool, list[str]]:
+        errors: list[str] = []
+        if not self.id:
+            errors.append("id is required")
+        if not self.record_type:
+            errors.append("record_type is required")
+        if not self.record_id:
+            errors.append("record_id is required")
+        if not self.action:
+            errors.append("action is required")
+        if not self.caller_identity:
+            errors.append("caller_identity is required")
+        if not self.authorising_interface:
+            errors.append("authorising_interface is required")
+        return (len(errors) == 0, errors)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "record_type": self.record_type,
+            "record_id": self.record_id,
+            "action": self.action,
+            "caller_identity": self.caller_identity,
+            "authorising_interface": self.authorising_interface,
+            "timestamp": self.timestamp.isoformat(),
+            "details": dict(self.details),
+        }
+
+
+# ---------------------------------------------------------------------------
+# MemoryClass  (plan/09: 7 memory classes)
+# ---------------------------------------------------------------------------
+
+class MemoryClass(str, Enum):
+    """The 7 memory classes defined in plan/09.
+
+    Each class is a separate logical store; no cross-class joins at storage layer
+    (LAW-034 responsibility separation).
+    """
+
+    MEM_W = "MEM-W"   # Working memory — volatile, per-process
+    MEM_E = "MEM-E"   # Evidence memory — append-only
+    MEM_K = "MEM-K"   # Knowledge memory — state transitions only
+    MEM_M = "MEM-M"   # Model memory — versioned
+    MEM_D = "MEM-D"   # Decision memory — append-only audit
+    MEM_P = "MEM-P"   # Process memory — append-only
+    MEM_U = "MEM-U"   # Domain memory (UJIS) — read-only mirror
+
+
+# ---------------------------------------------------------------------------
+# EnforcementControl  (maps LAW to enforcement point)
+# ---------------------------------------------------------------------------
+
+@dataclass
+class EnforcementControl:
+    """An enforceable control tied to a specific law (LAW-###).
+
+    enforcement_point values: acquisition | transition | write | read | pipeline
+    """
+
+    id: str = ""
+    law_id: str = ""
+    description: str = ""
+    enforcement_point: str = "write"
+
+    def __post_init__(self) -> None:
+        if self.enforcement_point not in VALID_ENFORCEMENT_POINTS:
+            raise ValueError(
+                f"enforcement_point must be one of {sorted(VALID_ENFORCEMENT_POINTS)}, "
+                f"got {self.enforcement_point!r}"
+            )
+
+    def validate(self) -> tuple[bool, list[str]]:
+        errors: list[str] = []
+        if not self.id:
+            errors.append("id is required")
+        if not self.law_id:
+            errors.append("law_id is required")
+        if not self.description:
+            errors.append("description is required")
+        if self.enforcement_point not in VALID_ENFORCEMENT_POINTS:
+            errors.append(f"invalid enforcement_point: {self.enforcement_point!r}")
+        return (len(errors) == 0, errors)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "law_id": self.law_id,
+            "description": self.description,
+            "enforcement_point": self.enforcement_point,
+        }
