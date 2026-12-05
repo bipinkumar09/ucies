@@ -163,6 +163,17 @@ def test_enforcement_control_is_a_validated_immutable_snapshot():
         EnforcementControl(id="EC-006", law_id="LAW-006", description="  ")
 
 
+def test_governance_snapshots_do_not_expose_mutable_instance_dictionaries():
+    objects = [
+        create_item(), create_evidence(), create_knowledge(), create_audit(),
+        EnforcementControl(id="EC-006", law_id="LAW-006", description="Evidence control"),
+        EnforcementResult("LAW-003", False),
+        CACAGate("G01", "Test gate"), CACAGateTracker(),
+    ]
+    for value in objects:
+        assert not hasattr(value, "__dict__"), type(value).__name__
+
+
 # ---------------------------------------------------------------------------
 # Knowledge state machine (12-state)
 # ---------------------------------------------------------------------------

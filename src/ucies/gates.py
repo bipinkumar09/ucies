@@ -22,7 +22,7 @@ class GateStatus(Enum):
     EXPIRED = "expired"
 
 
-@dataclass
+@dataclass(slots=True)
 class CACAGate:
     """Single CACA gate with status and metadata."""
     
@@ -38,9 +38,12 @@ class CACAGate:
     independent_reviewer_id: Optional[str] = None
 
     def __setattr__(self, name: str, value: object) -> None:
-        if name in self.__dict__:
-            raise AttributeError(f"{name} is gate-controlled; use gate transition methods")
-        object.__setattr__(self, name, value)
+        try:
+            object.__getattribute__(self, name)
+        except AttributeError:
+            object.__setattr__(self, name, value)
+            return
+        raise AttributeError(f"{name} is gate-controlled; use gate transition methods")
     
     def __post_init__(self) -> None:
         if not isinstance(self.evidence_refs, (list, tuple)):
@@ -189,17 +192,28 @@ class CACAGate:
 
 class CACAGateTracker:
     """Tracks status of all 16 CACA gates."""
+
+    __slots__ = ("_gates",)
     
     def __init__(self) -> None:
-        self._gates: Dict[str, CACAGate] = {}
-        self._initialize_gates()
+        gates: Dict[str, CACAGate] = {}
+        self._initialize_gates(gates)
+        self._gates = MappingProxyType(gates)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        try:
+            object.__getattribute__(self, name)
+        except AttributeError:
+            object.__setattr__(self, name, value)
+            return
+        raise AttributeError(f"{name} is immutable on the gate tracker")
 
     @property
     def gates(self) -> Mapping[str, CACAGate]:
         """Read-only gate lookup; state changes must use tracker methods."""
-        return MappingProxyType(self._gates)
+        return self._gates
     
-    def _initialize_gates(self) -> None:
+    def _initialize_gates(self, gates: Dict[str, CACAGate]) -> None:
         """Initialize all 16 gates."""
         gate_defs = [
             ("G01", "Constitutional alignment"),
@@ -221,7 +235,7 @@ class CACAGateTracker:
         ]
         
         for gid, name in gate_defs:
-            self._gates[gid] = CACAGate(id=gid, name=name)
+            gates[gid] = CACAGate(id=gid, name=name)
     
     def get_gate(self, gate_id: str) -> Optional[CACAGate]:
         """Get gate by ID (G01..G16)."""

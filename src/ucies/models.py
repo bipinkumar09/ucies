@@ -67,6 +67,16 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _set_once(instance: object, name: str, value: Any, message: str) -> None:
+    """Assign an uninitialized slotted snapshot field exactly once."""
+    try:
+        object.__getattribute__(instance, name)
+    except AttributeError:
+        object.__setattr__(instance, name, value)
+        return
+    raise AttributeError(message)
+
+
 IdProvider = Callable[[str], str]
 
 
@@ -138,7 +148,7 @@ def _thaw_json(value: Any) -> Any:
 # AcquiredItem  (Law-003: Epistemic Integrity)
 # ---------------------------------------------------------------------------
 
-@dataclass
+@dataclass(slots=True)
 class AcquiredItem:
     """Any item entering the system — must carry an epistemic status (LAW-003)."""
 
@@ -155,9 +165,7 @@ class AcquiredItem:
     })
 
     def __setattr__(self, name: str, value: Any) -> None:
-        if name in self.__dict__:
-            raise AttributeError(f"{name} is immutable on an acquired-item snapshot")
-        object.__setattr__(self, name, value)
+        _set_once(self, name, value, f"{name} is immutable on an acquired-item snapshot")
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
         if not self.id:
@@ -207,7 +215,7 @@ class AcquiredItem:
 # EvidenceRecord  (Law-006: Evidence Integrity)
 # ---------------------------------------------------------------------------
 
-@dataclass
+@dataclass(slots=True)
 class EvidenceRecord:
     """Provenance record — LAW-006 enforcement (source, method, timestamp, status)."""
 
@@ -222,9 +230,7 @@ class EvidenceRecord:
     integrity_hash: str = ""
 
     def __setattr__(self, name: str, value: Any) -> None:
-        if name in self.__dict__:
-            raise AttributeError(f"{name} is immutable on an evidence snapshot")
-        object.__setattr__(self, name, value)
+        _set_once(self, name, value, f"{name} is immutable on an evidence snapshot")
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
         if not self.id:
@@ -319,7 +325,7 @@ class EvidenceRecord:
 # KnowledgeClaim  (12-state machine, spec §10)
 # ---------------------------------------------------------------------------
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class _TransitionRecord:
     from_state: str
     to_state: str
@@ -328,7 +334,7 @@ class _TransitionRecord:
     contract_id: str
 
 
-@dataclass
+@dataclass(slots=True)
 class KnowledgeClaim:
     """Knowledge item with 12-state machine and full transition history.
 
@@ -349,11 +355,12 @@ class KnowledgeClaim:
     state_history: tuple[_TransitionRecord, ...] = field(default_factory=tuple)
 
     def __setattr__(self, name: str, value: Any) -> None:
-        if name in self.__dict__:
-            raise AttributeError(
-                f"{name} is immutable on a claim snapshot; create a successor or use transition()"
-            )
-        object.__setattr__(self, name, value)
+        _set_once(
+            self,
+            name,
+            value,
+            f"{name} is immutable on a claim snapshot; create a successor or use transition()",
+        )
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
         if not self.id:
@@ -497,7 +504,7 @@ class KnowledgeClaim:
 # AuditRecord  (append-only audit log, LAW-024 Accountability)
 # ---------------------------------------------------------------------------
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class AuditRecord:
     """Immutable audit-entry for every write / transition / authorisation."""
 
@@ -574,7 +581,7 @@ class MemoryClass(str, Enum):
 # EnforcementControl  (maps LAW to enforcement point)
 # ---------------------------------------------------------------------------
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class EnforcementControl:
     """An enforceable control tied to a specific law (LAW-###).
 
