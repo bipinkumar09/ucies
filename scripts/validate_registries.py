@@ -65,6 +65,53 @@ def parse_simple_list(text, key):
     return entries
 
 
+def collect_json_ids(value, source, found):
+    """Collect canonical `id` fields in a JSON document, not reference arrays."""
+    if isinstance(value, list):
+        for item in value:
+            collect_json_ids(item, source, found)
+    elif isinstance(value, dict):
+        identifier = value.get("id")
+        if isinstance(identifier, str) and identifier:
+            found.setdefault(identifier, []).append(source)
+        for key, child in value.items():
+            if key != "id":
+                collect_json_ids(child, source, found)
+
+
+def is_namespaced_registry_id(identifier):
+    """Canonical IDs use uppercase tokens and a numeric sequence or UUID."""
+    return (
+        isinstance(identifier, str)
+        and bool(re.fullmatch(r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*", identifier))
+        and any(character.isdigit() for character in identifier)
+    )
+
+
+def find_duplicate_registry_ids():
+    """Return canonical IDs defined more than once across registry objects."""
+    found = {}
+    for path in REG.rglob("*.yaml"):
+        text = read_yaml_simple(path)
+        for entry in parse_simple_list(text, ""):
+            identifier = entry.get("id")
+            # Ontology terms such as `DISPUTED` are local vocabulary values,
+            # not globally namespaced record IDs.
+            if is_namespaced_registry_id(identifier):
+                found.setdefault(identifier, []).append(path.relative_to(ROOT).as_posix())
+    for path in REG.rglob("*.json"):
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        json_ids = {}
+        collect_json_ids(document, path.relative_to(ROOT).as_posix(), json_ids)
+        for identifier, sources in json_ids.items():
+            if is_namespaced_registry_id(identifier):
+                found.setdefault(identifier, []).extend(sources)
+    return {identifier: sources for identifier, sources in found.items() if len(sources) > 1}
+
+
 def main():
     # --- Check 4: laws are enforced or explicitly principle_only ---
     laws_text = read_yaml_simple(REG / "laws.yaml")
@@ -98,6 +145,11 @@ def main():
             )
             fail(4, f"runtime law-status snapshot differs from registry: missing={missing}, "
                     f"extra={extra}, status_mismatch={changed}")
+
+    # --- Check 6: canonical registry IDs are unique across definitions ---
+    duplicates = find_duplicate_registry_ids()
+    for identifier, sources in sorted(duplicates.items()):
+        fail(6, f"canonical ID {identifier} is defined more than once: {sorted(set(sources))}")
 
     # --- Check 2: ownership uniqueness (Rule 4) ---
     own_text = read_yaml_simple(REG / "ownership.yaml")

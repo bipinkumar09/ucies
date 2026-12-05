@@ -7,6 +7,7 @@ from typing import List
 from uuid import UUID
 
 import pytest
+from scripts.validate_registries import collect_json_ids, is_namespaced_registry_id
 
 from ucies.models import (
     AcquiredItem,
@@ -678,6 +679,22 @@ def test_all_runtime_record_types_use_their_uuidv4_namespace():
     for prefix, record_id in records:
         assert record_id.startswith(f"{prefix}-")
         assert UUID(record_id[len(prefix) + 1:]).version == 4
+
+
+def test_registry_id_scan_counts_definitions_not_reference_arrays():
+    found = {}
+    collect_json_ids(
+        {
+            "items": [{"id": "CAP-001"}, {"id": "CAP-001"}],
+            "references": ["CAP-001"],
+        },
+        "fixture.json",
+        found,
+    )
+    assert found == {"CAP-001": ["fixture.json", "fixture.json"]}
+    assert is_namespaced_registry_id("G01")
+    assert is_namespaced_registry_id("LAW-003")
+    assert not is_namespaced_registry_id("DISPUTED")
 
 
 def test_evidence_digest_detects_mutated_fields():
