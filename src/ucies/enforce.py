@@ -153,16 +153,24 @@ def enforce_evidence_integrity(record: EvidenceRecord) -> List[EnforcementResult
 
     has_source = bool(record.source)
     has_method = bool(record.acquisition_method)
-    has_timestamp = record.timestamp is not None
+    has_timestamp = (
+        isinstance(record.timestamp, datetime)
+        and record.timestamp.tzinfo is not None
+        and record.timestamp.utcoffset() is not None
+    )
     has_hash = bool(record.integrity_hash)
-    hash_matches = has_hash and record.integrity_hash == record.calculate_integrity_hash()
+    try:
+        hash_matches = has_hash and record.integrity_hash == record.calculate_integrity_hash()
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        hash_matches = False
+    valid_record, validation_errors = record.validate()
 
     results.append(EnforcementResult(
         "LAW-006",
-        has_source and has_method and has_timestamp and has_hash and hash_matches,
-        "" if (has_source and has_method and has_timestamp and has_hash and hash_matches)
+        valid_record and has_source and has_method and has_timestamp and has_hash and hash_matches,
+        "" if (valid_record and has_source and has_method and has_timestamp and has_hash and hash_matches)
         else f"Evidence incomplete: source={has_source}, method={has_method}, "
-             f"timestamp={has_timestamp}, hash={has_hash}",
+             f"timestamp={has_timestamp}, hash={has_hash}; validation={validation_errors}",
     ))
 
     # Verify every field covered by the versioned canonical evidence digest.

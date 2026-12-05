@@ -184,8 +184,13 @@ class EvidenceRecord:
             )
         if isinstance(self.confidence, bool) or not isinstance(self.confidence, (int, float)) or not 0 <= self.confidence <= 1:
             raise ValueError(f"confidence must be 0-1, got {self.confidence}")
-        if self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
+        if not isinstance(self.timestamp, datetime) or self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
             raise ValueError("timestamp must include a timezone")
+        if not isinstance(self.supersession_links, list) or any(
+            not isinstance(link, str) or not link.strip()
+            for link in self.supersession_links
+        ):
+            raise ValueError("supersession_links must be a list of non-empty record IDs")
         # Preserve a supplied digest so validate() can detect altered imports.
         if not self.integrity_hash:
             self.integrity_hash = self.calculate_integrity_hash()
@@ -218,14 +223,27 @@ class EvidenceRecord:
             errors.append("epistemic_status is required")
         elif self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             errors.append(f"invalid epistemic_status: {self.epistemic_status!r}")
-        if not 0 <= self.confidence <= 1:
+        if (
+            isinstance(self.confidence, bool)
+            or not isinstance(self.confidence, (int, float))
+            or not 0 <= self.confidence <= 1
+        ):
             errors.append("confidence must be between 0 and 1")
+        if not isinstance(self.supersession_links, list) or any(
+            not isinstance(link, str) or not link.strip()
+            for link in self.supersession_links
+        ):
+            errors.append("supersession_links must be a list of non-empty record IDs")
+        if not isinstance(self.timestamp, datetime) or self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
+            errors.append("timestamp must include a timezone")
         if not self.integrity_hash:
             errors.append("integrity_hash is required")
-        elif self.integrity_hash != self.calculate_integrity_hash():
-            errors.append("integrity_hash does not match canonical evidence fields")
-        if self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
-            errors.append("timestamp must include a timezone")
+        else:
+            try:
+                if self.integrity_hash != self.calculate_integrity_hash():
+                    errors.append("integrity_hash does not match canonical evidence fields")
+            except (AttributeError, TypeError, ValueError, OverflowError):
+                errors.append("canonical evidence fields cannot be serialized")
         return (len(errors) == 0, errors)
 
     def to_dict(self) -> dict[str, Any]:

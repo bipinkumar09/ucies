@@ -671,6 +671,22 @@ def test_evidence_digest_detects_mutated_fields():
     assert not all(result.candidate_passed for result in enforce_evidence_integrity(record))
 
 
+@pytest.mark.parametrize("mutate", [
+    lambda record: setattr(record, "confidence", True),
+    lambda record: setattr(record, "confidence", float("nan")),
+    lambda record: setattr(record, "timestamp", None),
+    lambda record: record.supersession_links.append(None),
+])
+def test_malformed_evidence_mutations_fail_closed(mutate):
+    record = create_evidence()
+    mutate(record)
+    valid, errors = record.validate()
+    assert not valid
+    assert errors
+    results = enforce_evidence_integrity(record)
+    assert not results[0].candidate_passed
+
+
 def test_imported_wrong_evidence_digest_is_not_replaced():
     record = create_evidence(integrity_hash="0" * 64)
     assert record.integrity_hash == "0" * 64
