@@ -4,4 +4,4 @@
 # Learned in this project
 
 - Tests: `git -c user.name="bipinkumar09" -c user.email="bipin@euron.ai" commit -m "test(ucies): make pytest importable, fix asse…` works here (passed 1x, last 2026-12-05). Use it to verify changes.
-- Tests: `python3 -m pytest -q 2>&1` works here (passed 1x, last 2026-12-05). Use it to verify changes.
+- Tests: `git add -A && git -c user.name="bipinkumar09" -c user.email="bipin@euron.ai" commit -m "build(ucies): set Python minimu…` works here (passed 1x, last 2026-12-05). Use it to verify changes.

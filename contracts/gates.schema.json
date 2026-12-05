@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ucies.schema/gates.schema.json",
+  "title": "UCIES CACA Gates",
+  "description": "16 CACA gates (registry/gates.yaml). Each gate must be PASSED before a capability can operate (LAW-036). Any implementation must reject operations without a passed gate.",
+  "type": "object",
+  "required": ["gates"],
+  "properties": {
+    "gates": {
+      "type": "array",
+      "minItems": 16,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "status"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^G(1[0-6]|[1-9])$",
+            "description": "Gate ID: G1..G16"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": ["NOT_STARTED", "IN_PROGRESS", "PASSED", "BLOCKED", "EXPIRED"],
+            "description": "Gate status. Only PASSED allows operation."
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 expiry date. Gate is EXPIRED after this date (1 year from PASSED)."
+          },
+          "blocked_by": {
+            "type": "string",
+            "description": "Reason for BLOCKED status"
+          }
+        }
+      }
+    }
+  },
+  "operation_policy": {
+    "description": "Any implementation must reject an operation if its required gate is not PASSED. Baseline approval requires independent reviewer (ISS-013).",
+    "enforcement": "LAW-036"
+  },
+  "additionalProperties": true
+}

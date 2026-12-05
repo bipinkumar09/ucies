@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ucies.schema/memory-class.schema.json",
+  "title": "UCIES Memory Class",
+  "description": "7 memory classes (plan/09). No cross-class joins allowed (LAW-034). Access only through governed interfaces.",
+  "type": "object",
+  "required": ["id", "memory_class", "owner"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^MEM-[A-Z]+-[0-9]{4}$",
+      "description": "Memory identifier"
+    },
+    "memory_class": {
+      "type": "string",
+      "enum": ["MEM-W", "MEM-E", "MEM-K", "MEM-M", "MEM-D", "MEM-P", "MEM-U"],
+      "description": "The 7 memory classes. MEM-W=working, MEM-E=evidence, MEM-K=knowledge, MEM-M=simulation, MEM-D=decision, MEM-P=provenance, MEM-U=unclassified"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical owner (LAW-002)"
+    },
+    "context": {
+      "type": "object",
+      "description": "Domain, scope, classification (LAW-010)"
+    }
+  },
+  "cross_class_access_policy": {
+    "description": "Any implementation must reject access to a record in class A from a caller whose context class is B (A ≠ B). Only governed interfaces with caller_identity + authorisation may access cross-class data.",
+    "enforcement": "LAW-034"
+  },
+  "additionalProperties": true
+}
