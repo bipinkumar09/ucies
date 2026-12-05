@@ -682,6 +682,37 @@ def test_generated_ids_are_not_shared_process_counters():
     assert first != second
 
 
+@pytest.mark.parametrize("factory,prefix", [
+    (lambda provider: AcquiredItem(epistemic_status="UNKNOWN", id_provider=provider), "AIT"),
+    (lambda provider: EvidenceRecord(epistemic_status="UNKNOWN", id_provider=provider), "EV"),
+    (lambda provider: KnowledgeClaim(id_provider=provider), "KNO"),
+    (lambda provider: AuditRecord(id_provider=provider), "AUD"),
+])
+def test_record_types_accept_a_namespaced_id_provider(factory, prefix):
+    calls = []
+
+    def provider(requested_prefix):
+        calls.append(requested_prefix)
+        return f"{requested_prefix}-00000000-0000-4000-8000-000000000001"
+
+    record = factory(provider)
+    assert calls == [prefix]
+    assert record.id == f"{prefix}-00000000-0000-4000-8000-000000000001"
+    assert "id_provider" not in record.to_dict()
+
+
+def test_id_provider_output_is_validated_and_explicit_ids_bypass_provider():
+    with pytest.raises(ValueError, match="canonical UUIDv4"):
+        AcquiredItem(epistemic_status="UNKNOWN", id_provider=lambda prefix: f"{prefix}-invalid")
+
+    record = AcquiredItem(
+        id="AIT-00000000-0000-4000-8000-000000000002",
+        epistemic_status="UNKNOWN",
+        id_provider=lambda _prefix: pytest.fail("provider must not replace an explicit identity"),
+    )
+    assert record.id.endswith("0002")
+
+
 @pytest.mark.parametrize("factory", [
     lambda: AcquiredItem(id="AIT-0001", epistemic_status="UNKNOWN"),
     lambda: EvidenceRecord(id="EV-0001", epistemic_status="UNKNOWN"),

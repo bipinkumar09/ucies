@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from math import isfinite
 from types import MappingProxyType
-from typing import Any, Mapping
+from typing import Any, Callable, Mapping
 from uuid import UUID, uuid4
 
 
@@ -67,12 +67,18 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _generate_id(prefix: str) -> str:
+IdProvider = Callable[[str], str]
+
+
+def _generate_id(prefix: str, provider: IdProvider | None = None) -> str:
     """Generate a collision-resistant, process-independent provisional ID.
 
-    A durable data-registry service can later assign canonical IDs; this local
-    provider avoids a shared counter that collides across threads/processes.
+    Providers must be concurrency-safe and return a canonical UUIDv4 in the
+    requested namespace. The default avoids a shared counter that collides
+    across threads/processes. This does not provide durable registry guarantees.
     """
+    if provider is not None:
+        return provider(prefix)
     return f"{prefix}-{uuid4()}"
 
 
@@ -136,7 +142,8 @@ def _thaw_json(value: Any) -> Any:
 class AcquiredItem:
     """Any item entering the system — must carry an epistemic status (LAW-003)."""
 
-    id: str = field(default_factory=lambda: _generate_id("AIT"))
+    id: str = ""
+    id_provider: InitVar[IdProvider | None] = None
     name: str = ""
     epistemic_status: str = ""
     source: str = ""
@@ -147,7 +154,9 @@ class AcquiredItem:
         "domain": "", "scope": "", "classification": "",
     })
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, id_provider: IdProvider | None) -> None:
+        if not self.id:
+            self.id = _generate_id("AIT", id_provider)
         _validate_id(self.id, "AIT")
         if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             raise ValueError(
@@ -194,7 +203,8 @@ class AcquiredItem:
 class EvidenceRecord:
     """Provenance record — LAW-006 enforcement (source, method, timestamp, status)."""
 
-    id: str = field(default_factory=lambda: _generate_id("EV"))
+    id: str = ""
+    id_provider: InitVar[IdProvider | None] = None
     source: str = ""
     acquisition_method: str = ""
     timestamp: datetime = field(default_factory=_utc_now)
@@ -203,7 +213,9 @@ class EvidenceRecord:
     supersession_links: list[str] = field(default_factory=list)
     integrity_hash: str = ""
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, id_provider: IdProvider | None) -> None:
+        if not self.id:
+            self.id = _generate_id("EV", id_provider)
         _validate_id(self.id, "EV")
         if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             raise ValueError(
@@ -308,7 +320,8 @@ class KnowledgeClaim:
     LAW-024: every transition carries owner + authorising interface.
     """
 
-    id: str = field(default_factory=lambda: _generate_id("KNO"))
+    id: str = ""
+    id_provider: InitVar[IdProvider | None] = None
     state: str = "NEWLY_ACQUIRED"
     scope: str = ""
     owner: str = ""
@@ -324,7 +337,9 @@ class KnowledgeClaim:
             raise AttributeError(f"{name} is transition-controlled; use transition()")
         object.__setattr__(self, name, value)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, id_provider: IdProvider | None) -> None:
+        if not self.id:
+            self.id = _generate_id("KNO", id_provider)
         _validate_id(self.id, "KNO")
         if self.state not in VALID_KNOWLEDGE_STATES:
             raise ValueError(
@@ -401,7 +416,8 @@ class KnowledgeClaim:
 class AuditRecord:
     """Immutable audit-entry for every write / transition / authorisation."""
 
-    id: str = field(default_factory=lambda: _generate_id("AUD"))
+    id: str = ""
+    id_provider: InitVar[IdProvider | None] = None
     record_type: str = ""
     record_id: str = ""
     action: str = ""
@@ -410,7 +426,9 @@ class AuditRecord:
     timestamp: datetime = field(default_factory=_utc_now)
     details: Mapping[str, Any] = field(default_factory=dict)
 
-    def __post_init__(self) -> None:
+    def __post_init__(self, id_provider: IdProvider | None) -> None:
+        if not self.id:
+            object.__setattr__(self, "id", _generate_id("AUD", id_provider))
         _validate_id(self.id, "AUD")
         if not isinstance(self.timestamp, datetime) or self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
             raise ValueError("timestamp must include a timezone")
