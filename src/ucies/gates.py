@@ -78,7 +78,7 @@ class CACAGate:
         independent_reviewer_id = independent_reviewer_id.strip()
         if assessed_by == independent_reviewer_id:
             raise ValueError("assessor and independent reviewer must be separate")
-        now = passed_at or datetime.now(timezone.utc)
+        now = datetime.now(timezone.utc) if passed_at is None else passed_at
         if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
             raise ValueError("passed_at must be timezone-aware")
         if expires_at is not None and (

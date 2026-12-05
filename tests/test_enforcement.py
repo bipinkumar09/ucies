@@ -542,6 +542,14 @@ def test_gate_rejects_blank_evidence_and_whitespace_identity_collision():
                          independent_reviewer_id=" assessor")
 
 
+def test_gate_rejects_falsey_malformed_assessment_timestamp():
+    gate = CACAGate("G01", "Test gate")
+    with pytest.raises(ValueError, match="passed_at must be timezone-aware"):
+        gate.mark_passed(evidence_refs=["REPORT-001"], assessed_by="assessor",
+                         independent_reviewer_id="reviewer", passed_at="")
+    assert gate.status == GateStatus.NOT_STARTED
+
+
 def test_gate_pass_requires_separate_assessor_and_reviewer():
     gate = CACAGate("G01", "Test gate")
     with pytest.raises(ValueError, match="evidence references"):
