@@ -114,7 +114,9 @@ def create_audit(**kwargs) -> AuditRecord:
 def test_valid_epistemic_status_passes():
     item = create_item(epistemic_status="OBSERVED")
     results = enforce_epistemic_status(item)
-    assert all(r.candidate_passed for r in results)
+    assert results[0].candidate_passed
+    assert results[1].predicate_passed
+    assert not results[1].candidate_passed
 
 
 def test_invalid_epistemic_status_raises():
@@ -215,17 +217,18 @@ def test_all_7_memory_classes_exist():
 
 def test_single_owner_passes():
     results = enforce_single_owner("test-id", ["owner1"])
-    assert results[0].candidate_passed
+    assert results[0].predicate_passed
+    assert not results[0].candidate_passed
 
 
 def test_multiple_owners_fails():
     results = enforce_single_owner("test-id", ["owner1", "owner2"])
-    assert not results[0].candidate_passed
+    assert not results[0].predicate_passed
 
 
 def test_no_owners_fails():
     results = enforce_single_owner("test-id", [])
-    assert not results[0].candidate_passed
+    assert not results[0].predicate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -235,13 +238,18 @@ def test_no_owners_fails():
 def test_valid_item_passes_traceability():
     item = create_item()
     results = enforce_traceability(item)
-    assert all(r.candidate_passed for r in results)
+    assert results[0].candidate_passed
+    assert results[1].predicate_passed
+    assert not results[1].candidate_passed
 
 
 def test_missing_source_fails_traceability():
     item = create_item(source="")
     results = enforce_traceability(item)
-    assert not all(r.candidate_passed for r in results)
+    assert not results[0].candidate_passed
+    assert not results[0].predicate_passed
+    assert results[1].predicate_passed
+    assert not results[1].candidate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -312,13 +320,14 @@ def test_working_memory_with_days_fails():
 def test_law_001_with_owner_passes():
     item = create_item()
     results = enforce_law_001_sovereign_purpose(item)
-    assert results[0].candidate_passed
+    assert results[0].predicate_passed
+    assert not results[0].candidate_passed
 
 
 def test_law_001_without_owner_fails():
     item = create_item(owner="")
     results = enforce_law_001_sovereign_purpose(item)
-    assert not results[0].candidate_passed
+    assert not results[0].predicate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -327,17 +336,18 @@ def test_law_001_without_owner_fails():
 
 def test_law_002_valid_identity_passes():
     results = enforce_law_002_identity_continuity("test-id", "test-owner")
-    assert results[0].candidate_passed
+    assert results[0].predicate_passed
+    assert not results[0].candidate_passed
 
 
 def test_law_002_missing_id_fails():
     results = enforce_law_002_identity_continuity("", "test-owner")
-    assert not results[0].candidate_passed
+    assert not results[0].predicate_passed
 
 
 def test_law_002_missing_owner_fails():
     results = enforce_law_002_identity_continuity("test-id", "")
-    assert not results[0].candidate_passed
+    assert not results[0].predicate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -584,8 +594,10 @@ def test_enforcement_result_to_dict():
     assert d == {
         "law": "LAW-001",
         "passed": False,
-        "candidate_passed": True,
+        "predicate_passed": True,
+        "candidate_passed": False,
         "registry_status": "principle_only",
+        "implementation_status": "not_implemented",
         "registry_adoption_status": "partially-specified; adoption-pending",
         "message": "ok",
         "detail": {},
@@ -597,18 +609,30 @@ def test_candidate_law_predicate_does_not_claim_effective_compliance():
     principle = EnforcementResult("LAW-022", True, "candidate predicate matched")
     unknown = EnforcementResult("LAW-999", True, "unregistered law")
 
+    assert draft.predicate_passed is True
     assert draft.candidate_passed is True
     assert draft.passed is False
     assert draft.registry_status == "defined"
-    assert principle.candidate_passed is True
+    assert principle.predicate_passed is True
+    assert principle.candidate_passed is False
     assert principle.passed is False
     assert principle.registry_status == "principle_only"
+    assert principle.implementation_status == "not_implemented"
+    assert unknown.candidate_passed is True
     assert unknown.passed is False
     assert unknown.registry_status == "not_a_registry_law"
 
 
+def test_no_current_law_can_report_an_operative_pass():
+    for law_id in enforcement_module._LAW_REGISTRY_STATUS:
+        result = EnforcementResult(law_id, True)
+        assert result.passed is False, law_id
+        assert result.implementation_status != "verified", law_id
+
+
 def test_law_and_registry_must_both_be_adopted_for_pass(monkeypatch):
     monkeypatch.setitem(enforcement_module._LAW_REGISTRY_STATUS, "LAW-003", "adopted")
+    monkeypatch.setitem(enforcement_module._LAW_IMPLEMENTATION_STATUS, "LAW-003", "verified")
     pending = EnforcementResult("LAW-003", True)
     assert pending.candidate_passed is True
     assert pending.passed is False
@@ -773,42 +797,47 @@ def test_enforce_law_024_accountability():
 def test_enforce_law_031_cross_domain():
     from ucies.enforce import enforce_law_031_no_cross_domain_leakage
     results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_b", True)
-    assert results[0].candidate_passed
-
-    results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_b", False)
+    assert results[0].predicate_passed
     assert not results[0].candidate_passed
 
+    results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_b", False)
+    assert not results[0].predicate_passed
+
     results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_a", False)
-    assert results[0].candidate_passed
+    assert results[0].predicate_passed
 
 
 def test_enforce_law_032_cross_domain_contamination():
     from ucies.enforce import enforce_law_032_no_cross_domain_contamination
     results = enforce_law_032_no_cross_domain_contamination("domain_a", "domain_b", True)
-    assert results[0].candidate_passed
+    assert results[0].predicate_passed
+    assert not results[0].candidate_passed
 
     results = enforce_law_032_no_cross_domain_contamination("domain_a", "domain_b", False)
-    assert not results[0].candidate_passed
+    assert not results[0].predicate_passed
 
 
 def test_enforce_law_008_acquisition_governance():
     from ucies.enforce import enforce_law_008_acquisition_governance
     item = create_item()
     results = enforce_law_008_acquisition_governance(item)
-    assert results[0].candidate_passed
+    assert results[0].predicate_passed
+    assert not results[0].candidate_passed
 
     item = create_item(source="")
     results = enforce_law_008_acquisition_governance(item)
-    assert not results[0].candidate_passed
+    assert not results[0].predicate_passed
 
 
 def test_enforce_law_019_no_false_completeness():
     from ucies.enforce import enforce_law_019_no_false_completeness
     results = enforce_law_019_no_false_completeness("UNKNOWN")
-    assert results[0].candidate_passed  # structural pass
+    assert results[0].predicate_passed  # raw predicate only; control is not implemented
+    assert not results[0].candidate_passed
 
 
 def test_enforce_law_007_simulation_segregation():
     from ucies.enforce import enforce_law_007_simulation_segregation
     results = enforce_law_007_simulation_segregation("SIMULATED")
-    assert results[0].candidate_passed  # structural pass
+    assert results[0].predicate_passed  # raw predicate only; control is not implemented
+    assert not results[0].candidate_passed

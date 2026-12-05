@@ -145,6 +145,14 @@ def main():
             )
             fail(4, f"runtime law-status snapshot differs from registry: missing={missing}, "
                     f"extra={extra}, status_mismatch={changed}")
+        runtime_implementation = dict(re.findall(
+            r'"(LAW-\d{3})": "(not_implemented|partial|verified)"',
+            enforcement_source,
+        ))
+        if set(runtime_implementation) != set(registry_status):
+            fail(4, "runtime implementation-status map must cover exactly the registry's laws")
+        if set(runtime_implementation.values()) - {"not_implemented", "partial", "verified"}:
+            fail(4, "runtime implementation-status map contains an unsupported status")
 
     # --- Check 6: canonical registry IDs are unique across definitions ---
     duplicates = find_duplicate_registry_ids()

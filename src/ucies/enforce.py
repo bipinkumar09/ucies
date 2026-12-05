@@ -1,9 +1,10 @@
 """UCIES pilot enforcement predicates.
 
 The registry currently marks all laws as draft-defined or principle-only and
-the registry itself as adoption-pending. ``candidate_passed`` means only that
-the local predicate matched; ``passed`` remains false until an authoritative
-law registry state is adopted. These checks are not a production authorization.
+the registry itself as adoption-pending. ``predicate_passed`` reports the raw
+local condition; ``candidate_passed`` is exposed only for mapped partial or
+internal controls. ``passed`` requires a verified implementation and adopted
+law plus registry. These checks are not a production authorization.
 The aggregate helpers run the checks implemented for their input type; they do
 not claim complete coverage of every law.
 """
@@ -42,6 +43,20 @@ _LAW_REGISTRY_STATUS: Dict[str, str] = {
     "LAW-031": "principle_only", "LAW-032": "principle_only", "LAW-033": "defined",
     "LAW-034": "defined", "LAW-035": "defined", "LAW-036": "defined",
 }
+_LAW_IMPLEMENTATION_STATUS: Dict[str, str] = {
+    "LAW-001": "not_implemented", "LAW-002": "not_implemented", "LAW-003": "partial",
+    "LAW-004": "not_implemented", "LAW-005": "not_implemented", "LAW-006": "partial",
+    "LAW-007": "not_implemented", "LAW-008": "not_implemented", "LAW-009": "not_implemented",
+    "LAW-010": "partial", "LAW-011": "not_implemented", "LAW-012": "not_implemented",
+    "LAW-013": "not_implemented", "LAW-014": "not_implemented", "LAW-015": "not_implemented",
+    "LAW-016": "not_implemented", "LAW-017": "not_implemented", "LAW-018": "not_implemented",
+    "LAW-019": "not_implemented", "LAW-020": "not_implemented", "LAW-021": "not_implemented",
+    "LAW-022": "not_implemented", "LAW-023": "not_implemented", "LAW-024": "partial",
+    "LAW-025": "not_implemented", "LAW-026": "not_implemented", "LAW-027": "not_implemented",
+    "LAW-028": "not_implemented", "LAW-029": "not_implemented", "LAW-030": "not_implemented",
+    "LAW-031": "not_implemented", "LAW-032": "not_implemented", "LAW-033": "not_implemented",
+    "LAW-034": "partial", "LAW-035": "not_implemented", "LAW-036": "partial",
+}
 
 # =====================================================================
 # Result type
@@ -49,11 +64,12 @@ _LAW_REGISTRY_STATUS: Dict[str, str] = {
 
 
 class EnforcementResult:
-    """Outcome of a single enforcement check."""
+    """Outcome of a predicate, its implementation coverage, and policy status."""
 
     __slots__ = (
-        "law_id", "passed", "candidate_passed", "registry_status",
-        "registry_adoption_status", "message", "detail"
+        "law_id", "passed", "predicate_passed", "candidate_passed",
+        "registry_status", "implementation_status", "registry_adoption_status",
+        "message", "detail"
     )
 
     def __init__(
@@ -62,15 +78,27 @@ class EnforcementResult:
         passed: bool,
         message: str = "",
         detail: Optional[dict] = None,
+        implementation_status: Optional[str] = None,
     ) -> None:
         self.law_id = law_id
-        self.candidate_passed = passed
+        self.predicate_passed = passed
         self.registry_status = _LAW_REGISTRY_STATUS.get(law_id, "not_a_registry_law")
+        self.implementation_status = implementation_status or _LAW_IMPLEMENTATION_STATUS.get(
+            law_id, "internal_control"
+        )
         self.registry_adoption_status = _LAW_REGISTRY_ADOPTION_STATUS
-        # Draft and principle-only controls are useful candidate predicates,
-        # but cannot be represented as operative legal/policy compliance.
+        if self.implementation_status not in {
+            "not_implemented", "partial", "verified", "internal_control"
+        }:
+            raise ValueError(f"invalid implementation status: {self.implementation_status}")
+        # A raw predicate for an unimplemented control is not a candidate pass.
+        self.candidate_passed = passed and self.implementation_status in {
+            "partial", "verified", "internal_control"
+        }
+        # A law passes only after registry adoption and control verification.
         self.passed = (
-            passed
+            self.candidate_passed
+            and self.implementation_status == "verified"
             and self.registry_status == "adopted"
             and self.registry_adoption_status == "adopted"
         )
@@ -81,17 +109,24 @@ class EnforcementResult:
         return {
             "law": self.law_id,
             "passed": self.passed,
+            "predicate_passed": self.predicate_passed,
             "candidate_passed": self.candidate_passed,
             "registry_status": self.registry_status,
+            "implementation_status": self.implementation_status,
             "registry_adoption_status": self.registry_adoption_status,
             "message": self.message,
             "detail": self.detail,
         }
 
     def __repr__(self) -> str:
-        status = "PASS" if self.passed else (
-            "CANDIDATE_PASS" if self.candidate_passed else "FAIL"
-        )
+        if self.passed:
+            status = "PASS"
+        elif self.candidate_passed:
+            status = "CANDIDATE_PASS"
+        elif self.predicate_passed and self.implementation_status == "not_implemented":
+            status = "NOT_IMPLEMENTED"
+        else:
+            status = "FAIL"
         return f"EnforcementResult({self.law_id}: {status})"
 
 
@@ -180,12 +215,11 @@ def enforce_evidence_integrity(record: EvidenceRecord) -> List[EnforcementResult
         "" if hash_matches else "Integrity hash mismatch",
     ))
 
-    # LAW-015: supersession must link, not delete
-    has_links = len(record.supersession_links) >= 0
+    # A record object cannot prove that prior versions are durable/retrievable.
     results.append(EnforcementResult(
         "LAW-015",
-        True,
-        "Supersession recorded (historical preserved)",
+        False,
+        "Append-only historical retention cannot be verified by the in-memory model",
     ))
 
     return results
@@ -333,6 +367,7 @@ def enforce_supersession(
         "LAW-015",
         has_link,
         "" if has_link else "Supersession without link",
+        implementation_status="partial",
     ))
 
     return results

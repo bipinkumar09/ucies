@@ -38,6 +38,12 @@
 | LAW-035 Registration Integrity | EC-035 | No direct test uniquely named | Coverage gap: define registration gate test. |
 | LAW-036 Assessment Supremacy | EC-036 | T10 | Test specified; no gate evidence or pass asserted. |
 
+## Runtime implementation state
+
+`src/ucies/enforce.py` reports two separate facts: `predicate_passed` is the raw local condition; `candidate_passed` is exposed only when the implementation map says a partial or internal control exists; `passed` requires a verified implementation plus adopted law and adopted registry states. No law is currently marked `verified`, and the registry-wide state remains `partially-specified; adoption-pending`.
+
+The implementation map marks LAW-003, LAW-006, LAW-010, LAW-024, LAW-034, and LAW-036 as `partial`. LAW-015 has only a helper-level lineage-link predicate; its registry status stays `not_implemented` because the in-memory model cannot establish durable historical retention. All other laws are `not_implemented` in the runtime map. A raw predicate match for one of those laws is not evidence of control coverage.
+
 ## Acceptance work remaining
 
 1. Review the 21 drafts with the verified constitutional authority and specialist security, privacy, safety, and legal roles.
