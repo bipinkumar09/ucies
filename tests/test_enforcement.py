@@ -28,6 +28,7 @@ from ucies.enforce import (
     enforce_evidence_integrity,
     enforce_knowledge_state,
     enforce_no_cross_class_access,
+    enforce_decision_execution_separation,
     enforce_single_owner,
     enforce_traceability,
     enforce_supersession,
@@ -276,6 +277,12 @@ def test_cross_class_access_fails():
     assert not results[0].candidate_passed
 
 
+def test_unregistered_memory_classes_fail_closed():
+    results = enforce_no_cross_class_access("unknown", "unknown")
+    assert not results[0].predicate_passed
+    assert not results[0].candidate_passed
+
+
 def test_all_7_memory_classes_exist():
     expected = {"MEM-W", "MEM-E", "MEM-K", "MEM-M", "MEM-D", "MEM-P", "MEM-U"}
     actual = {cls.value for cls in MemoryClass}
@@ -370,8 +377,14 @@ def test_supersession_requires_link_to_exact_prior_claim():
 # ---------------------------------------------------------------------------
 
 def test_evidence_is_permanent():
-    results = enforce_retention("evidence", MemoryClass.MEM_E, 999)
+    results = enforce_retention("evidence", MemoryClass.MEM_E, -1)
     assert results[0].candidate_passed
+
+
+def test_finite_retention_does_not_satisfy_permanent_memory_policy():
+    results = enforce_retention("evidence", MemoryClass.MEM_E, 999)
+    assert not results[0].predicate_passed
+    assert not results[0].candidate_passed
 
 
 def test_working_memory_is_session_scoped():
@@ -382,6 +395,34 @@ def test_working_memory_is_session_scoped():
 def test_working_memory_with_days_fails():
     results = enforce_retention("working", MemoryClass.MEM_W, 10)
     assert not results[0].candidate_passed
+
+
+def test_working_memory_cannot_be_marked_permanent():
+    results = enforce_retention("working", MemoryClass.MEM_W, -1)
+    assert not results[0].candidate_passed
+
+
+@pytest.mark.parametrize("memory_class,retention_days", [
+    ("MEM-E", -1), (MemoryClass.MEM_E, True), (MemoryClass.MEM_E, -2),
+])
+def test_malformed_retention_inputs_fail_closed(memory_class, retention_days):
+    results = enforce_retention("evidence", memory_class, retention_days)
+    assert not results[0].predicate_passed
+    assert not results[0].candidate_passed
+
+
+@pytest.mark.parametrize("authorization", [False, "false", 1, None])
+def test_execution_requires_boolean_true_authorization(authorization):
+    result = enforce_decision_execution_separation("execute", authorization)[0]
+    assert not result.predicate_passed
+    assert not result.candidate_passed
+
+
+def test_execution_passes_local_predicate_only_with_boolean_true():
+    result = enforce_decision_execution_separation("execute", True)[0]
+    assert result.predicate_passed
+    assert result.candidate_passed
+    assert not result.passed
 
 
 # ---------------------------------------------------------------------------
@@ -987,7 +1028,7 @@ def test_disputed_can_return_to_assessment():
 
 
 def test_retention_for_knowledge():
-    results = enforce_retention("knowledge", MemoryClass.MEM_K, 999)
+    results = enforce_retention("knowledge", MemoryClass.MEM_K, -1)
     assert results[0].candidate_passed
 
 

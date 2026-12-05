@@ -299,18 +299,18 @@ def enforce_no_cross_class_access(
     reading_class: MemoryClass, writing_class: MemoryClass
 ) -> List[EnforcementResult]:
     """LAW-034: No direct cross-class joins at storage layer."""
-    results: List[EnforcementResult] = []
-
-    same = reading_class == writing_class
-    results.append(EnforcementResult(
+    valid_classes = isinstance(reading_class, MemoryClass) and isinstance(writing_class, MemoryClass)
+    same = valid_classes and reading_class == writing_class
+    return [EnforcementResult(
         "LAW-034",
-        same,
-        "" if same
-        else f"Cross-class access: {reading_class.value} -> {writing_class.value} "
-             f"(must use governed interface)",
-    ))
-
-    return results
+        bool(same),
+        "" if same else (
+            f"Cross-class access: {reading_class.value} -> {writing_class.value} "
+            "(must use governed interface)"
+            if valid_classes
+            else "Reading and writing classes must be registered MemoryClass values"
+        ),
+    )]
 
 
 # =====================================================================
@@ -372,16 +372,14 @@ def enforce_decision_execution_separation(
     action_type: str, has_authorisation: bool
 ) -> List[EnforcementResult]:
     """LAW-034: Execution requires explicit authorisation record."""
-    results: List[EnforcementResult] = []
-
-    ok = has_authorisation
-    results.append(EnforcementResult(
+    valid_action = isinstance(action_type, str) and bool(action_type.strip())
+    valid_authorisation = isinstance(has_authorisation, bool)
+    ok = valid_action and valid_authorisation and has_authorisation
+    return [EnforcementResult(
         "LAW-034",
         ok,
-        "" if ok else "Execution without authorisation",
-    ))
-
-    return results
+        "" if ok else "Execution requires a non-empty action type and boolean authorisation",
+    )]
 
 
 # =====================================================================
@@ -415,31 +413,28 @@ def enforce_retention(
     record_type: str, memory_class: MemoryClass, retention_days: int
 ) -> List[EnforcementResult]:
     """Plan 11: Retention rules per memory class."""
-    results: List[EnforcementResult] = []
-
-    expected = _RETENTION_DAYS.get(memory_class, -1)
-    if expected == 0:
-        ok = retention_days <= 0
-        results.append(EnforcementResult(
-            "RETENTION",
-            ok,
-            "" if ok else f"MEM-W item should be session-scoped, not {retention_days} days",
-        ))
-    elif expected == -1:
-        results.append(EnforcementResult(
-            "RETENTION",
-            True,
-            f"Permanent retention for {memory_class.value}",
-        ))
+    valid_input = (
+        isinstance(record_type, str)
+        and bool(record_type.strip())
+        and isinstance(memory_class, MemoryClass)
+        and isinstance(retention_days, int)
+        and not isinstance(retention_days, bool)
+        and retention_days >= -1
+    )
+    expected = _RETENTION_DAYS.get(memory_class) if isinstance(memory_class, MemoryClass) else None
+    ok = valid_input and retention_days == expected
+    if not valid_input:
+        message = "Retention requires a record type, registered memory class, and integer day value"
+    elif ok and expected == -1:
+        message = f"Permanent retention for {memory_class.value}"
+    elif ok and expected == 0:
+        message = f"Session-scoped retention for {memory_class.value}"
     else:
-        ok = retention_days >= expected
-        results.append(EnforcementResult(
-            "RETENTION",
-            ok,
-            f"Retention {retention_days} days vs expected {expected} for {memory_class.value}",
-        ))
-
-    return results
+        message = (
+            f"Retention {retention_days} days does not match configured value "
+            f"{expected} for {memory_class.value}"
+        )
+    return [EnforcementResult("RETENTION", bool(ok), message)]
 
 
 # =====================================================================
