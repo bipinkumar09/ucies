@@ -211,7 +211,9 @@
         "PROD-UCIES-007",
         "PROD-UCIES-008",
         "PROD-UCIES-009",
-        "PROD-UCIES-010"
+        "PROD-UCIES-010",
+        "PROD-UCIES-011",
+        "PROD-UCIES-012"
       ],
       "verification": "Compare the complete branch diff with the artifact ledger; every path must appear once, exist, and map back to at least one requirement."
     },
@@ -235,7 +237,9 @@
         "PROD-UCIES-002",
         "PROD-UCIES-003",
         "PROD-UCIES-004",
-        "PR-UCIES-015"
+        "PR-UCIES-015",
+        "PROD-UCIES-011",
+        "PROD-UCIES-012"
       ],
       "verification": "Review the mapped design and draft requirements; do not promote the issue until user, authority, implementation and independent evidence criteria are met."
     },
@@ -249,7 +253,9 @@
         "PROD-UCIES-008",
         "PROD-UCIES-007",
         "PROD-UCIES-009",
-        "PROD-UCIES-010"
+        "PROD-UCIES-010",
+        "PROD-UCIES-011",
+        "PROD-UCIES-012"
       ],
       "verification": "Review the mapped plan and code; keep the issue open until its full production closure criteria and evidence are satisfied."
     },
@@ -679,6 +685,28 @@
         "ISS-025-SCOPE",
         "PR-SCOPE-001"
       ]
+    },
+    {
+      "id": "PROD-UCIES-011",
+      "path": "plan/09-memory-architecture.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-012",
+      "path": "plan/11-retention-deletion.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
     }
   ],
   "work_items": [
@@ -733,6 +761,8 @@
         "plan/03-implementation-roadmap.md",
         "plan/06-gap-analysis.md",
         "plan/07-timeline-budget.md",
+        "plan/09-memory-architecture.md",
+        "plan/11-retention-deletion.md",
         "plan/12-prior-art-search.md",
         "plan/13-patent-counsel-handoff.md",
         "plan/14-production-delivery-plan.md",
@@ -796,7 +826,9 @@
         "PROD-UCIES-007",
         "PROD-UCIES-008",
         "PROD-UCIES-009",
-        "PROD-UCIES-010"
+        "PROD-UCIES-010",
+        "PROD-UCIES-011",
+        "PROD-UCIES-012"
       ],
       "required_review_scopes": [
         "architecture"

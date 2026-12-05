@@ -9,8 +9,8 @@ pilot scope. Every class maps to a Data Registry entry (registry/data/) when P2 
 | Class | ID | Content | Mutability | Epistemic status carried? | Retention |
 |---|---|---|---|---|---|
 | Working memory | MEM-W | Current assessment context: active items, hypotheses under evaluation, scratch state | Volatile, per-process | Yes (status of each item) | Session-scoped; discarded on pipeline completion |
-| Evidence memory | MEM-E | Accepted evidence objects (EV-###): source, acquisition method, epistemic status, confidence, supersession links | Append-only; corrections by new records, never overwrite | Yes (immutable with record) | Permanent in pilot; superseded records kept, linked |
-| Knowledge memory | MEM-K | Knowledge items (KNO-###) with state machine position, scope, expiry | State transitions only; history preserved | Yes | Permanent in pilot; expired states retained with expiry metadata |
+| Evidence memory | MEM-E | Accepted evidence objects (`EV-<UUIDv4>`): source, acquisition method, epistemic status, confidence, supersession links | Append-only; corrections by new records, never overwrite | Yes (immutable with record) | Pilot default is permanent; production retention requires approved class-specific purpose, jurisdiction, and deletion rules |
+| Knowledge memory | MEM-K | Knowledge items (`KNO-<UUIDv4>`) with state machine position, scope, expiry | State transitions only; history preserved | Yes | Pilot default is permanent; production retention and deletion require approved class-specific rules |
 | Model memory | MEM-M | Model artifacts (MDL-###): version, provenance, training data refs, validation results | Versioned; old versions retained | Simulation status per LAW-019 | Version history permanent; artifacts until superseded + retention period |
 | Decision memory | MEM-D | Recommendations, authorisations, authorisation denials, execution outcomes | Append-only audit | Decision context recorded | Permanent (accountability, Law-024) |
 | Process memory | MEM-P | Pipeline run records, stage outputs, failure records | Append-only | Run-level status | Permanent in pilot (reproducibility, Law-020) |

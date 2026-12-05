@@ -29,7 +29,7 @@ every change is a commit — satisfying Law-008 (traceability) without inventing
 runtime service before the pilot needs one. Runtime registry *services* are a P4 decision,
 not a P0 dependency.
 
-## 2. Identifier scheme (namespaced, collision-free — per spec §"identifiers")
+## 2. Identifier scheme (namespaced, collision-resistant — per spec §"identifiers")
 
 | Namespace | Example | Registry file |
 |---|---|---|
@@ -44,9 +44,14 @@ not a P0 dependency.
 | `UCIES-IF-###` | interface contracts | interfaces/ |
 | `UCIES-DEC-###` | decisions/ADRs | docs/decisions/ |
 | `UCIES-ISS-###` | open issues | issues/ |
+| Record IDs | `AIT-<UUIDv4>`, `EV-<UUIDv4>`, `KNO-<UUIDv4>`, `AUD-<UUIDv4>` | runtime records |
 
 Rule: an identifier is never reused, even after retirement; retired entries get
 `status: retired` + superseding ID.
+
+Record UUIDs are collision-resistant provisional identifiers for independent
+processes. A canonical registry service must still enforce uniqueness at persistence
+time; UUIDs alone do not establish ownership or record authenticity.
 
 ## 3. The 18 mandatory registries — initial contents
 
