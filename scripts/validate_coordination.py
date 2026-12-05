@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "registry" / "coordination.json"
 LIVE = {"claimed", "in_progress", "in_review"}
 KNOWN_STATES = {"unassigned", "ready", "claimed", "in_progress", "blocked", "in_review", "accepted", "merged", "closed"}
+ARTIFACT_STATES = {"planned", "draft", "proposed", "source_reconciled", "reviewed", "approved", "registered", "implemented", "verified", "partial", "not_run", "not_assessed", "blocked", "unverified"}
+EVIDENCE_REQUIRED_ARTIFACT_STATES = {"reviewed", "approved", "registered", "implemented", "verified"}
+TERMINAL_WORK_STATES = {"accepted", "merged", "closed"}
 ERRORS = []
 NOTES = []
 
@@ -61,6 +64,17 @@ def has_scope(file_path, scopes):
         elif file_path == scope:
             return True
     return False
+
+
+def read_git_json(revision, path):
+    proc = subprocess.run(["git", "show", f"{revision}:{path}"], cwd=ROOT, text=True, capture_output=True, check=False)
+    if proc.returncode:
+        return None
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        fail(f"{revision}:{path} is not valid JSON")
+        return None
 
 
 def changed_files(base_ref, head_ref):
@@ -126,6 +140,13 @@ def main():
     paths = {}
     hashes = {}
     for artifact in artifacts:
+        status = artifact.get("status")
+        if status not in ARTIFACT_STATES:
+            fail(f"artifact {artifact.get('id')} has invalid status {status!r}")
+        if status in EVIDENCE_REQUIRED_ARTIFACT_STATES and not artifact.get("evidence_refs"):
+            fail(f"artifact {artifact.get('id')} status {status} requires evidence_refs")
+        if status in EVIDENCE_REQUIRED_ARTIFACT_STATES and artifact.get("semantic_dedup_review") != "complete":
+            fail(f"artifact {artifact.get('id')} status {status} requires completed semantic dedup review")
         raw_path = artifact.get("path")
         path = normalize(raw_path)
         if not path:
@@ -136,6 +157,8 @@ def main():
         paths[path] = artifact.get("id")
         full = ROOT / path
         if not full.is_file():
+            if status == "planned" and any(w.get("status") in LIVE and has_scope(path, w.get("owned_paths", [])) for w in work_items):
+                continue
             fail(f"artifact {artifact.get('id')} path does not exist: {path}")
             continue
         digest = hashlib.sha256(full.read_bytes()).hexdigest()
@@ -159,6 +182,24 @@ def main():
         for dep in item.get("depends_on", []):
             if dep not in work_by_id:
                 fail(f"work item {item.get('id')} depends on missing work item {dep}")
+            elif state in LIVE and work_by_id[dep].get("status") not in TERMINAL_WORK_STATES:
+                fail(f"live work item {item.get('id')} started before dependency {dep} was accepted/merged/closed")
+        if state in TERMINAL_WORK_STATES:
+            criteria = item.get("acceptance", [])
+            results = item.get("acceptance_results", [])
+            passed = {r.get("criterion") for r in results if r.get("result") == "pass" and r.get("evidence_ref")}
+            missing = [criterion for criterion in criteria if criterion not in passed]
+            if missing:
+                fail(f"terminal work item {item.get('id')} has unpassed or unevidenced acceptance criteria: {len(missing)}")
+            if item.get("open_blockers"):
+                fail(f"terminal work item {item.get('id')} still has open blockers")
+            reviews = item.get("review_dispositions", [])
+            for scope in item.get("required_review_scopes", []):
+                matching = [r for r in reviews if r.get("scope") == scope and r.get("status") == "approved" and r.get("independent") is True and r.get("author_conflict") is False and r.get("evidence_ref") and r.get("reviewer_id")]
+                if not matching:
+                    fail(f"terminal work item {item.get('id')} lacks independent approved review evidence for {scope}")
+        if state == "closed" and not (item.get("closure_authority") and item.get("closure_evidence_ref")):
+            fail(f"closed work item {item.get('id')} requires closure authority and evidence")
         if state in LIVE:
             agent = item.get("primary_agent")
             if agent not in agents_by_id:
@@ -197,6 +238,8 @@ def main():
         for req in item.get("scope", []):
             if req not in requirement_ids and not req.startswith("ISS-"):
                 fail(f"work item {item.get('id')} references unknown requirement/issue {req}")
+            elif req.startswith("ISS-") and f"{req}-SCOPE" not in requirement_ids:
+                fail(f"work item {item.get('id')} issue scope {req} has no mapped scope requirement")
 
     # Detect dependency cycles.
     visiting, visited = set(), set()
@@ -216,16 +259,71 @@ def main():
         visit(item_id)
 
     if args.pr_branch:
-        matches = [w for w in live_items if w.get("branch") == args.pr_branch]
-        if len(matches) != 1:
-            fail(f"PR branch {args.pr_branch!r} must match exactly one live work-item claim; found {len(matches)}")
+        execution_matches = [w for w in live_items if w.get("branch") == args.pr_branch]
+        allocation_matches = [w for w in live_items if w.get("allocation_pr_branch") == args.pr_branch]
+        coordination_matches = [w for w in work_items if w.get("coordination_pr_branch") == args.pr_branch]
+        claim_matches = execution_matches + allocation_matches + coordination_matches
+        if len(claim_matches) != 1:
+            fail(f"PR branch {args.pr_branch!r} must match exactly one execution, allocation, or coordination-update claim; found {len(claim_matches)}")
         elif args.base_ref and args.head_ref:
             files = changed_files(args.base_ref, args.head_ref)
-            scopes = matches[0].get("owned_paths", [])
-            outside = [f for f in files if not has_scope(f, scopes)]
-            if outside:
-                fail("PR changes files outside its lease: " + ", ".join(outside))
-            NOTES.append(f"PR path lease checked: {len(files)} changed path(s), {matches[0].get('id')}")
+            item = claim_matches[0]
+            base_data = read_git_json(args.base_ref, "registry/coordination.json")
+            if coordination_matches:
+                if files != ["registry/coordination.json"]:
+                    fail("coordination status PR may change only registry/coordination.json")
+                if base_data is None or not any(w.get("id") == item.get("id") and w.get("status") in LIVE for w in base_data.get("work_items", [])):
+                    fail(f"coordination status PR requires a live base claim for {item.get('id')}")
+                NOTES.append(f"Coordination status transition checked: {item.get('id')} -> {item.get('status')}")
+            elif allocation_matches:
+                if base_data is None:
+                    fail("allocation PR requires an established coordination ledger on its base branch")
+                else:
+                    base_items = {w.get("id"): w for w in base_data.get("work_items", [])}
+                    head_items = {w.get("id"): w for w in work_items}
+                    if item.get("id") in base_items:
+                        fail(f"allocation PR work item {item.get('id')} already exists on base")
+                    for prior in base_data.get("work_items", []):
+                        if prior.get("status") in LIVE and head_items.get(prior.get("id")) != prior:
+                            fail(f"allocation PR modified existing live claim {prior.get('id')}")
+                    new_live = [w for w in work_items if w.get("status") in LIVE and w.get("id") not in base_items]
+                    if len(new_live) != 1 or new_live[0].get("id") != item.get("id"):
+                        fail("allocation PR must add exactly one new live work-item claim")
+                    if files != ["registry/coordination.json"]:
+                        fail("allocation PR may change only registry/coordination.json; source edits must wait for the registered execution claim")
+                    for prior in base_data.get("work_items", []):
+                        if prior.get("status") in LIVE:
+                            for new_path in item.get("owned_paths", []):
+                                if any(overlaps(new_path, old_path) for old_path in prior.get("owned_paths", [])):
+                                    fail(f"allocation overlaps base lease held by {prior.get('id')}: {new_path}")
+                    NOTES.append(f"Allocation lease checked: {item.get('id')} reserves paths before implementation")
+            elif base_data is None:
+                NOTES.append("Bootstrap PR: no base coordination ledger exists yet; subsequent execution PRs require a pre-registered allocation claim.")
+            else:
+                base_claims = [w for w in base_data.get("work_items", []) if w.get("id") == item.get("id") and w.get("branch") == args.pr_branch and w.get("status") in LIVE]
+                if len(base_claims) != 1:
+                    fail(f"execution PR lacks exactly one live, pre-registered base claim for {item.get('id')}; create and merge an allocation claim first")
+                elif set(base_claims[0].get("owned_paths", [])) != set(item.get("owned_paths", [])):
+                    fail(f"execution PR changed the pre-registered path lease for {item.get('id')}")
+                head_by_id = {w.get("id"): w for w in work_items}
+                for prior in base_data.get("work_items", []):
+                    if prior.get("status") in LIVE and prior.get("id") != item.get("id"):
+                        current = head_by_id.get(prior.get("id"))
+                        if not current or current.get("status") not in LIVE | TERMINAL_WORK_STATES:
+                            fail(f"execution PR dropped active base claim {prior.get('id')}")
+            if not allocation_matches and not coordination_matches:
+                scopes = item.get("owned_paths", [])
+                outside = [f for f in files if not has_scope(f, scopes)]
+                if outside:
+                    fail("PR changes files outside its lease: " + ", ".join(outside))
+                declared_artifacts = set(item.get("artifact_ids", []))
+                unindexed = [f for f in files if f not in paths]
+                if unindexed:
+                    fail("PR changes files missing from canonical artifact ledger: " + ", ".join(unindexed))
+                unclaimed_artifacts = [paths[f] for f in files if f in paths and paths[f] not in declared_artifacts]
+                if unclaimed_artifacts:
+                    fail("PR changes artifacts absent from work-item artifact_ids: " + ", ".join(unclaimed_artifacts))
+                NOTES.append(f"PR path lease checked: {len(files)} changed path(s), {item.get('id')}")
     elif args.base_ref or args.head_ref:
         fail("both --base-ref and --head-ref are required with PR path checking")
 

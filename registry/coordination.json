@@ -602,7 +602,15 @@
         "PR-UCIES-023",
         "PR-UCIES-024",
         "PR-UCIES-025"
-      ]
+      ],
+      "required_review_scopes": [
+        "architecture"
+      ],
+      "open_blockers": [
+        "Independent architecture review and semantic overlap disposition are pending."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
     }
   ],
   "current_state_note": "Current PR inventory and leases are synchronized to the branch diff. Semantic duplication and external acceptance require human/source-owner evidence; no approval or closure is implied."
