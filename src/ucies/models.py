@@ -363,6 +363,10 @@ class KnowledgeClaim:
             raise ValueError(
                 f"state must be one of {sorted(VALID_KNOWLEDGE_STATES)}, got {self.state!r}"
             )
+        if self.state != "NEWLY_ACQUIRED":
+            raise ValueError("new knowledge claims must start in NEWLY_ACQUIRED and advance through transition()")
+        if not isinstance(self.state_history, (list, tuple)) or self.state_history:
+            raise ValueError("new knowledge claims cannot import unverified state history")
         for field_name in ("evidence_ids", "supersession_links"):
             values = getattr(self, field_name)
             if not isinstance(values, (list, tuple)) or any(
@@ -371,6 +375,16 @@ class KnowledgeClaim:
                 raise ValueError(f"{field_name} must be a list or tuple of non-empty IDs")
             object.__setattr__(self, field_name, tuple(value.strip() for value in values))
         object.__setattr__(self, "state_history", tuple(self.state_history))
+        for field_name in ("created_at", "updated_at"):
+            value = getattr(self, field_name)
+            if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
+                raise ValueError(f"{field_name} must include a timezone")
+        if self.expiry is not None and (
+            not isinstance(self.expiry, datetime)
+            or self.expiry.tzinfo is None
+            or self.expiry.utcoffset() is None
+        ):
+            raise ValueError("expiry must include a timezone")
 
     def transition(self, new_state: str, owner: str, contract_id: str) -> None:
         """Apply a legal state transition.  Raises ValueError on illegal moves."""
@@ -378,6 +392,8 @@ class KnowledgeClaim:
             raise ValueError("transition owner is required")
         if not isinstance(contract_id, str) or not contract_id.strip():
             raise ValueError("authorising contract/interface ID is required")
+        owner = owner.strip()
+        contract_id = contract_id.strip()
         if new_state not in VALID_KNOWLEDGE_STATES:
             raise ValueError(f"Invalid state: {new_state!r}")
         allowed = LEGAL_TRANSITIONS.get(self.state, frozenset())
@@ -407,6 +423,50 @@ class KnowledgeClaim:
             errors.append("scope is required")
         if not self.owner:
             errors.append("owner is required")
+        for field_name in ("created_at", "updated_at"):
+            value = getattr(self, field_name)
+            if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
+                errors.append(f"{field_name} must include a timezone")
+        if self.expiry is not None and (
+            not isinstance(self.expiry, datetime)
+            or self.expiry.tzinfo is None
+            or self.expiry.utcoffset() is None
+        ):
+            errors.append("expiry must include a timezone")
+        for field_name in ("evidence_ids", "supersession_links"):
+            values = getattr(self, field_name)
+            if not isinstance(values, tuple) or any(not isinstance(value, str) or not value.strip() for value in values):
+                errors.append(f"{field_name} must be an immutable tuple of non-empty IDs")
+        if not isinstance(self.state_history, tuple):
+            errors.append("state_history must be an immutable tuple")
+        else:
+            history_state = "NEWLY_ACQUIRED"
+            for entry in self.state_history:
+                if not isinstance(entry, _TransitionRecord):
+                    errors.append("state_history contains an invalid transition record")
+                    break
+                if (
+                    not isinstance(entry.from_state, str)
+                    or not isinstance(entry.to_state, str)
+                    or entry.from_state != history_state
+                    or entry.to_state not in LEGAL_TRANSITIONS.get(history_state, frozenset())
+                ):
+                    errors.append("state_history contains an illegal or discontinuous transition")
+                    break
+                if (
+                    not isinstance(entry.timestamp, datetime)
+                    or entry.timestamp.tzinfo is None
+                    or entry.timestamp.utcoffset() is None
+                    or not isinstance(entry.owner, str)
+                    or not entry.owner.strip()
+                    or not isinstance(entry.contract_id, str)
+                    or not entry.contract_id.strip()
+                ):
+                    errors.append("state_history contains an incomplete transition record")
+                    break
+                history_state = entry.to_state
+            if history_state != self.state:
+                errors.append("state does not match its recorded transition history")
         return (len(errors) == 0, errors)
 
     def to_dict(self) -> dict[str, Any]:

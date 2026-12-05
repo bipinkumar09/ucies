@@ -172,6 +172,13 @@ def test_initial_state_is_newly_acquired():
     assert claim.state == "NEWLY_ACQUIRED"
 
 
+def test_new_knowledge_claim_cannot_skip_initial_state_or_import_history():
+    with pytest.raises(ValueError, match="must start in NEWLY_ACQUIRED"):
+        create_knowledge(state="VERIFIED")
+    with pytest.raises(ValueError, match="cannot import unverified state history"):
+        KnowledgeClaim(state_history=(object(),))
+
+
 def test_valid_transition_works():
     claim = create_knowledge(state="NEWLY_ACQUIRED")
     claim.transition("UNDER_ASSESSMENT", "test_owner", "contract-001")
@@ -916,10 +923,22 @@ def test_knowledge_claim_state_history():
     assert claim.state_history[0].to_state == "UNDER_ASSESSMENT"
     assert claim.state_history[1].from_state == "UNDER_ASSESSMENT"
     assert claim.state_history[1].to_state == "VERIFIED"
+    assert claim.validate()[0]
+
+
+def test_knowledge_claim_validation_detects_state_history_mismatch():
+    claim = create_knowledge()
+    claim.transition("UNDER_ASSESSMENT", "owner1", "contract-1")
+    object.__setattr__(claim, "state", "VERIFIED")
+    valid, errors = claim.validate()
+    assert not valid
+    assert "state does not match its recorded transition history" in errors
 
 
 def test_supersession_state_transition():
-    claim = create_knowledge(state="VERIFIED")
+    claim = create_knowledge()
+    claim.transition("UNDER_ASSESSMENT", "owner1", "contract-1")
+    claim.transition("VERIFIED", "owner1", "contract-1")
     claim.transition("SUPERSEDED", "owner1", "contract-1")
     assert claim.state == "SUPERSEDED"
 
