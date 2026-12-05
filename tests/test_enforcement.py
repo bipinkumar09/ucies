@@ -850,7 +850,7 @@ def test_registry_id_scan_counts_definitions_not_reference_arrays():
 
 def test_evidence_digest_detects_mutated_fields():
     record = create_evidence()
-    record.confidence = 0.1
+    object.__setattr__(record, "confidence", 0.1)
     valid, errors = record.validate()
     assert not valid
     assert "integrity_hash does not match canonical evidence fields" in errors
@@ -858,10 +858,10 @@ def test_evidence_digest_detects_mutated_fields():
 
 
 @pytest.mark.parametrize("mutate", [
-    lambda record: setattr(record, "confidence", True),
-    lambda record: setattr(record, "confidence", float("nan")),
-    lambda record: setattr(record, "timestamp", None),
-    lambda record: record.supersession_links.append(None),
+    lambda record: object.__setattr__(record, "confidence", True),
+    lambda record: object.__setattr__(record, "confidence", float("nan")),
+    lambda record: object.__setattr__(record, "timestamp", None),
+    lambda record: object.__setattr__(record, "supersession_links", [None]),
 ])
 def test_malformed_evidence_mutations_fail_closed(mutate):
     record = create_evidence()
@@ -871,6 +871,22 @@ def test_malformed_evidence_mutations_fail_closed(mutate):
     assert errors
     results = enforce_evidence_integrity(record)
     assert not results[0].candidate_passed
+
+
+def test_evidence_snapshot_and_lineage_are_immutable():
+    links = ["EV-00000000-0000-4000-8000-000000000002"]
+    record = create_evidence(supersession_links=links)
+    links.clear()
+    assert record.supersession_links == ("EV-00000000-0000-4000-8000-000000000002",)
+    with pytest.raises(AttributeError, match="immutable on an evidence snapshot"):
+        record.confidence = 0.1
+    with pytest.raises(AttributeError, match="immutable on an evidence snapshot"):
+        record.source = "forged source"
+    with pytest.raises(AttributeError, match="immutable on an evidence snapshot"):
+        record.supersession_links = ()
+    with pytest.raises(AttributeError):
+        record.supersession_links.append("EV-00000000-0000-4000-8000-000000000003")
+    assert record.validate()[0]
 
 
 def test_imported_wrong_evidence_digest_is_not_replaced():

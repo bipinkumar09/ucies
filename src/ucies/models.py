@@ -218,12 +218,17 @@ class EvidenceRecord:
     timestamp: datetime = field(default_factory=_utc_now)
     epistemic_status: str = ""
     confidence: float = 0.5
-    supersession_links: list[str] = field(default_factory=list)
+    supersession_links: tuple[str, ...] | list[str] = field(default_factory=list)
     integrity_hash: str = ""
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in self.__dict__:
+            raise AttributeError(f"{name} is immutable on an evidence snapshot")
+        object.__setattr__(self, name, value)
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
         if not self.id:
-            self.id = _generate_id("EV", id_provider)
+            object.__setattr__(self, "id", _generate_id("EV", id_provider))
         _validate_id(self.id, "EV")
         if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             raise ValueError(
@@ -234,14 +239,17 @@ class EvidenceRecord:
             raise ValueError(f"confidence must be 0-1, got {self.confidence}")
         if not isinstance(self.timestamp, datetime) or self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
             raise ValueError("timestamp must include a timezone")
-        if not isinstance(self.supersession_links, list) or any(
+        if not isinstance(self.supersession_links, (list, tuple)) or any(
             not isinstance(link, str) or not link.strip()
             for link in self.supersession_links
         ):
-            raise ValueError("supersession_links must be a list of non-empty record IDs")
+            raise ValueError("supersession_links must be a list or tuple of non-empty record IDs")
+        object.__setattr__(
+            self, "supersession_links", tuple(link.strip() for link in self.supersession_links)
+        )
         # Preserve a supplied digest so validate() can detect altered imports.
         if not self.integrity_hash:
-            self.integrity_hash = self.calculate_integrity_hash()
+            object.__setattr__(self, "integrity_hash", self.calculate_integrity_hash())
 
     def integrity_payload(self) -> dict[str, Any]:
         return {
@@ -277,11 +285,11 @@ class EvidenceRecord:
             or not 0 <= self.confidence <= 1
         ):
             errors.append("confidence must be between 0 and 1")
-        if not isinstance(self.supersession_links, list) or any(
+        if not isinstance(self.supersession_links, tuple) or any(
             not isinstance(link, str) or not link.strip()
             for link in self.supersession_links
         ):
-            errors.append("supersession_links must be a list of non-empty record IDs")
+            errors.append("supersession_links must be an immutable tuple of non-empty record IDs")
         if not isinstance(self.timestamp, datetime) or self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
             errors.append("timestamp must include a timezone")
         if not self.integrity_hash:
