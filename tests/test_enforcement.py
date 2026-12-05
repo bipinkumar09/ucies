@@ -454,8 +454,9 @@ def test_execution_requires_boolean_true_authorization(authorization):
 
 def test_execution_passes_local_predicate_only_with_boolean_true():
     result = enforce_decision_execution_separation("execute", True)[0]
+    assert result.law_id == "CONTROL-DECISION-EXECUTION"
     assert result.predicate_passed
-    assert result.candidate_passed
+    assert not result.candidate_passed
     assert not result.passed
 
 

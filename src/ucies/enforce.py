@@ -379,21 +379,21 @@ def enforce_traceability(item: AcquiredItem) -> List[EnforcementResult]:
 
 
 # =====================================================================
-# 7. Decision / execution separation (LAW-034)
+# 7. Decision / execution separation (canonical law/control mapping pending)
 # =====================================================================
 
 
 def enforce_decision_execution_separation(
     action_type: str, has_authorisation: bool
 ) -> List[EnforcementResult]:
-    """LAW-034: Execution requires explicit authorisation record."""
+    """Local execution guard; its canonical law/control mapping is unresolved."""
     valid_action = isinstance(action_type, str) and bool(action_type.strip())
     valid_authorisation = isinstance(has_authorisation, bool)
     ok = valid_action and valid_authorisation and has_authorisation
     return [EnforcementResult(
-        "LAW-034",
+        "CONTROL-DECISION-EXECUTION",
         ok,
-        "" if ok else "Execution requires a non-empty action type and boolean authorisation",
+        "" if ok else "Execution requires a non-empty action type and boolean authorisation; no registered control mapping exists",
     )]
 
 
