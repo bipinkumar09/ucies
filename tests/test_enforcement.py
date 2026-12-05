@@ -430,15 +430,42 @@ def test_mark_gate_passed_works():
                         independent_reviewer_id="reviewer")
     gate = tracker.get_gate("G01")
     assert gate.status == GateStatus.PASSED
-    assert gate.evidence_refs == ["REPORT-001"]
+    assert gate.evidence_refs == ("REPORT-001",)
 
 
-def test_gate_is_not_valid_after_evidence_is_removed():
+def test_gate_state_cannot_be_rewritten_after_passing():
     gate = CACAGate("G01", "Test gate")
     gate.mark_passed(evidence_refs=["REPORT-001"], assessed_by="assessor",
                      independent_reviewer_id="reviewer")
-    gate.evidence_refs.clear()
-    assert not gate.is_valid()
+    with pytest.raises(AttributeError, match="gate-controlled"):
+        gate.evidence_refs = ()
+    with pytest.raises(AttributeError, match="gate-controlled"):
+        gate.status = GateStatus.BLOCKED
+    assert gate.is_valid()
+
+
+def test_gate_evidence_and_tracker_collection_are_read_only():
+    tracker = CACAGateTracker()
+    gate = tracker.get_gate("G01")
+    assert gate is not None
+    with pytest.raises(TypeError):
+        tracker.gates["G01"] = CACAGate("G01", "Replacement")
+    gate.mark_passed(evidence_refs=[" REPORT-001 "], assessed_by=" assessor ",
+                     independent_reviewer_id=" reviewer ")
+    assert gate.evidence_refs == ("REPORT-001",)
+    assert gate.assessed_by == "assessor"
+    assert gate.independent_reviewer_id == "reviewer"
+    assert gate.to_dict()["evidence_refs"] == ["REPORT-001"]
+
+
+def test_gate_rejects_blank_evidence_and_whitespace_identity_collision():
+    gate = CACAGate("G01", "Test gate")
+    with pytest.raises(ValueError, match="evidence references"):
+        gate.mark_passed(evidence_refs=["  "], assessed_by="assessor",
+                         independent_reviewer_id="reviewer")
+    with pytest.raises(ValueError, match="must be separate"):
+        gate.mark_passed(evidence_refs=["REPORT-001"], assessed_by="assessor ",
+                         independent_reviewer_id=" assessor")
 
 
 def test_gate_pass_requires_separate_assessor_and_reviewer():
@@ -453,10 +480,11 @@ def test_gate_pass_requires_separate_assessor_and_reviewer():
 
 def test_expired_gate_detected():
     tracker = CACAGateTracker()
+    passed_at = datetime.now(timezone.utc) - timedelta(days=2)
     tracker.mark_passed("G01", evidence_refs=["REPORT-001"], assessed_by="assessor",
-                        independent_reviewer_id="reviewer")
+                        independent_reviewer_id="reviewer", passed_at=passed_at,
+                        expires_at=passed_at + timedelta(days=1))
     gate = tracker.get_gate("G01")
-    gate.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
     gate.check_expiry()
     assert gate.status == GateStatus.EXPIRED
 

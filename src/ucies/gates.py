@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Mapping
+from types import MappingProxyType
 from enum import Enum
 
 
@@ -32,11 +33,21 @@ class CACAGate:
     expires_at: Optional[datetime] = None
     blocked_by: Optional[str] = None  # issue ID or reason
     notes: str = ""
-    evidence_refs: List[str] = field(default_factory=list)
+    evidence_refs: tuple[str, ...] | List[str] = field(default_factory=tuple)
     assessed_by: Optional[str] = None
     independent_reviewer_id: Optional[str] = None
+
+    def __setattr__(self, name: str, value: object) -> None:
+        if name in self.__dict__:
+            raise AttributeError(f"{name} is gate-controlled; use gate transition methods")
+        object.__setattr__(self, name, value)
     
     def __post_init__(self) -> None:
+        if not isinstance(self.evidence_refs, (list, tuple)):
+            raise ValueError("evidence_refs must be a list or tuple of non-empty strings")
+        if any(not isinstance(ref, str) or not ref.strip() for ref in self.evidence_refs):
+            raise ValueError("evidence_refs must be a list or tuple of non-empty strings")
+        object.__setattr__(self, "evidence_refs", tuple(ref.strip() for ref in self.evidence_refs))
         if self.status == GateStatus.PASSED:
             valid, errors = self.validate()
             if not valid:
@@ -52,48 +63,62 @@ class CACAGate:
         expires_at: Optional[datetime] = None,
     ) -> None:
         """Pass only with traceable evidence and a separate reviewer identity."""
-        if not evidence_refs or not all(evidence_refs):
+        if not isinstance(evidence_refs, (list, tuple)) or not evidence_refs or any(
+            not isinstance(ref, str) or not ref.strip() for ref in evidence_refs
+        ):
             raise ValueError("PASSED gate requires evidence references")
-        if not assessed_by or not independent_reviewer_id:
+        if not isinstance(assessed_by, str) or not assessed_by.strip() or not isinstance(independent_reviewer_id, str) or not independent_reviewer_id.strip():
             raise ValueError("PASSED gate requires assessor and independent reviewer identities")
+        assessed_by = assessed_by.strip()
+        independent_reviewer_id = independent_reviewer_id.strip()
         if assessed_by == independent_reviewer_id:
             raise ValueError("assessor and independent reviewer must be separate")
         now = passed_at or datetime.now(timezone.utc)
-        if now.tzinfo is None or now.utcoffset() is None:
+        if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
             raise ValueError("passed_at must be timezone-aware")
-        if expires_at and (expires_at.tzinfo is None or expires_at.utcoffset() is None):
+        if expires_at is not None and (
+            not isinstance(expires_at, datetime)
+            or expires_at.tzinfo is None
+            or expires_at.utcoffset() is None
+        ):
             raise ValueError("expires_at must be timezone-aware")
         if expires_at and expires_at <= now:
             raise ValueError("expires_at must be later than passed_at")
-        self.status = GateStatus.PASSED
-        self.passed_at = now
-        self.expires_at = expires_at
-        self.evidence_refs = list(evidence_refs)
-        self.assessed_by = assessed_by
-        self.independent_reviewer_id = independent_reviewer_id
-        self.blocked_by = None
-        self.notes = f"Assessment recorded at {self.passed_at.isoformat()}"
+        object.__setattr__(self, "status", GateStatus.PASSED)
+        object.__setattr__(self, "passed_at", now)
+        object.__setattr__(self, "expires_at", expires_at)
+        object.__setattr__(self, "evidence_refs", tuple(ref.strip() for ref in evidence_refs))
+        object.__setattr__(self, "assessed_by", assessed_by)
+        object.__setattr__(self, "independent_reviewer_id", independent_reviewer_id)
+        object.__setattr__(self, "blocked_by", None)
+        object.__setattr__(self, "notes", f"Assessment recorded at {now.isoformat()}")
     
     def mark_blocked(self, reason: str) -> None:
         """Mark gate as blocked."""
-        self.status = GateStatus.BLOCKED
-        self.blocked_by = reason
-        self.notes = f"Blocked: {reason}"
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("blocked gate requires a non-empty reason")
+        object.__setattr__(self, "status", GateStatus.BLOCKED)
+        object.__setattr__(self, "blocked_by", reason.strip())
+        object.__setattr__(self, "notes", f"Blocked: {reason.strip()}")
     
     def mark_in_progress(self) -> None:
         """Mark gate as in progress."""
-        self.status = GateStatus.IN_PROGRESS
-        self.notes = f"In progress at {datetime.now(timezone.utc).isoformat()}"
+        object.__setattr__(self, "status", GateStatus.IN_PROGRESS)
+        object.__setattr__(self, "notes", f"In progress at {datetime.now(timezone.utc).isoformat()}")
     
     def check_expiry(self) -> bool:
         """Check if gate has expired. Returns True if expired."""
         if self.status != GateStatus.PASSED or self.expires_at is None:
             return False
-        if self.expires_at.tzinfo is None or self.expires_at.utcoffset() is None:
+        if (
+            not isinstance(self.expires_at, datetime)
+            or self.expires_at.tzinfo is None
+            or self.expires_at.utcoffset() is None
+        ):
             return False
         if datetime.now(timezone.utc) > self.expires_at:
-            self.status = GateStatus.EXPIRED
-            self.notes = f"Expired at {self.expires_at.isoformat()}"
+            object.__setattr__(self, "status", GateStatus.EXPIRED)
+            object.__setattr__(self, "notes", f"Expired at {self.expires_at.isoformat()}")
             return True
         
         return False
@@ -129,22 +154,32 @@ class CACAGate:
             errors.append("Missing gate ID")
         if not self.name:
             errors.append("Missing gate name")
+        if not isinstance(self.status, GateStatus):
+            errors.append("Invalid gate status")
         if self.status == GateStatus.PASSED and self.passed_at is None:
             errors.append("PASSED gate missing passed_at timestamp")
         if self.status == GateStatus.PASSED:
-            if not self.evidence_refs:
+            if not self.evidence_refs or any(not isinstance(ref, str) or not ref.strip() for ref in self.evidence_refs):
                 errors.append("PASSED gate missing evidence references")
-            if not self.assessed_by:
+            if not isinstance(self.assessed_by, str) or not self.assessed_by.strip():
                 errors.append("PASSED gate missing assessor identity")
-            if not self.independent_reviewer_id:
+            if not isinstance(self.independent_reviewer_id, str) or not self.independent_reviewer_id.strip():
                 errors.append("PASSED gate missing independent reviewer identity")
-            elif self.assessed_by == self.independent_reviewer_id:
+            elif isinstance(self.assessed_by, str) and self.assessed_by.strip() == self.independent_reviewer_id.strip():
                 errors.append("assessor and independent reviewer must be separate")
-            if self.passed_at and (self.passed_at.tzinfo is None or self.passed_at.utcoffset() is None):
+            if self.passed_at is not None and (
+                not isinstance(self.passed_at, datetime)
+                or self.passed_at.tzinfo is None
+                or self.passed_at.utcoffset() is None
+            ):
                 errors.append("PASSED gate timestamp must be timezone-aware")
-            if self.expires_at and (self.expires_at.tzinfo is None or self.expires_at.utcoffset() is None):
+            if self.expires_at is not None and (
+                not isinstance(self.expires_at, datetime)
+                or self.expires_at.tzinfo is None
+                or self.expires_at.utcoffset() is None
+            ):
                 errors.append("PASSED gate expiry must be timezone-aware")
-            elif self.expires_at and self.passed_at and self.expires_at <= self.passed_at:
+            elif self.expires_at is not None and isinstance(self.passed_at, datetime) and self.expires_at <= self.passed_at:
                 errors.append("PASSED gate expiry must be later than passed_at")
         
         return len(errors) == 0, errors
@@ -154,8 +189,13 @@ class CACAGateTracker:
     """Tracks status of all 16 CACA gates."""
     
     def __init__(self) -> None:
-        self.gates: Dict[str, CACAGate] = {}
+        self._gates: Dict[str, CACAGate] = {}
         self._initialize_gates()
+
+    @property
+    def gates(self) -> Mapping[str, CACAGate]:
+        """Read-only gate lookup; state changes must use tracker methods."""
+        return MappingProxyType(self._gates)
     
     def _initialize_gates(self) -> None:
         """Initialize all 16 gates."""
@@ -179,15 +219,15 @@ class CACAGateTracker:
         ]
         
         for gid, name in gate_defs:
-            self.gates[gid] = CACAGate(id=gid, name=name)
+            self._gates[gid] = CACAGate(id=gid, name=name)
     
     def get_gate(self, gate_id: str) -> Optional[CACAGate]:
         """Get gate by ID (G01..G16)."""
-        return self.gates.get(gate_id)
+        return self._gates.get(gate_id)
     
     def list_gates(self) -> List[CACAGate]:
         """List all gates."""
-        return list(self.gates.values())
+        return list(self._gates.values())
     
     def mark_passed(
         self,
@@ -222,21 +262,21 @@ class CACAGateTracker:
     
     def all_passed(self) -> bool:
         """Check if all 16 gates have passed."""
-        return all(gate.is_valid() for gate in self.gates.values())
+        return all(gate.is_valid() for gate in self._gates.values())
     
     def passed_count(self) -> int:
         """Count of gates that have passed and are not expired."""
-        return sum(1 for gate in self.gates.values() if gate.is_valid())
+        return sum(1 for gate in self._gates.values() if gate.is_valid())
     
     def blocked_count(self) -> int:
         """Count of gates that are blocked."""
-        return sum(1 for gate in self.gates.values() if gate.status == GateStatus.BLOCKED)
+        return sum(1 for gate in self._gates.values() if gate.status == GateStatus.BLOCKED)
     
     def validate_all(self) -> tuple[bool, List[str]]:
         """Validate all gates."""
         errors: List[str] = []
         
-        for gate in self.gates.values():
+        for gate in self._gates.values():
             valid, gate_errors = gate.validate()
             if not valid:
                 errors.extend([f"{gate.id}: {err}" for err in gate_errors])
@@ -245,7 +285,7 @@ class CACAGateTracker:
     
     def to_dict(self) -> dict:
         return {
-            "gates": {gid: gate.to_dict() for gid, gate in self.gates.items()},
+            "gates": {gid: gate.to_dict() for gid, gate in self._gates.items()},
             "all_passed": self.all_passed(),
             "passed_count": self.passed_count(),
             "blocked_count": self.blocked_count(),
