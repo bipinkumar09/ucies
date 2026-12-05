@@ -514,7 +514,7 @@ class MemoryClass(str, Enum):
 # EnforcementControl  (maps LAW to enforcement point)
 # ---------------------------------------------------------------------------
 
-@dataclass
+@dataclass(frozen=True)
 class EnforcementControl:
     """An enforceable control tied to a specific law (LAW-###).
 
@@ -527,6 +527,14 @@ class EnforcementControl:
     enforcement_point: str = "write"
 
     def __post_init__(self) -> None:
+        if not isinstance(self.id, str) or not self.id.strip():
+            raise ValueError("id is required")
+        if not isinstance(self.law_id, str) or not self.law_id.strip():
+            raise ValueError("law_id is required")
+        if not isinstance(self.description, str) or not self.description.strip():
+            raise ValueError("description is required")
+        if not isinstance(self.enforcement_point, str):
+            raise ValueError("enforcement_point must be a string")
         if self.enforcement_point not in VALID_ENFORCEMENT_POINTS:
             raise ValueError(
                 f"enforcement_point must be one of {sorted(VALID_ENFORCEMENT_POINTS)}, "
@@ -535,13 +543,13 @@ class EnforcementControl:
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
-        if not self.id:
+        if not isinstance(self.id, str) or not self.id.strip():
             errors.append("id is required")
-        if not self.law_id:
+        if not isinstance(self.law_id, str) or not self.law_id.strip():
             errors.append("law_id is required")
-        if not self.description:
+        if not isinstance(self.description, str) or not self.description.strip():
             errors.append("description is required")
-        if self.enforcement_point not in VALID_ENFORCEMENT_POINTS:
+        if not isinstance(self.enforcement_point, str) or self.enforcement_point not in VALID_ENFORCEMENT_POINTS:
             errors.append(f"invalid enforcement_point: {self.enforcement_point!r}")
         return (len(errors) == 0, errors)
 

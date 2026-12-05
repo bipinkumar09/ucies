@@ -151,6 +151,18 @@ def test_all_14_statuses_are_valid():
     assert VALID_EPISTEMIC_STATUSES == expected
 
 
+def test_enforcement_control_is_a_validated_immutable_snapshot():
+    control = EnforcementControl(
+        id="EC-006", law_id="LAW-006", description="Check evidence provenance",
+        enforcement_point="write",
+    )
+    assert control.validate() == (True, [])
+    with pytest.raises(AttributeError):
+        control.description = "changed after review"
+    with pytest.raises(ValueError, match="description is required"):
+        EnforcementControl(id="EC-006", law_id="LAW-006", description="  ")
+
+
 # ---------------------------------------------------------------------------
 # Knowledge state machine (12-state)
 # ---------------------------------------------------------------------------
