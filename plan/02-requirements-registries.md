@@ -8,11 +8,13 @@ ucies/
 ├── plan/                       # this planning suite (exists)
 ├── registry/                   # machine-readable registries (doc §3) — the source of truth
 │   ├── requirements/           # one YAML per REQ, named REQ-###.yaml
-│   ├── capabilities/           # CAP-001..035
-│   ├── services/               # SVC families
-│   ├── laws/                   # LAW-001..036
-│   ├── gates/                  # CACA G01..G16
-│   ├── ownership.yaml          # single canonical-owner table
+│   ├── capabilities.yaml       # proposed CAP-001..035 catalogue
+│   ├── services.yaml           # proposed 12 service families
+│   ├── cross-cutting-controls.yaml # proposed 22 controls
+│   ├── laws.yaml               # LAW-001..036; adoption/evidence state explicit
+│   ├── gates.yaml              # CACA G01..G16
+│   ├── ownership.yaml          # role/identity classes; actual assignments may be pending
+│   ├── external-agreements.csv # agreement register; empty until parties are identified
 │   └── interfaces/             # API/event contracts
 ├── docs/
 │   ├── specs/                  # per-capability specification files (template §4)
@@ -71,7 +73,7 @@ All 18 are required by the architecture (§24 of index.html). Seed plan:
 
 **CI enforcement (doc `ci/`)** — four checks run on every commit:
 1. Every REQ traces to ≥1 CAP or LAW and ≥1 planned test.
-2. Ownership: each CAP/SVC/LAW has exactly one owner; duplicates fail the build.
+2. Ownership: each CAP/SVC/LAW has exactly one verified canonical owner; unassigned entries are reported, not treated as approved.
 3. Interface schema validity (JSON Schema per contract).
 4. Exception expiry + `principle_only` laws are listed in a report (never silently pass).
 

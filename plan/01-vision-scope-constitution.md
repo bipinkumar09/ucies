@@ -74,9 +74,16 @@ Each of the 10 mandatory constitutional rules → how the implementation satisfi
 | Assurance (CACA) | Gates, independent review | CACA |
 | Patent counsel + inventor group | Filings, inventorship | External counsel + founder |
 
-**Open item O-01:** the actual names/identities behind UCOS, UJIS and CACA bodies must be
-supplied by the owner before P0 close (the current project directory is empty apart from
-this architecture page — the "actual repositories" do not exist yet).
+**Open item O-01:** actual human and organizational authority assignments for UCOS, UJIS
+and CACA bodies must be verified by the owner before P0 close. The identity classes and
+role schema are now documented; no person or organization has been assigned here.
+
+**Source reconciliation note (ISS-021):** the current repository now contains the UCIES
+planning suite, but no canonical UCOS/UJIS repositories were identified. `index.html`
+§29.1 describes UJIS as jurisdictional/legal/judicial intelligence; the referenced prior
+conversation describes UJIS as Jyotish. This is an unresolved identity conflict, not a
+decision to merge the two meanings. The source owner must confirm the intended system and
+provide canonical repository revisions before P0/P6 integration claims are made.
 
 ## 5. Assumptions & limitations (no false completeness)
 

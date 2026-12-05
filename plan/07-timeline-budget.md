@@ -19,7 +19,9 @@ are planning envelopes, not commitments; actual spend is decided at each phase g
 | P8 | T0+44w → T0+48w | Controlled release, rollback drill | Deployment authorised |
 | P9 | T0+48w → | Second domain tenant | New domain assessed |
 
-**Critical path:** P0→P1→P2→P4→P5→P7. Patent filings (doc 05) run parallel P2–P3 and
+**Critical path:** source/context and ownership decisions → P1→P2→P4→P5→P7. The hybrid
+placement policy is a planning default (ADR-006); P0 still depends on actual identity
+assignments and canonical UCOS/UJIS sources. Patent filings (doc 05) run parallel P2–P3 and
 must complete **before any public disclosure** (P8 gate includes a disclosure check).
 
 ## 2. Budget envelopes (planning only)
@@ -46,8 +48,9 @@ must complete **before any public disclosure** (P8 gate includes a disclosure ch
 
 ## 4. Schedule risks
 
-- **T0 cannot start** until ISS-008/009/021 are answered — this is the single biggest
-  schedule risk; everything else is downstream.
+- **T0 remains unconfirmed** until actual ISS-008 authorities are assigned and ISS-021
+  canonical sources are supplied. ISS-009 has a hybrid design default, but no approved
+  workload/deployment baseline exists.
 - **ISS-001 (full spec)** gates P1; if the untruncated spec is not supplied, P1 cannot
   enumerate the 35 capabilities and the critical path stalls at T0+6w.
 - Patent filings are deadline-driven (12-month priority year); slippage in P2 delays

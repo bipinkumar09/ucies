@@ -1,0 +1,609 @@
+{
+  "schema_version": 1,
+  "policy": "docs/architecture/multi-agent-coordination.md",
+  "agents": [
+    {
+      "id": "agent-codex-primary-2026-12-05",
+      "principal_class": "ai_agent",
+      "status": "active_for_current_pull_request",
+      "authority_scope": [
+        "documentation-preparation",
+        "registry-proposals"
+      ],
+      "human_sponsor_role": "repository-maintainer; identity not recorded here",
+      "may_approve": false
+    }
+  ],
+  "requirements": [
+    {
+      "id": "COORD-REQ-001",
+      "statement": "Each active work item has one primary agent and one exclusive path lease.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-002",
+        "COORD-ART-003",
+        "COORD-ART-004"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-002",
+      "statement": "Contributors use isolated branches/worktrees and submit only claimed paths.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-004"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-003",
+      "statement": "Canonical IDs, paths, and exact duplicate content are detected before integration.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-003"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-004",
+      "statement": "Dependencies are explicit, reference valid work items, and contain no cycles.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-003"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-005",
+      "statement": "Every bounded requirement maps to canonical artifact and evidence; partial work cannot pass acceptance.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-003"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-006",
+      "statement": "Authority, reviewer independence, and approval state remain explicit and separate.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-002"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "ISS-001-SCOPE",
+      "statement": "ISS-001 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-019",
+        "PR-UCIES-025",
+        "PR-UCIES-021",
+        "PR-UCIES-013"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-003-SCOPE",
+      "statement": "ISS-003 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-023",
+        "PR-UCIES-005",
+        "PR-UCIES-006"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-006-SCOPE",
+      "statement": "ISS-006 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-008",
+        "PR-UCIES-006"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-008-SCOPE",
+      "statement": "ISS-008 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-024",
+        "PR-UCIES-002"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-009-SCOPE",
+      "statement": "ISS-009 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-004",
+        "PR-UCIES-014",
+        "PR-UCIES-016"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-011-SCOPE",
+      "statement": "ISS-011 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-017",
+        "PR-UCIES-018"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-012-SCOPE",
+      "statement": "ISS-012 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-022",
+        "PR-UCIES-001",
+        "PR-UCIES-009"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-013-SCOPE",
+      "statement": "ISS-013 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-007"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-021-SCOPE",
+      "statement": "ISS-021 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-003",
+        "PR-UCIES-012"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-022-SCOPE",
+      "statement": "ISS-022 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "PR-UCIES-020",
+        "COORD-ART-003",
+        "COORD-ART-004",
+        "COORD-ART-002",
+        "PR-UCIES-015"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "PR-SCOPE-001",
+      "statement": "Every file changed by this bounded pull request is inventoried, requirement-linked, and assigned a verification disposition.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-002",
+        "COORD-ART-003",
+        "COORD-ART-004",
+        "PR-UCIES-001",
+        "PR-UCIES-002",
+        "PR-UCIES-003",
+        "PR-UCIES-004",
+        "PR-UCIES-005",
+        "PR-UCIES-006",
+        "PR-UCIES-007",
+        "PR-UCIES-008",
+        "PR-UCIES-009",
+        "PR-UCIES-010",
+        "PR-UCIES-011",
+        "PR-UCIES-012",
+        "PR-UCIES-013",
+        "PR-UCIES-014",
+        "PR-UCIES-015",
+        "PR-UCIES-016",
+        "PR-UCIES-017",
+        "PR-UCIES-018",
+        "PR-UCIES-019",
+        "PR-UCIES-020",
+        "PR-UCIES-021",
+        "PR-UCIES-022",
+        "PR-UCIES-023",
+        "PR-UCIES-024",
+        "PR-UCIES-025"
+      ],
+      "verification": "Compare the complete branch diff with the artifact ledger; every path must appear once, exist, and map back to at least one requirement."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "COORD-ART-001",
+      "path": "docs/architecture/multi-agent-coordination.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "COORD-REQ-001",
+        "COORD-REQ-002",
+        "COORD-REQ-003",
+        "COORD-REQ-004",
+        "COORD-REQ-005",
+        "COORD-REQ-006",
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "COORD-ART-002",
+      "path": "AGENTS.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "COORD-REQ-001",
+        "COORD-REQ-006",
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "COORD-ART-003",
+      "path": "scripts/validate_coordination.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "COORD-REQ-001",
+        "COORD-REQ-003",
+        "COORD-REQ-004",
+        "COORD-REQ-005",
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "COORD-ART-004",
+      "path": ".github/workflows/coordination-check.yml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "COORD-REQ-001",
+        "COORD-REQ-002",
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-001",
+      "path": "docs/agreements/README.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-012-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-002",
+      "path": "docs/architecture/identity-and-authority.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-008-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-003",
+      "path": "docs/architecture/ucos-ujis-dependency-status.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-021-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-004",
+      "path": "docs/decisions/ADR-006-hybrid-runtime.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-009-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-005",
+      "path": "docs/laws/21-proposed-law-specifications.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-003-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-006",
+      "path": "docs/laws/specification-audit.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-003-SCOPE",
+        "ISS-006-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-007",
+      "path": "docs/reviews/independent-review-charters.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-013-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-008",
+      "path": "docs/security/review-package.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-006-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-009",
+      "path": "docs/templates/external-agreement-intake.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-012-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-010",
+      "path": "index.html",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-011",
+      "path": "plan/00-README.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-012",
+      "path": "plan/01-vision-scope-constitution.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-021-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-013",
+      "path": "plan/02-requirements-registries.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-001-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-014",
+      "path": "plan/03-implementation-roadmap.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-009-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-015",
+      "path": "plan/06-gap-analysis.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-016",
+      "path": "plan/07-timeline-budget.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-009-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-017",
+      "path": "plan/12-prior-art-search.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-011-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-018",
+      "path": "plan/13-patent-counsel-handoff.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-011-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-019",
+      "path": "registry/capabilities.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-001-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-020",
+      "path": "registry/coordination.json",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-021",
+      "path": "registry/cross-cutting-controls.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-001-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-022",
+      "path": "registry/external-agreements.csv",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-012-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-023",
+      "path": "registry/laws.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-003-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-024",
+      "path": "registry/ownership.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-008-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-025",
+      "path": "registry/services.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-001-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    }
+  ],
+  "work_items": [
+    {
+      "id": "WI-UCIES-ISSUE-RESOLUTION-001",
+      "scope": [
+        "ISS-001",
+        "ISS-003",
+        "ISS-006",
+        "ISS-008",
+        "ISS-009",
+        "ISS-011",
+        "ISS-012",
+        "ISS-013",
+        "ISS-021",
+        "COORD-REQ-001",
+        "COORD-REQ-002",
+        "COORD-REQ-003",
+        "COORD-REQ-004",
+        "COORD-REQ-005",
+        "COORD-REQ-006",
+        "ISS-022"
+      ],
+      "status": "in_review",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/resolve-ucies-issues",
+      "depends_on": [],
+      "owned_paths": [
+        ".github/workflows/coordination-check.yml",
+        "AGENTS.md",
+        "docs/agreements/README.md",
+        "docs/architecture/identity-and-authority.md",
+        "docs/architecture/multi-agent-coordination.md",
+        "docs/architecture/ucos-ujis-dependency-status.md",
+        "docs/decisions/ADR-006-hybrid-runtime.md",
+        "docs/laws/21-proposed-law-specifications.md",
+        "docs/laws/specification-audit.md",
+        "docs/reviews/independent-review-charters.md",
+        "docs/security/review-package.md",
+        "docs/templates/external-agreement-intake.md",
+        "index.html",
+        "plan/00-README.md",
+        "plan/01-vision-scope-constitution.md",
+        "plan/02-requirements-registries.md",
+        "plan/03-implementation-roadmap.md",
+        "plan/06-gap-analysis.md",
+        "plan/07-timeline-budget.md",
+        "plan/12-prior-art-search.md",
+        "plan/13-patent-counsel-handoff.md",
+        "registry/capabilities.yaml",
+        "registry/coordination.json",
+        "registry/cross-cutting-controls.yaml",
+        "registry/external-agreements.csv",
+        "registry/laws.yaml",
+        "registry/ownership.yaml",
+        "registry/services.yaml",
+        "scripts/validate_coordination.py"
+      ],
+      "acceptance": [
+        "Every in-scope issue and coordination requirement maps to existing canonical artifacts with explicit verification criteria.",
+        "Coordination validation passes for unique IDs, canonical paths, exact-content hashes, dependencies, active ownership, exclusive leases, and changed-path scope.",
+        "All external approvals, agreements, source dependencies, independent reviews, implementation evidence, and production permissions remain explicitly pending unless independently evidenced."
+      ],
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-002",
+        "COORD-ART-003",
+        "COORD-ART-004",
+        "PR-UCIES-001",
+        "PR-UCIES-002",
+        "PR-UCIES-003",
+        "PR-UCIES-004",
+        "PR-UCIES-005",
+        "PR-UCIES-006",
+        "PR-UCIES-007",
+        "PR-UCIES-008",
+        "PR-UCIES-009",
+        "PR-UCIES-010",
+        "PR-UCIES-011",
+        "PR-UCIES-012",
+        "PR-UCIES-013",
+        "PR-UCIES-014",
+        "PR-UCIES-015",
+        "PR-UCIES-016",
+        "PR-UCIES-017",
+        "PR-UCIES-018",
+        "PR-UCIES-019",
+        "PR-UCIES-020",
+        "PR-UCIES-021",
+        "PR-UCIES-022",
+        "PR-UCIES-023",
+        "PR-UCIES-024",
+        "PR-UCIES-025"
+      ]
+    }
+  ],
+  "current_state_note": "Current PR inventory and leases are synchronized to the branch diff. Semantic duplication and external acceptance require human/source-owner evidence; no approval or closure is implied."
+}

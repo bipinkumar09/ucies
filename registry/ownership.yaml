@@ -1,43 +1,82 @@
-# Canonical Ownership Registry (doc 02 §3.1)
-# Rule 4: every capability, service, data object, interface and policy has ONE canonical owner.
-# CI check: no duplicate owner assignments for the same element type.
-# Identities are placeholders until ISS-008 (O-01) is answered.
+# Canonical Ownership Registry — proposed role schema (ISS-008).
+# No actual person, legal entity, reviewer, service principal, or AI agent is named here.
+# Assignments require verified authority and must be entered only after formal designation.
 
-version: 1
+version: 2
 updated: 2026-12-05
+status: role-model-proposed; assignments-pending
+identity_model: docs/architecture/identity-and-authority.md
 
-founder:
-  name: "[PENDING ISS-008]"
-  role: product-owner
-  elements: [all]
+principal_classes:
+  human_owner:
+    identity_reference: null
+    status: unassigned
+  organisational_owner:
+    entity_reference: null
+    status: unassigned
+  service_identity:
+    identities: []
+    status: none-registered
+  ai_agent_identity:
+    identities: []
+    status: none-registered
 
-architect:
-  name: "[PENDING ISS-008]"
-  role: architect
-  elements: [architecture, ontology, interfaces, requirements]
-
-engineer:
-  name: "[PENDING ISS-008]"
-  role: engineer
-  elements: [services, tests, pilot]
-
-security_reviewer:
-  name: "[PENDING external]"
-  role: security-reviewer
-  elements: [security, threat-model, safety-cases]
-
-caca_reviewer:
-  name: "[PENDING ISS-013]"
-  role: independent-reviewer
-  elements: [gates, baseline-approval]
-
-patent_counsel:
-  name: "[PENDING external]"
-  role: patent-counsel
-  elements: [patent-disclosures, filings]
-
-domain_owners:
-  ujis:
-    name: "[PENDING ISS-008/021]"
+roles:
+  product_owner:
+    principal_class: human
+    role: product-owner
+    identity_reference: null
+    assignment_status: unassigned
+    elements: [product-scope]
+  architecture_authority:
+    principal_class: human_or_organisation
+    role: architecture-authority
+    identity_reference: null
+    assignment_status: unassigned
+    elements: [architecture, ontology, interfaces, requirements]
+  engineering_owner:
+    principal_class: human_or_organisation
+    role: engineering-owner
+    identity_reference: null
+    assignment_status: unassigned
+    elements: [services, tests, pilot]
+  security_authority:
+    principal_class: human_or_organisation
+    role: security-authority
+    identity_reference: null
+    assignment_status: unassigned
+    elements: [security-policy, risk-acceptance]
+  independent_security_reviewer:
+    principal_class: external_human_or_organisation
+    role: independent-security-reviewer
+    identity_reference: null
+    assignment_status: not-appointed
+    elements: [security-review]
+  independent_architecture_reviewer:
+    principal_class: external_human_or_organisation
+    role: independent-architecture-reviewer
+    identity_reference: null
+    assignment_status: not-appointed
+    elements: [architecture-review]
+  independent_legal_reviewer:
+    principal_class: external_human_or_organisation
+    role: independent-legal-reviewer
+    identity_reference: null
+    assignment_status: not-appointed
+    elements: [legal-review]
+  patent_counsel:
+    principal_class: external_human_or_organisation
+    role: patent-counsel
+    identity_reference: null
+    assignment_status: not-engaged
+    elements: [patent-disclosures, formal-search]
+  domain_owner:
+    principal_class: human_and_organisation
     role: domain-owner
-    elements: [ujis-knowledge, ujis-logic]
+    identity_reference: null
+    assignment_status: unverified
+    elements: [domain-knowledge, domain-logic]
+
+assignment_rule: >-
+  A role is not a person or a verified organisation. Bind identity_reference only
+  after formal appointment; record authority scope, evidence, lifecycle, and revocation.

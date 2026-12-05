@@ -1,14 +1,14 @@
-# Constitutional Laws Registry seed (doc 02 §3.11)
-# 36 laws required; names only until ISS-003 closes.
+# Constitutional Laws Registry (doc 02 §3.11)
+# 36 proposed laws. Definitions/controls below remain proposals until authorized adoption.
 
 version: 1
 updated: 2026-12-05
-status: names-only
+status: partially-specified; adoption-pending
 blocked_by: ISS-003
 
 laws:
-  # Mechanism-backed laws: enforcement control defined (pilot-enforceable in code).
-  # ISS-003 closes when these are IMPLEMENTED and tested; definition now ≠ enforcement.
+  # Initial definitions and control IDs exist for these 15 laws.
+  # `defined` is a draft specification state; it does not mean adopted, implemented, tested, or approved.
   - { id: LAW-003, name: Epistemic Integrity, status: defined, enforcement_control: EC-003, definition: Every acquired item must carry an epistemic status from the 14-status ontology; items without status are rejected at acquisition. Prohibited: treating any status as interchangeable with another. Mandatory: status stored immutably with the record; status changes create new records with supersession links. }
   - { id: LAW-006, name: Evidence Integrity, status: defined, enforcement_control: EC-006, definition: Every evidence object must record source, acquisition method, timestamp and epistemic status before it can enter assessment. Prohibited: assessment input from evidence lacking any required field. }
   - { id: LAW-007, name: Reality Distinction, status: defined, enforcement_control: EC-007, definition: Simulated/generated content must be marked SIMULATED and may never enter knowledge memory as observed fact. Prohibited: simulation output reaching knowledge state ACCEPTED_WITHIN_SCOPE without a validation record. }
@@ -25,8 +25,8 @@ laws:
   - { id: LAW-035, name: Registration Integrity, status: defined, enforcement_control: EC-035, definition: An element is operable only when registered in its registry with owner and status; unregistered elements are rejected by CI. }
   - { id: LAW-036, name: Assessment Supremacy, status: defined, enforcement_control: EC-036, definition: No capability operates without a passed CACA gate mapping; baseline approval requires independent reviewer (ISS-013). }
 
-  # Principle-only laws: no enforceable pilot control yet; ISS-003 must supply
-  # definition or the law stays principle_only and is reported by CI (never hidden).
+  # No approved enforceable pilot control yet. Candidate specifications are in
+  # docs/laws/21-proposed-law-specifications.md; keep principle_only until authority review.
   - { id: LAW-001, name: Ontology Integrity, status: principle_only }
   - { id: LAW-002, name: Objective Integrity, status: principle_only }
   - { id: LAW-004, name: Intelligence Limitation, status: principle_only }

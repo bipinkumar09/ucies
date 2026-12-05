@@ -1,0 +1,29 @@
+name: Coordination integrity
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  coordination:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate coordination registry and exclusive path lease
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_REF: HEAD
+          PR_BRANCH: ${{ github.head_ref }}
+        run: |
+          git fetch origin "refs/heads/$BASE_BRANCH:refs/remotes/origin/$BASE_BRANCH"
+          BASE_REF="origin/$BASE_BRANCH"
+          python scripts/validate_coordination.py --pr-branch "$PR_BRANCH" --base-ref "$BASE_REF" --head-ref "$HEAD_REF"

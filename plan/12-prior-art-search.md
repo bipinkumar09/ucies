@@ -1,47 +1,44 @@
-# 12 — Prior-Art Search Report (ISS-011 closure, shared with CACA §22.2 item 14)
+# 12 — Internal prior-art landscape (ISS-011)
 
-Purpose: identify prior art relevant to the 5 candidate inventions (plan/05) so counsel
-can assess novelty before filing. This is an internal planning search, not a legal
-opinion; the formal search is counsel's step 4 (plan/05 §4).
+**Status:** Preliminary internal landscape only; not a reproducible search report, formal prior-art search, patentability assessment, or legal opinion. The current repository record contains candidate categories and search ideas but no source-by-source query log, citations, dates, result records, or counsel validation. Do not describe the formal search as completed.
 
-## 1. Search scope
+## 1. Candidate scope from `plan/05-patent-strategy.md`
 
-- Subject: epistemic-status enforcement, decision/execution separation, supersession-
-  preserving audit, registries-as-code CI, transfer-compatibility gates.
-- Sources: published patents (USPTO/EPO/WIPO), academic literature, open-source
-  implementations, standards bodies.
-- Method: keyword + CPC/IPC class search; results recorded with source, date, relevance.
+The following are technical concepts proposed for counsel/inventor evaluation, not findings of novelty or patentability:
 
-## 2. Known relevant landscape (public knowledge, to be verified by counsel)
+| Candidate | Proposed mechanism to investigate |
+|---|---|
+| INV-1 | Epistemic-status enforcement pipeline. |
+| INV-2 | Decision/authorization/execution separation with typed authority objects. |
+| INV-3 | Cross-domain transfer compatibility gate. |
+| INV-4 | Append-only audit with supersession-preserving correction. |
+| INV-5 | Registry-as-code traceability with CI-enforced uniqueness/traceability. |
 
-| Area | Known prior art (general) | Relevance to candidates |
-|---|---|---|
-| Epistemic status / provenance | Data-provenance models (W3C PROV-O), knowledge-graph confidence tagging, "evidence grading" in evidence-based medicine (GRADE) | INV-1: the *enforcement pipeline* (reject-on-missing-status, immutable status, supersession) is the claimed mechanism, not the concept of status tagging |
-| Decision/execution separation | Workflow engines, BPMN authorisation patterns, "four-eyes" principles in banking, access-control models (RBAC/ABAC) | INV-2: the *constitutional binding* (recommendation can never mutate state; authorisation is a distinct governed contract) is the claimed mechanism |
-| Supersession-preserving audit | Event-sourcing, append-only ledgers, audit-log standards | INV-3: the *lineage-completeness* requirement (never truncated, tombstones preserve fact of deletion) is the claimed mechanism |
-| Registries-as-code CI | Schema validation in CI, policy-as-code (OPA), OpenAPI linting | INV-4: the *traceability-enforcing CI* (REQ→CAP→NFR→LAW→IF mapping enforced) is the claimed mechanism |
-| Transfer-compatibility | Data-migration validation, schema-compatibility checks (Avro/Protobuf) | INV-5: the *domain-transfer gate* (compatibility assessment before knowledge crosses domains) is the claimed mechanism |
+The prior planning request also asks counsel to examine invention-family slots A–H. Those are intake slots in `plan/13-patent-counsel-handoff.md`; the current repository identifies only five candidates and provides no inventor disclosure establishing eight families.
 
-## 3. Assessment per candidate
+## 2. Prior-art categories to investigate
 
-| Candidate | Novelty risk | Note |
-|---|---|---|
-| INV-1 epistemic enforcement | Medium | Status tagging exists; the enforcement pipeline + rejection semantics appear less crowded. Counsel to search "epistemic status enforcement", "knowledge validation pipeline patent". |
-| INV-2 decision/execution separation | Medium-High | Authorisation patterns are dense; the constitutional binding + audit-supersession combination is the differentiator. Search "recommendation authorisation execution separation patent". |
-| INV-3 supersession audit | Low-Medium | Event sourcing is well-known; the *completeness guarantee* (never truncated, tombstone semantics) is narrower. Search "supersession lineage audit completeness". |
-| INV-4 registries-as-code CI | Low | Policy-as-code is a known field; the specific traceability-graph enforcement is narrower. Search "requirements traceability CI enforcement patent". |
-| INV-5 transfer-compatibility gate | Low-Medium | Migration validation exists; the *domain-transfer governance gate* is narrower. Search "knowledge transfer compatibility gate patent". |
+These categories are leads from the internal planning notes and must be verified with actual references and counsel:
 
-## 4. Recommendation
+- Data provenance, epistemic status, evidence grading, and knowledge-graph confidence.
+- Workflow engines, IAM, access control, and separation of recommendations from execution.
+- Event sourcing, append-only ledgers, audit logging, tombstones, and supersession lineage.
+- Schema/policy validation, requirements traceability, and registries-as-code in CI.
+- Domain adaptation, transfer learning, schema compatibility, and cross-domain governance.
 
-- File on **INV-1 and INV-2** first (strongest mechanism claims), with INV-3 as a
-  continuation-in-part candidate. INV-4/INV-5 held for defensive publication unless the
-  formal search shows novelty.
-- This search is **internal only**; no public disclosure until filings are decided
-  (doc 05 §4 step 7, programme risk PR-004).
-- Formal search (counsel) must expand beyond this landscape before any filing.
+The existing notes mention W3C PROV-O, GRADE, BPMN, RBAC/ABAC, event sourcing, policy-as-code, OpenAPI validation, and Avro/Protobuf as examples. No primary references, versions, query results, or relevance analysis are recorded here; counsel/researcher must verify and cite them.
 
-## 5. Open dependencies
+## 3. Formal search log template
 
-- Counsel engagement (ISS-012 inventorship/assignment) gates the formal search.
-- Jurisdiction scope (ISS-011 second half) gates where filings go; decided at step 6.
+For each query/source record: search ID; candidate family; database/source and access date; exact query and classification codes; date range/jurisdiction; filters; result count; relevant result citation/publication number/URL; publication date; claim/feature mapping; relevance rationale; limitations; reviewer; and saved evidence reference. Preserve negative results and search limitations.
+
+## 4. Counsel-dependent questions
+
+- What search scope covers relevant patent, scientific, standards, open-source, and regulatory material?
+- What written search assessment and limitations apply to each inventor-supported family?
+- What jurisdiction and disclosure deadlines apply based on verified dates?
+- How should Indian Patents Act Section 3(k) be assessed for any proposed software-related claims? This is a question for qualified counsel, not a conclusion here.
+- Does the actual disclosure raise unity-of-invention concerns? What should be separated, if anything?
+- What should be filed, published defensively, kept confidential, or not pursued?
+
+See `plan/13-patent-counsel-handoff.md` for the intake package. Formal search, legal assessment, filing decisions, and written counsel advice remain external work.

@@ -256,6 +256,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
     <tr><td class="id">UCIES-CAP-035</td><td>Incident and Recovery Intelligence</td><td>Detect, investigate, contain and recover from incidents and failures</td></tr>
   </table>
   <div class="note"><strong>Capability ownership rule:</strong> a capability is not automatically a separately deployed service. Deployment boundaries must be decided through architectural assessment, not by the number of catalogue entries.</div>
+  <p><strong>Multi-agent coordination for UCIES-CAP-021:</strong> parallel human and AI-agent work uses uniquely assigned work items, one primary owner, exclusive path leases, isolated branches/worktrees, dependency and artifact registries, duplicate/conflict checks, and evidence-based completeness gates. The implementation proposal is documented in <code>docs/architecture/multi-agent-coordination.md</code> and checked by <code>scripts/validate_coordination.py</code>. “Zero conflict/duplicate/missing/partial” is a bounded acceptance target; unresolved or unassessed items block the applicable gate rather than being represented as globally impossible guarantees.</p>
 </section>
 
 <section id="part3">

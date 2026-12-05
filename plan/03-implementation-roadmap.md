@@ -23,8 +23,10 @@ Exit criteria are the phase gates; CACA gates (doc 04) are checked in parallel.
 
 Deliberately minimal, matching "smallest change that solves the task":
 
-- **Language/runtime:** chosen at P0 close with the owner (candidates: Python for research
-  velocity, or the UCOS runtime if one is declared — decision recorded as ADR).
+- **Language/runtime:** hybrid placement policy is recorded in ADR-006. Actual language,
+  OS/container, service runtime, database/event/storage, model hosting, networking and
+  secrets technologies remain vendor-neutral until workload, security, cost and sovereignty
+  assessments are approved.
 - **Stores:** files/SQLite behind repository interfaces → swappable later; append-only
   event log for audit (Law-008).
 - **Core objects:** `AcquiredItem` (with mandatory `epistemic_status`), `EvidenceRecord`
@@ -69,7 +71,9 @@ the pilot (the spec: "tests integrity, not merely a successful demonstration").
 
 ## Open items carried from planning
 
-- O-01 stakeholder identities (doc 01 §3).
-- O-02 runtime/language choice (ADR at P0 close).
+- O-01 actual human/organizational authority assignments and verified identities
+  (design classes are in docs/architecture/identity-and-authority.md).
+- O-02 deployment-specific technology choices and verified workload baseline (hybrid
+  placement policy is recorded in ADR-006; no deployment is authorized).
 - O-03 whether UCOS will expose identity/authorisation APIs for P6, or a local stub is
   interim (decision + exception entry with expiry if stubbed).
