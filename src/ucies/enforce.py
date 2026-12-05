@@ -12,6 +12,7 @@ not claim complete coverage of every law.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Mapping
 
 from .models import (
@@ -35,7 +36,7 @@ from typing import List, Optional, Dict, Tuple
 # discover policy state from a checkout-relative path.
 _LAW_REGISTRY_ADOPTION_STATUS = "partially-specified; adoption-pending"
 _INTERNAL_CONTROL_IDS = frozenset({"LAW-006-HASH", "RETENTION"})
-_LAW_REGISTRY_STATUS: Dict[str, str] = {
+_LAW_REGISTRY_STATUS: Mapping[str, str] = MappingProxyType({
     "LAW-001": "principle_only", "LAW-002": "principle_only", "LAW-003": "defined",
     "LAW-004": "principle_only", "LAW-005": "principle_only", "LAW-006": "defined",
     "LAW-007": "defined", "LAW-008": "principle_only", "LAW-009": "principle_only",
@@ -48,8 +49,8 @@ _LAW_REGISTRY_STATUS: Dict[str, str] = {
     "LAW-028": "principle_only", "LAW-029": "principle_only", "LAW-030": "defined",
     "LAW-031": "principle_only", "LAW-032": "principle_only", "LAW-033": "defined",
     "LAW-034": "defined", "LAW-035": "defined", "LAW-036": "defined",
-}
-_LAW_IMPLEMENTATION_STATUS: Dict[str, str] = {
+})
+_LAW_IMPLEMENTATION_STATUS: Mapping[str, str] = MappingProxyType({
     "LAW-001": "not_implemented", "LAW-002": "not_implemented", "LAW-003": "partial",
     "LAW-004": "not_implemented", "LAW-005": "not_implemented", "LAW-006": "partial",
     "LAW-007": "not_implemented", "LAW-008": "not_implemented", "LAW-009": "not_implemented",
@@ -62,7 +63,7 @@ _LAW_IMPLEMENTATION_STATUS: Dict[str, str] = {
     "LAW-028": "not_implemented", "LAW-029": "not_implemented", "LAW-030": "not_implemented",
     "LAW-031": "not_implemented", "LAW-032": "not_implemented", "LAW-033": "not_implemented",
     "LAW-034": "partial", "LAW-035": "not_implemented", "LAW-036": "partial",
-}
+})
 
 # =====================================================================
 # Result type

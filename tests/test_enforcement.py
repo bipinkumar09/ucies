@@ -782,16 +782,13 @@ def test_no_current_law_can_report_an_operative_pass():
         assert result.implementation_status != "verified", law_id
 
 
-def test_law_and_registry_must_both_be_adopted_for_pass(monkeypatch):
-    monkeypatch.setitem(enforcement_module._LAW_REGISTRY_STATUS, "LAW-003", "adopted")
-    monkeypatch.setitem(enforcement_module._LAW_IMPLEMENTATION_STATUS, "LAW-003", "verified")
-    pending = EnforcementResult("LAW-003", True)
-    assert pending.candidate_passed is True
-    assert pending.passed is False
-
-    monkeypatch.setattr(enforcement_module, "_LAW_REGISTRY_ADOPTION_STATUS", "adopted")
-    adopted = EnforcementResult("LAW-003", True)
-    assert adopted.passed is True
+def test_runtime_law_and_implementation_snapshots_are_read_only():
+    with pytest.raises(TypeError):
+        enforcement_module._LAW_REGISTRY_STATUS["LAW-003"] = "adopted"
+    with pytest.raises(TypeError):
+        enforcement_module._LAW_IMPLEMENTATION_STATUS["LAW-003"] = "verified"
+    for law_id in enforcement_module._LAW_REGISTRY_STATUS:
+        assert EnforcementResult(law_id, True).passed is False
 
 
 def test_enforcement_result_repr():
