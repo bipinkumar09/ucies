@@ -124,6 +124,24 @@ def test_invalid_epistemic_status_raises():
         create_item(epistemic_status="INVALID_STATUS")
 
 
+def test_acquired_item_is_an_immutable_snapshot():
+    context = {"domain": {"name": "Jyotish"}}
+    item = create_item(context=context)
+    context["domain"]["name"] = "forged source mutation"
+
+    assert item.context["domain"]["name"] == "Jyotish"
+    with pytest.raises(TypeError):
+        item.context["domain"]["name"] = "forged item mutation"
+    with pytest.raises(AttributeError, match="immutable on an acquired-item snapshot"):
+        item.epistemic_status = "SIMULATED"
+    with pytest.raises(AttributeError, match="immutable on an acquired-item snapshot"):
+        item.owner = "forged-owner"
+
+    exported = item.to_dict()
+    exported["context"]["domain"]["name"] = "edited export"
+    assert item.context["domain"]["name"] == "Jyotish"
+
+
 def test_all_14_statuses_are_valid():
     expected = {
         "OBSERVED", "REPORTED", "RECORDED", "INFERRED", "HYPOTHESISED", "ASSUMED",

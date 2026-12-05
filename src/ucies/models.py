@@ -154,15 +154,23 @@ class AcquiredItem:
         "domain": "", "scope": "", "classification": "",
     })
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in self.__dict__:
+            raise AttributeError(f"{name} is immutable on an acquired-item snapshot")
+        object.__setattr__(self, name, value)
+
     def __post_init__(self, id_provider: IdProvider | None) -> None:
         if not self.id:
-            self.id = _generate_id("AIT", id_provider)
+            object.__setattr__(self, "id", _generate_id("AIT", id_provider))
         _validate_id(self.id, "AIT")
         if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             raise ValueError(
                 f"epistemic_status must be one of {sorted(VALID_EPISTEMIC_STATUSES)}, "
                 f"got {self.epistemic_status!r}"
             )
+        if not isinstance(self.context, dict):
+            raise ValueError("context must be a JSON object")
+        object.__setattr__(self, "context", _freeze_json(self.context))
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
@@ -191,7 +199,7 @@ class AcquiredItem:
             "acquisition_method": self.acquisition_method,
             "timestamp": self.timestamp.isoformat(),
             "owner": self.owner,
-            "context": dict(self.context),
+            "context": _thaw_json(self.context),
         }
 
 
