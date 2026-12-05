@@ -34,6 +34,7 @@ from typing import List, Optional, Dict, Tuple
 # runtime library is installable without repository files, so it cannot safely
 # discover policy state from a checkout-relative path.
 _LAW_REGISTRY_ADOPTION_STATUS = "partially-specified; adoption-pending"
+_INTERNAL_CONTROL_IDS = frozenset({"LAW-006-HASH", "RETENTION"})
 _LAW_REGISTRY_STATUS: Dict[str, str] = {
     "LAW-001": "principle_only", "LAW-002": "principle_only", "LAW-003": "defined",
     "LAW-004": "principle_only", "LAW-005": "principle_only", "LAW-006": "defined",
@@ -92,16 +93,23 @@ class EnforcementResult:
     ) -> None:
         if detail is not None and not isinstance(detail, dict):
             raise ValueError("enforcement detail must be a JSON object")
-        implementation = implementation_status or _LAW_IMPLEMENTATION_STATUS.get(
-            law_id, "internal_control"
-        )
+        registered_law = law_id in _LAW_REGISTRY_STATUS
+        known_internal_control = law_id in _INTERNAL_CONTROL_IDS
+        if not registered_law and not known_internal_control:
+            if implementation_status not in (None, "not_implemented"):
+                raise ValueError("unregistered law/control IDs cannot be promoted to an implemented status")
+            implementation = "not_implemented"
+        else:
+            implementation = implementation_status or _LAW_IMPLEMENTATION_STATUS.get(
+                law_id, "internal_control"
+            )
         if implementation not in {
             "not_implemented", "partial", "verified", "internal_control"
         }:
             raise ValueError(f"invalid implementation status: {implementation}")
         registry_status = _LAW_REGISTRY_STATUS.get(law_id, "not_a_registry_law")
         # A raw predicate for an unimplemented control is not a candidate pass.
-        candidate_passed = passed and implementation in {
+        candidate_passed = (registered_law or known_internal_control) and passed and implementation in {
             "partial", "verified", "internal_control"
         }
         # A law passes only after registry adoption and control verification.

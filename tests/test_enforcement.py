@@ -664,9 +664,18 @@ def test_candidate_law_predicate_does_not_claim_effective_compliance():
     assert principle.passed is False
     assert principle.registry_status == "principle_only"
     assert principle.implementation_status == "not_implemented"
-    assert unknown.candidate_passed is True
+    assert unknown.candidate_passed is False
     assert unknown.passed is False
     assert unknown.registry_status == "not_a_registry_law"
+    assert unknown.implementation_status == "not_implemented"
+
+
+def test_only_explicit_internal_controls_can_have_internal_candidate_status():
+    hash_control = EnforcementResult("LAW-006-HASH", True)
+    assert hash_control.candidate_passed is True
+    assert hash_control.passed is False
+    with pytest.raises(ValueError, match="cannot be promoted"):
+        EnforcementResult("LAW-999", True, implementation_status="verified")
 
 
 def test_no_current_law_can_report_an_operative_pass():
