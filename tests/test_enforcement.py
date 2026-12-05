@@ -309,6 +309,12 @@ def test_no_owners_fails():
     assert not results[0].predicate_passed
 
 
+def test_single_owner_rejects_malformed_and_blank_owners():
+    assert not enforce_single_owner("test-id", "owner1")[0].predicate_passed
+    assert not enforce_single_owner("test-id", ["  "])[0].predicate_passed
+    assert not enforce_single_owner("  ", ["owner1"])[0].predicate_passed
+
+
 # ---------------------------------------------------------------------------
 # Traceability
 # ---------------------------------------------------------------------------
@@ -1054,6 +1060,8 @@ def test_enforce_law_031_cross_domain():
 
     results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_a", False)
     assert results[0].predicate_passed
+    assert not enforce_law_031_no_cross_domain_leakage("a", "b", "false")[0].predicate_passed
+    assert not enforce_law_031_no_cross_domain_leakage(" ", "b", True)[0].predicate_passed
 
 
 def test_enforce_law_032_cross_domain_contamination():
@@ -1064,6 +1072,7 @@ def test_enforce_law_032_cross_domain_contamination():
 
     results = enforce_law_032_no_cross_domain_contamination("domain_a", "domain_b", False)
     assert not results[0].predicate_passed
+    assert not enforce_law_032_no_cross_domain_contamination("a", "b", "false")[0].predicate_passed
 
 
 def test_enforce_law_008_acquisition_governance():
@@ -1081,12 +1090,43 @@ def test_enforce_law_008_acquisition_governance():
 def test_enforce_law_019_no_false_completeness():
     from ucies.enforce import enforce_law_019_no_false_completeness
     results = enforce_law_019_no_false_completeness("UNKNOWN")
-    assert results[0].predicate_passed  # raw predicate only; control is not implemented
+    assert not results[0].predicate_passed  # a label alone cannot establish completeness
     assert not results[0].candidate_passed
 
 
 def test_enforce_law_007_simulation_segregation():
     from ucies.enforce import enforce_law_007_simulation_segregation
     results = enforce_law_007_simulation_segregation("SIMULATED")
-    assert results[0].predicate_passed  # raw predicate only; control is not implemented
+    assert not results[0].predicate_passed  # provenance is required to establish reality status
     assert not results[0].candidate_passed
+
+
+def test_architecture_and_data_law_checks_do_not_claim_unverified_passes():
+    from ucies.enforce import (
+        enforce_law_005_domain_independence,
+        enforce_law_012_unambiguous_expression,
+        enforce_law_013_transparency,
+        enforce_law_018_context_independence,
+        enforce_law_022_data_protection,
+        enforce_law_027_autonomous_restraint,
+        enforce_law_028_sovereign_supervision,
+        enforce_law_030_self_containment,
+    )
+    checks = [
+        enforce_law_005_domain_independence(create_item()),
+        enforce_law_012_unambiguous_expression(create_item()),
+        enforce_law_013_transparency(create_item()),
+        enforce_law_018_context_independence(create_item()),
+        enforce_law_022_data_protection(),
+        enforce_law_027_autonomous_restraint(),
+        enforce_law_028_sovereign_supervision(),
+        enforce_law_030_self_containment(),
+    ]
+    assert all(not results[0].predicate_passed for results in checks)
+    assert all(not results[0].candidate_passed for results in checks)
+
+
+def test_delegation_requires_authorization_evidence():
+    from ucies.enforce import enforce_law_026_no_unauthorised_delegation
+    assert not enforce_law_026_no_unauthorised_delegation("item", "owner", "delegate")[0].predicate_passed
+    assert not enforce_law_026_no_unauthorised_delegation(" ", "owner", "owner")[0].predicate_passed

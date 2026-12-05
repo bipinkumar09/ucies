@@ -321,12 +321,19 @@ def enforce_no_cross_class_access(
 def enforce_single_owner(element_id: str, owners: List[str]) -> List[EnforcementResult]:
     """LAW-033: One canonical owner per element."""
     results: List[EnforcementResult] = []
-
-    ok = len(owners) == 1
+    valid_owner_list = isinstance(owners, (list, tuple)) and all(
+        isinstance(owner, str) and bool(owner.strip()) for owner in owners
+    )
+    ok = (
+        isinstance(element_id, str)
+        and bool(element_id.strip())
+        and valid_owner_list
+        and len(owners) == 1
+    )
     results.append(EnforcementResult(
         "LAW-033",
         ok,
-        "" if ok else f"Element {element_id} has {len(owners)} owners (must be 1)",
+        "" if ok else "Element ID and exactly one non-empty owner are required",
     ))
 
     return results
@@ -460,7 +467,10 @@ def enforce_law_001_sovereign_purpose(item: AcquiredItem) -> List[EnforcementRes
 def enforce_law_002_identity_continuity(record_id: str, owner: str) -> List[EnforcementResult]:
     """LAW-002 (defined, EC-002): Identity continuity — ID and owner carried through lifecycle."""
     results: List[EnforcementResult] = []
-    ok = bool(record_id) and bool(owner)
+    ok = (
+        isinstance(record_id, str) and bool(record_id.strip())
+        and isinstance(owner, str) and bool(owner.strip())
+    )
     results.append(EnforcementResult(
         "LAW-002",
         ok,
@@ -473,8 +483,8 @@ def enforce_law_005_domain_independence(item: AcquiredItem) -> List[EnforcementR
     """LAW-005 (principle_only): Domain independence — no domain-specific logic in core."""
     return [EnforcementResult(
         "LAW-005",
-        True,
-        "Domain independence enforced by architecture (no domain-specific logic in core)",
+        False,
+        "Cannot verify domain independence from an acquired item; architecture review is required",
     )]
 
 
@@ -484,11 +494,10 @@ def enforce_law_007_simulation_segregation(status: str) -> List[EnforcementResul
     Checks that simulated status is properly marked.
     """
     results: List[EnforcementResult] = []
-    is_simulated = status == "SIMULATED"
     results.append(EnforcementResult(
         "LAW-007",
-        True,  # structural: always passes in pilot
-        "" if is_simulated else "Content marked as non-simulated",
+        False,
+        "Status alone cannot establish whether content is simulated; provenance evidence is required",
     ))
     return results
 
@@ -496,7 +505,10 @@ def enforce_law_007_simulation_segregation(status: str) -> List[EnforcementResul
 def enforce_law_008_acquisition_governance(item: AcquiredItem) -> List[EnforcementResult]:
     """LAW-008 (principle_only): Acquisition governance — every acquisition is recorded."""
     results: List[EnforcementResult] = []
-    has_record = bool(item.id) and bool(item.source)
+    has_record = (
+        isinstance(item.id, str) and bool(item.id.strip())
+        and isinstance(item.source, str) and bool(item.source.strip())
+    )
     results.append(EnforcementResult(
         "LAW-008",
         has_record,
@@ -509,8 +521,8 @@ def enforce_law_012_unambiguous_expression(item: AcquiredItem) -> List[Enforceme
     """LAW-012 (principle_only): Unambiguous expression — no vagueness."""
     return [EnforcementResult(
         "LAW-012",
-        True,
-        "Unambiguous expression enforced by structured data model",
+        False,
+        "Cannot verify unambiguous expression from the structured data model alone",
     )]
 
 
@@ -518,8 +530,8 @@ def enforce_law_013_transparency(item: AcquiredItem) -> List[EnforcementResult]:
     """LAW-013 (principle_only): Transparency — all processes are visible."""
     return [EnforcementResult(
         "LAW-013",
-        True,
-        "Transparency enforced by audit logging",
+        False,
+        "Audit visibility cannot be established from this item; audit evidence is required",
     )]
 
 
@@ -539,19 +551,18 @@ def enforce_law_018_context_independence(item: AcquiredItem) -> List[Enforcement
     """LAW-018 (principle_only): Context independence — not tied to one domain."""
     return [EnforcementResult(
         "LAW-018",
-        True,
-        "Context independence enforced by architecture",
+        False,
+        "Cannot verify context independence from an acquired item; architecture review is required",
     )]
 
 
 def enforce_law_019_no_false_completeness(status: str) -> List[EnforcementResult]:
     """LAW-019 (defined, EC-019): No false completeness — unknown is marked as unknown."""
     results: List[EnforcementResult] = []
-    is_unknown = status == "UNKNOWN"
     results.append(EnforcementResult(
         "LAW-019",
-        True,  # structural: always passes in pilot
-        "" if is_unknown else "Status marked as known",
+        False,
+        "A status label alone cannot establish completeness; source and coverage evidence are required",
     ))
     return results
 
@@ -572,8 +583,8 @@ def enforce_law_022_data_protection() -> List[EnforcementResult]:
     """LAW-022 (principle_only): Data protection — no PII in public records."""
     return [EnforcementResult(
         "LAW-022",
-        True,
-        "Data protection enforced by pilot scope (no PII)",
+        False,
+        "No data or processing context was supplied to verify data protection",
     )]
 
 
@@ -596,8 +607,8 @@ def enforce_law_026_no_unauthorised_delegation(
 ) -> List[EnforcementResult]:
     """LAW-026 (principle_only): No unauthorised delegation — delegation recorded and time-limited."""
     results: List[EnforcementResult] = []
-    if not owner or not delegate:
-        results.append(EnforcementResult("LAW-026", True, "No delegation to check"))
+    if not isinstance(element_id, str) or not element_id.strip() or not isinstance(owner, str) or not owner.strip() or not isinstance(delegate, str) or not delegate.strip():
+        results.append(EnforcementResult("LAW-026", False, "Element ID, owner, and delegate are required to verify delegation"))
     elif owner == delegate:
         results.append(EnforcementResult(
             "LAW-026",
@@ -607,8 +618,8 @@ def enforce_law_026_no_unauthorised_delegation(
     else:
         results.append(EnforcementResult(
             "LAW-026",
-            True,
-            f"Delegation {owner} -> {delegate} for {element_id} (requires audit record)",
+            False,
+            f"Delegation {owner} -> {delegate} for {element_id} cannot pass without verifiable authorization and audit evidence",
         ))
     return results
 
@@ -617,8 +628,8 @@ def enforce_law_027_autonomous_restraint() -> List[EnforcementResult]:
     """LAW-027 (principle_only): Autonomous restraint — no autonomous state mutation."""
     return [EnforcementResult(
         "LAW-027",
-        True,
-        "Autonomous mutation blocked by architecture",
+        False,
+        "Autonomous mutation controls are not verifiable from this call; runtime control evidence is required",
     )]
 
 
@@ -626,15 +637,15 @@ def enforce_law_028_sovereign_supervision() -> List[EnforcementResult]:
     """LAW-028 (principle_only): Sovereign supervision — all actions supervised."""
     return [EnforcementResult(
         "LAW-028",
-        True,
-        "Sovereign supervision enforced by human-in-the-loop design",
+        False,
+        "Supervision cannot be verified from this call; reviewer and execution evidence are required",
     )]
 
 
 def enforce_law_029_no_hidden_data(item: AcquiredItem) -> List[EnforcementResult]:
     """LAW-029 (principle_only): No hidden data — all data visible to owner."""
     results: List[EnforcementResult] = []
-    ok = bool(item.owner)
+    ok = isinstance(item.owner, str) and bool(item.owner.strip())
     results.append(EnforcementResult(
         "LAW-029",
         ok,
@@ -647,8 +658,8 @@ def enforce_law_030_self_containment() -> List[EnforcementResult]:
     """LAW-030 (defined, EC-030): Self-containment — no external side effects."""
     return [EnforcementResult(
         "LAW-030",
-        True,
-        "Self-containment enforced by architecture",
+        False,
+        "External side effects cannot be assessed without an execution context",
     )]
 
 
@@ -657,7 +668,14 @@ def enforce_law_031_no_cross_domain_leakage(
 ) -> List[EnforcementResult]:
     """LAW-031 (principle_only): No cross-domain leakage — transfer only through gate."""
     results: List[EnforcementResult] = []
-    if src_domain == dst_domain:
+    valid_domains = (
+        isinstance(src_domain, str) and bool(src_domain.strip())
+        and isinstance(dst_domain, str) and bool(dst_domain.strip())
+        and type(has_gate) is bool
+    )
+    if not valid_domains:
+        results.append(EnforcementResult("LAW-031", False, "Non-empty domains and an exact boolean gate result are required"))
+    elif src_domain == dst_domain:
         results.append(EnforcementResult("LAW-031", True, "Same domain — no cross-domain transfer"))
     else:
         results.append(EnforcementResult(
@@ -673,7 +691,14 @@ def enforce_law_032_no_cross_domain_contamination(
 ) -> List[EnforcementResult]:
     """LAW-032 (principle_only): No cross-domain contamination — knowledge transfer validated."""
     results: List[EnforcementResult] = []
-    if src_domain == dst_domain:
+    valid_domains = (
+        isinstance(src_domain, str) and bool(src_domain.strip())
+        and isinstance(dst_domain, str) and bool(dst_domain.strip())
+        and type(has_gate) is bool
+    )
+    if not valid_domains:
+        results.append(EnforcementResult("LAW-032", False, "Non-empty domains and an exact boolean gate result are required"))
+    elif src_domain == dst_domain:
         results.append(EnforcementResult("LAW-032", True, "Same domain — no contamination risk"))
     else:
         results.append(EnforcementResult(
