@@ -5,6 +5,7 @@ All tests use pytest assert idiom (no return values).
 """
 
 from pathlib import Path
+import re
 from datetime import datetime, timezone, timedelta
 from typing import List
 
@@ -253,6 +254,13 @@ def test_missing_supersession_link_fails():
     assert not results[0].passed
 
 
+def test_supersession_requires_link_to_exact_prior_claim():
+    current = create_knowledge(id="KNO-0005")
+    superseding = create_knowledge(id="KNO-0006", supersession_links=["KNO-OTHER"])
+    results = enforce_supersession(current, superseding)
+    assert not results[0].passed
+
+
 # ---------------------------------------------------------------------------
 # Retention (plan/11)
 # ---------------------------------------------------------------------------
@@ -326,12 +334,16 @@ def test_law_034_different_class_fails():
 # ---------------------------------------------------------------------------
 
 def test_law_036_gate_passed_passes():
-    results = enforce_law_036_assessment_supremacy(True)
+    gate = CACAGate("G01", "Test gate")
+    gate.mark_passed(evidence_refs=["EVIDENCE-001"], assessed_by="assessor",
+                     independent_reviewer_id="reviewer")
+    results = enforce_law_036_assessment_supremacy(gate)
     assert results[0].passed
 
 
 def test_law_036_gate_not_passed_fails():
-    results = enforce_law_036_assessment_supremacy(False)
+    gate = CACAGate("G01", "Test gate")
+    results = enforce_law_036_assessment_supremacy(gate)
     assert not results[0].passed
 
 
@@ -346,22 +358,69 @@ def test_16_gates_exist():
 
 def test_gate_ids_are_g1_to_g16():
     tracker = CACAGateTracker()
-    expected = {f"G{i}" for i in range(1, 17)}
+    expected = {f"G{i:02}" for i in range(1, 17)}
     actual = {gate.id for gate in tracker.list_gates()}
     assert actual == expected
 
 
+def test_gate_names_match_canonical_assessment_registry():
+    tracker = CACAGateTracker()
+    expected = [
+        "Constitutional alignment", "Context assimilation",
+        "Ontology and semantic consistency", "Requirement completeness",
+        "Canonical ownership", "Duplicate detection",
+        "Responsibility and overlap resolution", "Dependency completeness",
+        "Interface and integration completeness", "Data and knowledge integrity",
+        "Lifecycle and state completeness", "Security and privacy",
+        "Safety, rights and legal constraints", "Validation and reproducibility",
+        "Operational and recovery readiness", "Registration, traceability and approval",
+    ]
+    assert [gate.name for gate in tracker.list_gates()] == expected
+
+
+def test_gate_definitions_match_registry_file():
+    registry = Path("registry/gates.yaml").read_text(encoding="utf-8")
+    rows = []
+    for line in registry.splitlines():
+        match = re.search(r"id: (G\d{2}), name: (.*?), status:", line)
+        if match:
+            rows.append((match.group(1), match.group(2)))
+    tracker = CACAGateTracker()
+    assert rows == [(gate.id, gate.name) for gate in tracker.list_gates()]
+
+
 def test_mark_gate_passed_works():
     tracker = CACAGateTracker()
-    tracker.mark_passed("G1")
-    gate = tracker.get_gate("G1")
+    tracker.mark_passed("G01", evidence_refs=["REPORT-001"], assessed_by="assessor",
+                        independent_reviewer_id="reviewer")
+    gate = tracker.get_gate("G01")
     assert gate.status == GateStatus.PASSED
+    assert gate.evidence_refs == ["REPORT-001"]
+
+
+def test_gate_is_not_valid_after_evidence_is_removed():
+    gate = CACAGate("G01", "Test gate")
+    gate.mark_passed(evidence_refs=["REPORT-001"], assessed_by="assessor",
+                     independent_reviewer_id="reviewer")
+    gate.evidence_refs.clear()
+    assert not gate.is_valid()
+
+
+def test_gate_pass_requires_separate_assessor_and_reviewer():
+    gate = CACAGate("G01", "Test gate")
+    with pytest.raises(ValueError, match="evidence references"):
+        gate.mark_passed(evidence_refs=[], assessed_by="assessor",
+                         independent_reviewer_id="reviewer")
+    with pytest.raises(ValueError, match="must be separate"):
+        gate.mark_passed(evidence_refs=["REPORT-001"], assessed_by="same-person",
+                         independent_reviewer_id="same-person")
 
 
 def test_expired_gate_detected():
     tracker = CACAGateTracker()
-    tracker.mark_passed("G1")
-    gate = tracker.get_gate("G1")
+    tracker.mark_passed("G01", evidence_refs=["REPORT-001"], assessed_by="assessor",
+                        independent_reviewer_id="reviewer")
+    gate = tracker.get_gate("G01")
     gate.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
     gate.check_expiry()
     assert gate.status == GateStatus.EXPIRED
@@ -369,8 +428,8 @@ def test_expired_gate_detected():
 
 def test_mark_blocked_works():
     tracker = CACAGateTracker()
-    tracker.mark_blocked("G2", "Missing dependency")
-    gate = tracker.get_gate("G2")
+    tracker.mark_blocked("G02", "Missing dependency")
+    gate = tracker.get_gate("G02")
     assert gate.status == GateStatus.BLOCKED
     assert gate.blocked_by == "Missing dependency"
 
@@ -383,7 +442,9 @@ def test_all_passed_false_initially():
 def test_all_passed_true_when_all_passed():
     tracker = CACAGateTracker()
     for i in range(1, 17):
-        tracker.mark_passed(f"G{i}")
+        tracker.mark_passed(f"G{i:02}", evidence_refs=[f"REPORT-{i:03}"],
+                            assessed_by=f"assessor-{i}",
+                            independent_reviewer_id=f"reviewer-{i}")
     assert tracker.all_passed()
     assert tracker.passed_count() == 16
 
@@ -510,6 +571,29 @@ def test_evidence_record_confidence_out_of_range_raises():
 
     with pytest.raises(ValueError):
         create_evidence(confidence=-0.1)
+
+
+def test_generated_ids_are_not_shared_process_counters():
+    first = AcquiredItem(epistemic_status="UNKNOWN").id
+    second = AcquiredItem(epistemic_status="UNKNOWN").id
+    assert first.startswith("AIT-")
+    assert second.startswith("AIT-")
+    assert first != second
+
+
+def test_evidence_digest_detects_mutated_fields():
+    record = create_evidence()
+    record.confidence = 0.1
+    valid, errors = record.validate()
+    assert not valid
+    assert "integrity_hash does not match canonical evidence fields" in errors
+    assert not all(result.passed for result in enforce_evidence_integrity(record))
+
+
+def test_imported_wrong_evidence_digest_is_not_replaced():
+    record = create_evidence(integrity_hash="0" * 64)
+    assert record.integrity_hash == "0" * 64
+    assert not record.validate()[0]
 
 
 def test_knowledge_claim_state_history():

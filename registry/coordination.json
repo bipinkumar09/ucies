@@ -201,9 +201,66 @@
         "PR-UCIES-022",
         "PR-UCIES-023",
         "PR-UCIES-024",
-        "PR-UCIES-025"
+        "PR-UCIES-025",
+        "PROD-UCIES-001",
+        "PROD-UCIES-002",
+        "PROD-UCIES-003",
+        "PROD-UCIES-004",
+        "PROD-UCIES-005",
+        "PROD-UCIES-006",
+        "PROD-UCIES-007",
+        "PROD-UCIES-008",
+        "PROD-UCIES-009"
       ],
       "verification": "Compare the complete branch diff with the artifact ledger; every path must appear once, exist, and map back to at least one requirement."
+    },
+    {
+      "id": "ISS-023-SCOPE",
+      "statement": "ISS-023 production design scope is documented with acceptance criteria and unresolved user/reviewer evidence explicitly tracked.",
+      "artifact_ids": [
+        "PROD-UCIES-001",
+        "PROD-UCIES-002",
+        "PROD-UCIES-003",
+        "PR-UCIES-014",
+        "PROD-UCIES-004"
+      ],
+      "verification": "Review the mapped design and draft requirements; do not promote the issue until user, authority, implementation and independent evidence criteria are met."
+    },
+    {
+      "id": "ISS-024-SCOPE",
+      "statement": "ISS-024 production design scope is documented with acceptance criteria and unresolved user/reviewer evidence explicitly tracked.",
+      "artifact_ids": [
+        "PROD-UCIES-001",
+        "PROD-UCIES-002",
+        "PROD-UCIES-003",
+        "PROD-UCIES-004",
+        "PR-UCIES-015"
+      ],
+      "verification": "Review the mapped design and draft requirements; do not promote the issue until user, authority, implementation and independent evidence criteria are met."
+    },
+    {
+      "id": "ISS-025-SCOPE",
+      "statement": "ISS-025 has a bounded production workstream and current implementation gaps recorded; this mapping does not represent issue closure.",
+      "artifact_ids": [
+        "PR-UCIES-015",
+        "PROD-UCIES-003",
+        "PROD-UCIES-004",
+        "PROD-UCIES-008",
+        "PROD-UCIES-007",
+        "PROD-UCIES-009"
+      ],
+      "verification": "Review the mapped plan and code; keep the issue open until its full production closure criteria and evidence are satisfied."
+    },
+    {
+      "id": "ISS-026-SCOPE",
+      "statement": "ISS-026 has a bounded production workstream and current implementation gaps recorded; this mapping does not represent issue closure.",
+      "artifact_ids": [
+        "PR-UCIES-015",
+        "PROD-UCIES-003",
+        "PROD-UCIES-001",
+        "PROD-UCIES-004"
+      ],
+      "verification": "Review the mapped plan and code; keep the issue open until its full production closure criteria and evidence are satisfied."
     }
   ],
   "artifacts": [
@@ -397,6 +454,7 @@
       "semantic_dedup_review": "pending",
       "requirement_ids": [
         "ISS-009-SCOPE",
+        "ISS-023-SCOPE",
         "PR-SCOPE-001"
       ]
     },
@@ -407,6 +465,9 @@
       "semantic_dedup_review": "pending",
       "requirement_ids": [
         "ISS-022-SCOPE",
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "ISS-026-SCOPE",
         "PR-SCOPE-001"
       ]
     },
@@ -509,6 +570,103 @@
         "ISS-001-SCOPE",
         "PR-SCOPE-001"
       ]
+    },
+    {
+      "id": "PROD-UCIES-001",
+      "path": "docs/architecture/production-product-architecture.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-023-SCOPE",
+        "ISS-024-SCOPE",
+        "ISS-026-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-002",
+      "path": "docs/decisions/ADR-007-two-product-production-architecture.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-023-SCOPE",
+        "ISS-024-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-003",
+      "path": "plan/14-production-delivery-plan.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-023-SCOPE",
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "ISS-026-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-004",
+      "path": "registry/requirements/product-requirements.json",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-023-SCOPE",
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "ISS-026-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-005",
+      "path": "scripts/validate_registries.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-006",
+      "path": ".github/workflows/validate.yml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-007",
+      "path": "src/ucies/enforce.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-008",
+      "path": "src/ucies/models.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-009",
+      "path": "tests/test_enforcement.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
     }
   ],
   "work_items": [
@@ -530,7 +688,11 @@
         "COORD-REQ-004",
         "COORD-REQ-005",
         "COORD-REQ-006",
-        "ISS-022"
+        "ISS-022",
+        "ISS-023",
+        "ISS-024",
+        "ISS-025",
+        "ISS-026"
       ],
       "status": "in_review",
       "primary_agent": "agent-codex-primary-2026-12-05",
@@ -538,12 +700,15 @@
       "depends_on": [],
       "owned_paths": [
         ".github/workflows/coordination-check.yml",
+        ".github/workflows/validate.yml",
         "AGENTS.md",
         "docs/agreements/README.md",
         "docs/architecture/identity-and-authority.md",
         "docs/architecture/multi-agent-coordination.md",
+        "docs/architecture/production-product-architecture.md",
         "docs/architecture/ucos-ujis-dependency-status.md",
         "docs/decisions/ADR-006-hybrid-runtime.md",
+        "docs/decisions/ADR-007-two-product-production-architecture.md",
         "docs/laws/21-proposed-law-specifications.md",
         "docs/laws/specification-audit.md",
         "docs/reviews/independent-review-charters.md",
@@ -558,19 +723,26 @@
         "plan/07-timeline-budget.md",
         "plan/12-prior-art-search.md",
         "plan/13-patent-counsel-handoff.md",
+        "plan/14-production-delivery-plan.md",
         "registry/capabilities.yaml",
         "registry/coordination.json",
         "registry/cross-cutting-controls.yaml",
         "registry/external-agreements.csv",
         "registry/laws.yaml",
         "registry/ownership.yaml",
+        "registry/requirements/product-requirements.json",
         "registry/services.yaml",
-        "scripts/validate_coordination.py"
+        "scripts/validate_coordination.py",
+        "scripts/validate_registries.py",
+        "src/ucies/enforce.py",
+        "src/ucies/models.py",
+        "tests/test_enforcement.py"
       ],
       "acceptance": [
-        "Every in-scope issue and coordination requirement maps to existing canonical artifacts with explicit verification criteria.",
-        "Coordination validation passes for unique IDs, canonical paths, exact-content hashes, dependencies, active ownership, exclusive leases, and changed-path scope.",
-        "All external approvals, agreements, source dependencies, independent reviews, implementation evidence, and production permissions remain explicitly pending unless independently evidenced."
+        "Two separate production products have a bounded architecture and staged execution plan.",
+        "The draft production requirement registry is validated for canonical references and fail-closed evidence states.",
+        "The bounded domain-core hardening slice has automated test coverage and passing results.",
+        "All remaining product, authority, jurisdiction, provider, review, capacity, operation, and launch gaps remain explicit; no production readiness is asserted."
       ],
       "artifact_ids": [
         "COORD-ART-001",
@@ -601,13 +773,24 @@
         "PR-UCIES-022",
         "PR-UCIES-023",
         "PR-UCIES-024",
-        "PR-UCIES-025"
+        "PR-UCIES-025",
+        "PROD-UCIES-001",
+        "PROD-UCIES-002",
+        "PROD-UCIES-003",
+        "PROD-UCIES-004",
+        "PROD-UCIES-005",
+        "PROD-UCIES-006",
+        "PROD-UCIES-007",
+        "PROD-UCIES-008",
+        "PROD-UCIES-009"
       ],
       "required_review_scopes": [
         "architecture"
       ],
       "open_blockers": [
-        "Independent architecture review and semantic overlap disposition are pending."
+        "Independent architecture review and semantic overlap disposition pending.",
+        "Product jurisdictions, operating organization, supported locales, user research, launch envelope and authorized owners remain pending.",
+        "Production API, persistence, identity/authorization, tenant isolation, full Jyotish application and operations remain incomplete."
       ],
       "acceptance_results": [],
       "review_dispositions": []

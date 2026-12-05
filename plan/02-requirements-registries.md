@@ -71,6 +71,12 @@ All 18 are required by the architecture (§24 of index.html). Seed plan:
 17. **Exception Registry** — gate exceptions with expiry date; CI fails on expired exceptions.
 18. **Incident Registry** — failure taxonomy from §28 (14 failure conditions).
 
+Product requirements are stored in `registry/requirements/*.json` with stable IDs,
+product scope, canonical capability/law mappings, acceptance criteria, a verification
+plan/state, owner role, approving authority and evidence references. Draft requirements
+are intentionally not treated as approved or verified. `scripts/validate_registries.py`
+checks JSON shape, reference integrity, unique IDs and evidence/status consistency.
+
 **CI enforcement (doc `ci/`)** — four checks run on every commit:
 1. Every REQ traces to ≥1 CAP or LAW and ≥1 planned test.
 2. Ownership: each CAP/SVC/LAW has exactly one verified canonical owner; unassigned entries are reported, not treated as approved.

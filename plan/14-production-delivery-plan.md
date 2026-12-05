@@ -1,0 +1,57 @@
+# 14 — Production Delivery Plan: Two Products
+
+**Purpose:** Move the UCIES Platform and Jyotish Product from the current library/planning state to two independently releasable, inclusive, production-operated products. This is an execution baseline, not a release authorization.
+
+## Release model
+
+Each work packet uses the repository's allocation → execution → coordinator-release PR protocol (`docs/architecture/multi-agent-coordination.md` §9). Before execution, register a unique work ID, owner role, base SHA, non-overlapping file lease, requirements, dependencies, and evidence-based acceptance criteria. Shared registries are coordinator-owned. One PR has one bounded outcome; a product release cannot inherit another product's acceptance.
+
+## Work sequence and pull-request packets
+
+### Wave 0 — Resolve product and authority inputs
+
+1. **P14-01 Product baseline:** confirm the operating organization, authorized product owner, launch jurisdictions, supported user cohorts, data controller/processor roles, age policy, supported locales, billing/support expectations, and the intended relationship between the Jyotish product and UJIS. Preserve unknowns as blockers.
+2. **P14-02 Canonical requirements:** write separately versioned UCIES and Jyotish user journeys and measurable requirements; define exclusions, data classes, API contracts, SLO envelope, and regulatory/legal review questions. Link each requirement to design, implementation, test, and evidence.
+3. **P14-03 Assurance appointments:** appoint independent security, architecture, accessibility, and legal/privacy reviewers with distinct scopes, conflict checks, and agreements. No author self-approves.
+
+### Wave 1 — Harden the shared UCIES platform
+
+4. **P14-04 Domain-core hardening:** reconcile law and ontology sources; replace predictable in-process identifiers with an injectable, concurrency-safe ID provider; validate canonical serialization/integrity behavior; correct or explicitly mark unimplemented enforcement controls; add mutation/audit boundaries.
+5. **P14-05 Persistence and migrations:** implement repository ports, a PostgreSQL adapter, schema migrations, tenant-aware records, row-security policies, append-only audit/evidence storage, encryption integration, export/deletion behavior, and backup/restore exercises.
+6. **P14-06 Identity and authorization:** implement verified principal context, organization/tenant membership, scoped roles, service/agent identity, delegation and revocation, account recovery, session security, and API-level authorization. No caller-supplied tenant or owner field is trusted without identity binding.
+7. **P14-07 API and developer surface:** expose versioned OpenAPI contracts, request validation, idempotency, rate limits, error semantics, SDK/CLI, sandbox/test fixtures, deprecation policy, and tenant-safe API documentation.
+8. **P14-08 Platform console and operations:** build the responsive platform administration interface, configuration/schema registry, audit view, access review, status/incident surface, and operator-only controls. Separate operator secrets and customer content.
+
+### Wave 2 — Build the separate Jyotish product
+
+9. **P14-09 Jyotish calculation foundation:** select a legally usable and verifiable ephemeris/calculation source after license and source review; version its datasets; implement deterministic calculation contracts and fixtures; expose calculation settings and provenance. Do not invent or silently change calculation conventions.
+10. **P14-10 Jyotish user product:** implement user-controlled birth/chart profile, consent and sharing, saved charts, beginner/learner/practitioner modes, plain-language interpretations, export/deletion, and help/feedback. Keep interpretation content and domain knowledge owned by the Jyotish product.
+11. **P14-11 Accessible and localized experience:** implement responsive browser/mobile journeys, keyboard and screen-reader paths, reflow/zoom, contrast/focus/reduced-motion, locale/time-zone/calendar/script settings, translation workflow, and assisted low-bandwidth behavior. Test with disabled users and representative language cohorts.
+12. **P14-12 Practitioner/organization workflows:** add client consent, scoped sharing, tenant controls, practitioner role separation, audit, data export, and account/client deletion only after authority and legal review.
+
+### Wave 3 — Production readiness per product
+
+13. **P14-13 Security and reliability:** threat-model the complete deployed surfaces; run dependency/SBOM, secrets, static/dynamic, authorization/tenant isolation, abuse, privacy, accessibility, and failure testing; remediate critical/high findings; exercise rollback, backup restore, key rotation, and incident response.
+14. **P14-14 Capacity and placement:** benchmark against owner-approved traffic/data/SLO/cost envelopes; test concurrency, queue saturation, provider outage, network partition, failover, and recovery; complete cloud/on-prem/edge sovereignty assessment and select a launch profile.
+15. **P14-15 Independent sign-off and release:** record separate reviewer reports, signed agreements, approved requirements, operational owner/on-call, support and vulnerability channels, release/change record, rollback approval, and authorized go/no-go for each product. Build, test, and documentation status alone never equals production authorization.
+
+## PR sequencing rules
+
+- Parallel work is allowed only after base-branch allocation leases are merged and scopes are disjoint. Suggested independent tracks: platform core, platform API/console, Jyotish calculation, Jyotish experience, and assurance/operations.
+- Dependencies flow Wave 0 → Wave 1 → Wave 2 → Wave 3, with only explicitly independent tasks parallelized.
+- Cross-cutting interface/schema changes are coordinator-owned contract PRs. Consumer PRs pin the contract version and cannot edit it concurrently.
+- Every PR contains: work ID, requirement IDs, base SHA, changed paths, artifact IDs, test/evidence results, explicit non-goals, limitations, and rollout/rollback effect.
+- CI blocks missing mappings, unsafe tenancy, unauthorized state transitions, duplicate/overlapping claims, test failures, or invalid configuration. Independent reviews and deployment approvals remain external evidence.
+
+## Current verified progress
+
+- Product boundary, reference architecture, draft requirement set (16 requirements), and staged delivery plan are recorded.
+- P14-04 initial slice: generated IDs use UUIDs; evidence digests use canonical versioned JSON and detect mutated/imported mismatches; supersession checks require the exact predecessor; CACA gate IDs/names match the registry and a valid pass requires evidence references plus distinct assessor/reviewer identities. The local gate model does not authenticate those identities or evidence references, and the digest is not a source signature.
+- Local verification: `python3 -m pytest -q` — 73 passed; `python3 scripts/validate_registries.py` — 0 failures; coordination/path-ledger validation — passed. This is code-level evidence only, not security or production sign-off.
+- P14-04 still has open scope: durable registry-backed IDs; complete enforcement coverage and canonical law mapping; persistence, authorization, audit storage, and source-authorized law adoption.
+
+## Definition of production-ready for a product
+
+The product has an approved bounded user and jurisdiction scope; every mandatory requirement is implemented and traceably verified; no unresolved critical/high safety/security/accessibility defect remains; independent reviews are closed; privacy/legal and provider obligations are approved and executed; identity/authorization/tenant isolation have adversarial tests; accessibility has automated and human evidence; capacity and recovery are proven against the approved envelope; support, incident, backup/restore, deletion/export, monitoring, rollback, and release ownership are staffed; and the authorized owner records a go/no-go decision.
+
+Until all criteria are evidenced for a specific product and launch profile, status remains **not production-ready**. No traffic, legal compliance, capacity, security posture, or availability claim is made by this plan.

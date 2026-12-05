@@ -16,8 +16,11 @@ Exit criteria are the phase gates; CACA gates (doc 04) are checked in parallel.
 | **P5** | Bounded pilot | End-to-end pipeline for one domain: 14 stages, minimal UI/CLI, all 10 pilot tests | Pilot verified (G14) |
 | **P6** | Domain integration (UJIS) | Domain tenant contract: domain-owned knowledge store, governed UCIES views, decision/execution split demo | Boundaries demonstrated (G10) |
 | **P7** | Independent CACA | Doc 04 executed fully; defects remediated; re-assessment | 16 gates passed/excepted (G16 path) |
-| **P8** | Controlled release | Deployment: single-node, hardened, monitored; incident runbooks; rollback | Deployment authorised |
-| **P9** | Controlled expansion | Second domain tenant; each new domain through the domain contract | New domain independently assessed |
+| **P8** | Controlled release | One bounded product/profile: hardened deployment, monitoring, incident/runbook, rollback and recovery | Product-specific production gate and owner authorization |
+| **P9** | Controlled expansion | New domain/product tenant through the approved contract and independent assessment | New domain independently assessed |
+| **P10** | UCIES platform productization | Persistent tenant-safe platform API, identity/authorization, configuration, developer and operator surfaces | UCIES Platform production gates satisfied |
+| **P11** | Separate Jyotish product | Versioned calculation engine, user-facing app, transparent conventions, consent, localization and accessibility | Jyotish Product gates satisfied independently |
+| **P12** | Multi-profile production operations | Capacity, hybrid placement, security/accessibility/legal reviews, support, observability, recovery, rollback and go/no-go | Per-product launch profile approved and evidenced |
 
 ## P4 technical baseline (the first code)
 
@@ -77,3 +80,18 @@ the pilot (the spec: "tests integrity, not merely a successful demonstration").
   placement policy is recorded in ADR-006; no deployment is authorized).
 - O-03 whether UCOS will expose identity/authorisation APIs for P6, or a local stub is
   interim (decision + exception entry with expiry if stubbed).
+- O-04 product architecture is now split into the domain-independent UCIES Platform and
+  a separate Jyotish Product (ADR-007); owner, scope, launch users and detailed requirements
+  must be verified before P10/P11 acceptance.
+- O-05 current implementation is a Python library with in-memory models/enforcement and
+  gate tracking; persistent multi-tenant APIs, production identity, user applications,
+  operational controls and independent evidence do not yet exist.
+
+## Production productization additions
+
+The original P0–P9 roadmap remains the architecture/pilot sequence. The product owner has
+since approved a broader production goal for two separate products. P10–P12 are the
+post-pilot production sequence in `plan/14-production-delivery-plan.md`. ADR-003 (CLI) and
+ADR-004 (English pilot) remain bounded pilot choices; the production target adds separate
+operator and consumer interfaces plus accessible, configurable localization. No phase is
+marked complete merely because a plan or framework skeleton exists.

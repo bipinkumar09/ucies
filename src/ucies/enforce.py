@@ -18,6 +18,7 @@ from .models import (
     VALID_KNOWLEDGE_STATES,
     LEGAL_TRANSITIONS,
 )
+from .gates import CACAGate
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Tuple
 
@@ -116,27 +117,22 @@ def enforce_evidence_integrity(record: EvidenceRecord) -> List[EnforcementResult
     has_method = bool(record.acquisition_method)
     has_timestamp = record.timestamp is not None
     has_hash = bool(record.integrity_hash)
+    hash_matches = has_hash and record.integrity_hash == record.calculate_integrity_hash()
 
     results.append(EnforcementResult(
         "LAW-006",
-        has_source and has_method and has_timestamp and has_hash,
-        "" if (has_source and has_method and has_timestamp and has_hash)
+        has_source and has_method and has_timestamp and has_hash and hash_matches,
+        "" if (has_source and has_method and has_timestamp and has_hash and hash_matches)
         else f"Evidence incomplete: source={has_source}, method={has_method}, "
              f"timestamp={has_timestamp}, hash={has_hash}",
     ))
 
-    # Verify integrity hash
-    if record.integrity_hash:
-        import hashlib
-        expected = hashlib.sha256(
-            f"{record.id}.{record.source}.{record.acquisition_method}."
-            f"{record.timestamp.isoformat()}.{record.epistemic_status}".encode()
-        ).hexdigest()
-        results.append(EnforcementResult(
-            "LAW-006-HASH",
-            record.integrity_hash == expected,
-            "" if record.integrity_hash == expected else "Integrity hash mismatch",
-        ))
+    # Verify every field covered by the versioned canonical evidence digest.
+    results.append(EnforcementResult(
+        "LAW-006-HASH",
+        hash_matches,
+        "" if hash_matches else "Integrity hash mismatch",
+    ))
 
     # LAW-015: supersession must link, not delete
     has_links = len(record.supersession_links) >= 0
@@ -286,9 +282,7 @@ def enforce_supersession(
     """LAW-015: Supersession must link to old record, not delete it."""
     results: List[EnforcementResult] = []
 
-    has_link = current.id in superseding.supersession_links or bool(
-        superseding.supersession_links
-    )
+    has_link = current.id in superseding.supersession_links
     results.append(EnforcementResult(
         "LAW-015",
         has_link,
@@ -588,8 +582,9 @@ def enforce_law_034_responsibility_separation(
     return enforce_no_cross_class_access(reader_class, writer_class)
 
 
-def enforce_law_036_assessment_supremacy(gate_passed: bool) -> List[EnforcementResult]:
-    """LAW-036 (defined, EC-036): Assessment supremacy — no operation without assessment."""
+def enforce_law_036_assessment_supremacy(gate: CACAGate) -> List[EnforcementResult]:
+    """LAW-036: Require a current evidence-backed gate with independent review."""
+    gate_passed = isinstance(gate, CACAGate) and gate.is_valid()
     return [EnforcementResult(
         "LAW-036",
         gate_passed,

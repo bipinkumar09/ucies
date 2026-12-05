@@ -9,6 +9,7 @@ registry/ontology/knowledge-states.yaml; memory classes from plan/09.
 from __future__ import annotations
 
 import hashlib
+import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -64,22 +65,25 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _generate_id(prefix: str, start: int = 1000) -> str:
-    """Return a predictable-looking ID *prefix-####* using a counter.
+def _generate_id(prefix: str) -> str:
+    """Generate a collision-resistant, process-independent provisional ID.
 
-    In production this is replaced by the Data Registry's assignment service
-    (plan/02 col 2).  The counter is per-prefix, module-level.
+    A durable data-registry service can later assign canonical IDs; this local
+    provider avoids a shared counter that collides across threads/processes.
     """
-    _generate_id._counters: dict[str, int] = getattr(_generate_id, "_counters", {})
-    counters = _generate_id._counters
-    counters[prefix] = counters.get(prefix, start)
-    num = counters[prefix]
-    counters[prefix] += 1
-    return f"{prefix}-{num:04d}"
+    return f"{prefix}-{uuid4()}"
 
 
-def _compute_hash(*parts: str) -> str:
-    return hashlib.sha256(".".join(parts).encode()).hexdigest()
+def _compute_hash(payload: dict[str, Any]) -> str:
+    """Hash a deterministic JSON representation rather than delimiter-joined text."""
+    canonical = json.dumps(
+        payload,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -166,13 +170,29 @@ class EvidenceRecord:
                 f"epistemic_status must be one of {sorted(VALID_EPISTEMIC_STATUSES)}, "
                 f"got {self.epistemic_status!r}"
             )
-        if not 0 <= self.confidence <= 1:
+        if isinstance(self.confidence, bool) or not isinstance(self.confidence, (int, float)) or not 0 <= self.confidence <= 1:
             raise ValueError(f"confidence must be 0-1, got {self.confidence}")
-        # Compute integrity hash from immutable fields
-        self.integrity_hash = _compute_hash(
-            self.id, self.source, self.acquisition_method,
-            self.timestamp.isoformat(), self.epistemic_status,
-        )
+        if self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
+            raise ValueError("timestamp must include a timezone")
+        # Preserve a supplied digest so validate() can detect altered imports.
+        if not self.integrity_hash:
+            self.integrity_hash = self.calculate_integrity_hash()
+
+    def integrity_payload(self) -> dict[str, Any]:
+        return {
+            "schema": "ucies-evidence-v1",
+            "id": self.id,
+            "source": self.source,
+            "acquisition_method": self.acquisition_method,
+            "timestamp": self.timestamp.isoformat(),
+            "epistemic_status": self.epistemic_status,
+            "confidence": self.confidence,
+            "supersession_links": list(self.supersession_links),
+        }
+
+    def calculate_integrity_hash(self) -> str:
+        """Return a change-detection digest, not a signature or source-authenticity proof."""
+        return _compute_hash(self.integrity_payload())
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
@@ -190,6 +210,10 @@ class EvidenceRecord:
             errors.append("confidence must be between 0 and 1")
         if not self.integrity_hash:
             errors.append("integrity_hash is required")
+        elif self.integrity_hash != self.calculate_integrity_hash():
+            errors.append("integrity_hash does not match canonical evidence fields")
+        if self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
+            errors.append("timestamp must include a timezone")
         return (len(errors) == 0, errors)
 
     def to_dict(self) -> dict[str, Any]:

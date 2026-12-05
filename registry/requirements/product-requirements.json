@@ -1,0 +1,407 @@
+{
+  "schema_version": 1,
+  "source_decision": "docs/decisions/ADR-007-two-product-production-architecture.md",
+  "requirements": [
+    {
+      "id": "REQ-UCIES-001",
+      "product": "UCIES Platform",
+      "statement": "Every tenant-owned API operation is authorized against a verified principal and tenant membership.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-021"
+      ],
+      "maps_to_law": [
+        "LAW-024",
+        "LAW-034"
+      ],
+      "acceptance_criteria": [
+        "A request with a missing, invalid, or cross-tenant principal is denied by default.",
+        "Tenant isolation is verified at application and storage boundaries."
+      ],
+      "verification_plan": "Authorization and adversarial tenant-isolation tests; not run.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-UCIES-002",
+      "product": "UCIES Platform",
+      "statement": "Public APIs use explicit, versioned schemas and stable error and deprecation contracts.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-025"
+      ],
+      "maps_to_law": [
+        "LAW-025",
+        "LAW-035"
+      ],
+      "acceptance_criteria": [
+        "Every published operation has a versioned schema, auth scope, error contract, idempotency behavior, and compatibility policy."
+      ],
+      "verification_plan": "OpenAPI validation and backward-compatibility checks; not run.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-UCIES-003",
+      "product": "UCIES Platform",
+      "statement": "Platform configuration is versioned, schema-validated, tenant-scoped, and auditable.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-024"
+      ],
+      "maps_to_law": [
+        "LAW-021",
+        "LAW-035"
+      ],
+      "acceptance_criteria": [
+        "Invalid or unauthorized configuration is rejected.",
+        "Changes record actor, before/after digest, scope, and rollback reference."
+      ],
+      "verification_plan": "Schema, authorization, audit, and rollback tests; not run.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-UCIES-004",
+      "product": "UCIES Platform",
+      "statement": "Platform services expose privacy-safe operational telemetry and failure signals.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-035"
+      ],
+      "maps_to_law": [
+        "LAW-020",
+        "LAW-030"
+      ],
+      "acceptance_criteria": [
+        "Logs, traces, and metrics contain no secrets or restricted tenant content.",
+        "Operational signals cover latency, errors, saturation, and dependency failures."
+      ],
+      "verification_plan": "Telemetry schema/secret scan and failure-injection checks; not run.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-UCIES-005",
+      "product": "UCIES Platform",
+      "statement": "Platform control interfaces support keyboard, screen-reader, zoom/reflow, and reduced-motion use.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-021"
+      ],
+      "maps_to_law": [
+        "LAW-027",
+        "LAW-035"
+      ],
+      "acceptance_criteria": [
+        "All core operator journeys can be completed without a pointer.",
+        "Status and errors are not encoded by color alone."
+      ],
+      "verification_plan": "Automated accessibility scans plus assistive-technology review; not run.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-UCIES-006",
+      "product": "UCIES Platform",
+      "statement": "Service capacity and scaling claims are tied to an approved launch envelope and reproducible benchmarks.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-034"
+      ],
+      "maps_to_law": [
+        "LAW-020",
+        "LAW-032"
+      ],
+      "acceptance_criteria": [
+        "Load reports identify workload, environment, dataset, concurrency, latency, error rate, saturation, and cost.",
+        "No capacity claim is published without matching evidence."
+      ],
+      "verification_plan": "Repeatable load and recovery tests against owner-approved targets; targets pending.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-JYOTISH-001",
+      "product": "Jyotish Product",
+      "statement": "Each chart result records the calculation engine, dataset, time-zone database, location source, and calculation conventions.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-008",
+        "UCIES-CAP-020"
+      ],
+      "maps_to_law": [
+        "LAW-006",
+        "LAW-020"
+      ],
+      "acceptance_criteria": [
+        "A result can be reproduced from versioned inputs and recorded conventions.",
+        "Users can inspect the conventions used for their result."
+      ],
+      "verification_plan": "Golden fixtures, cross-version reproducibility, and provenance tests; sources pending.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-JYOTISH-002",
+      "product": "Jyotish Product",
+      "statement": "Collection and sharing of birth and chart data require a stated purpose and user-controlled access.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-008",
+        "UCIES-CAP-021"
+      ],
+      "maps_to_law": [
+        "LAW-023",
+        "LAW-024"
+      ],
+      "acceptance_criteria": [
+        "Users can review, export, correct, and request deletion of their records.",
+        "Client sharing is off by default and can be revoked."
+      ],
+      "verification_plan": "Privacy, consent, access-control, export, and deletion tests; legal basis pending.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-JYOTISH-003",
+      "product": "Jyotish Product",
+      "statement": "Jyotish domain rules and interpretation content remain separate from the UCIES domain-independent core.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-005",
+        "UCIES-CAP-024"
+      ],
+      "maps_to_law": [
+        "LAW-005",
+        "LAW-035"
+      ],
+      "acceptance_criteria": [
+        "The Jyotish product consumes versioned UCIES contracts without importing domain logic into the core.",
+        "Domain content has identified provenance and a correction path."
+      ],
+      "verification_plan": "Boundary/import checks and content-provenance review; source authority pending.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-JYOTISH-004",
+      "product": "Jyotish Product",
+      "statement": "Supported calculation settings are explicit, versioned, and never silently changed.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-020"
+      ],
+      "maps_to_law": [
+        "LAW-020",
+        "LAW-025"
+      ],
+      "acceptance_criteria": [
+        "The user can inspect configured settings before calculation.",
+        "Changing a setting creates a distinct result revision with provenance."
+      ],
+      "verification_plan": "Configuration round-trip and deterministic calculation tests; provider pending.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-JYOTISH-005",
+      "product": "Jyotish Product",
+      "statement": "User-facing explanations distinguish calculation outputs, sourced interpretations, uncertainty, and personal reflection.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-012",
+        "UCIES-CAP-008"
+      ],
+      "maps_to_law": [
+        "LAW-008",
+        "LAW-027"
+      ],
+      "acceptance_criteria": [
+        "The interface labels sources and separates factual calculation from interpretation.",
+        "No output is presented as guaranteed or professional medical, legal, or financial advice."
+      ],
+      "verification_plan": "Content safety review and user comprehension study; not run.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-JYOTISH-006",
+      "product": "Jyotish Product",
+      "statement": "The consumer experience supports configurable language, locale, timezone, calendar, text, and presentation preferences.",
+      "rationale": "Production requirement proposed under ADR-007 and docs/architecture/production-product-architecture.md.",
+      "maps_to_capability": [
+        "UCIES-CAP-021"
+      ],
+      "maps_to_law": [
+        "LAW-025",
+        "LAW-027"
+      ],
+      "acceptance_criteria": [
+        "Every supported locale has human-reviewed translation and localized date/time handling.",
+        "Core journeys remain operable on mobile, keyboard, screen reader, and low bandwidth."
+      ],
+      "verification_plan": "Locale fixtures, WCAG 2.2 AA evaluation, and representative user testing; not run.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-UCIES-007",
+      "product": "UCIES Platform",
+      "statement": "Generated record identifiers remain collision-resistant across threads, processes, and independently deployed workers.",
+      "rationale": "Local module counters collide when separate processes restart at the same value.",
+      "maps_to_capability": [
+        "UCIES-CAP-034"
+      ],
+      "maps_to_law": [
+        "LAW-033"
+      ],
+      "acceptance_criteria": [
+        "Generated IDs use a cryptographically strong UUID source and a stable entity prefix.",
+        "An injectable durable registry provider can replace the local provider without changing domain consumers."
+      ],
+      "verification_plan": "Concurrency/process-level collision tests and provider contract tests; durable registry provider not implemented.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-UCIES-008",
+      "product": "UCIES Platform",
+      "statement": "Evidence integrity digests cover every integrity-relevant canonical field and detect post-creation mutation or invalid imported digests.",
+      "rationale": "A digest that omits fields or is silently recomputed during import does not detect meaningful alteration.",
+      "maps_to_capability": [
+        "UCIES-CAP-008"
+      ],
+      "maps_to_law": [
+        "LAW-006"
+      ],
+      "acceptance_criteria": [
+        "Canonical serialization is deterministic and versioned.",
+        "Changes to confidence, source, method, timestamp, status, or supersession links fail integrity validation.",
+        "Supplied digests are verified rather than overwritten."
+      ],
+      "verification_plan": "Unit/property tests for deterministic serialization, mutation detection, and import validation; not run.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-UCIES-009",
+      "product": "UCIES Platform",
+      "statement": "A superseding knowledge claim explicitly references the exact claim it supersedes.",
+      "rationale": "A non-empty link to an unrelated record must not satisfy continuity enforcement.",
+      "maps_to_capability": [
+        "UCIES-CAP-014"
+      ],
+      "maps_to_law": [
+        "LAW-015"
+      ],
+      "acceptance_criteria": [
+        "A link to the exact prior claim passes.",
+        "An absent or unrelated link fails."
+      ],
+      "verification_plan": "Unit tests for exact, absent, and unrelated supersession references; not run.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    },
+    {
+      "id": "REQ-UCIES-010",
+      "product": "UCIES Platform",
+      "statement": "A CACA gate cannot be considered validly passed without evidence references and separate assessor and independent reviewer identities.",
+      "rationale": "Gate state controls operations and production readiness; unaudited booleans must not authorize work.",
+      "maps_to_capability": [
+        "UCIES-CAP-035"
+      ],
+      "maps_to_law": [
+        "LAW-036"
+      ],
+      "acceptance_criteria": [
+        "Gate IDs and labels match the canonical gate registry.",
+        "Passing requires evidence references, an assessor identity, and a distinct independent reviewer identity.",
+        "Malformed or expired passed gates do not satisfy assessment supremacy."
+      ],
+      "verification_plan": "Unit tests and CI registry-to-runtime consistency validation; manual external evidence verification remains a separate gate.",
+      "verification_state": "not_run",
+      "owner_role": "unassigned",
+      "approving_authority": "pending authorized assignment",
+      "status": "draft",
+      "version": 1,
+      "evidence_refs": [],
+      "test_ids": []
+    }
+  ]
+}

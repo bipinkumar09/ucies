@@ -13,6 +13,7 @@ Checks:
 Exit code 0 = all checks pass. 1 = failures (each printed with its check number).
 Uses only the standard library (no dependencies, per planning Rule 5).
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -90,12 +91,57 @@ def main():
     # --- Check 1: REQ -> capability/NFR/law/interface mapping ---
     req_dir = REG / "requirements"
     if req_dir.exists():
+        req_ids = set()
+        cap_entries = parse_simple_list(read_yaml_simple(REG / "capabilities.yaml"), "capabilities")
+        cap_ids = {c["id"] for c in cap_entries if "id" in c}
+        law_entries = parse_simple_list(laws_text, "laws")
+        law_ids = {law["id"] for law in law_entries if "id" in law}
         for f in req_dir.glob("*.yaml"):
             t = read_yaml_simple(f)
             if t:
                 for field in ("maps_to_capability", "maps_to_law"):
                     if field not in t:
                         fail(1, f"{f.name}: missing {field}")
+        for f in req_dir.glob("*.json"):
+            try:
+                document = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                fail(1, f"{f.name}: invalid JSON ({exc})")
+                continue
+            requirements = document.get("requirements")
+            if not isinstance(requirements, list) or not requirements:
+                fail(1, f"{f.name}: requirements must be a non-empty array")
+                continue
+            for req in requirements:
+                rid = req.get("id")
+                if not rid or rid in req_ids:
+                    fail(1, f"{f.name}: missing or duplicate requirement ID {rid!r}")
+                req_ids.add(rid)
+                for field in ("statement", "product", "owner_role", "approving_authority", "verification_plan"):
+                    if not req.get(field):
+                        fail(1, f"{rid or '?'}: missing {field}")
+                if not req.get("acceptance_criteria"):
+                    fail(1, f"{rid or '?'}: acceptance_criteria must be non-empty")
+                for field, known in (("maps_to_capability", cap_ids), ("maps_to_law", law_ids)):
+                    refs = req.get(field)
+                    if not isinstance(refs, list) or not refs:
+                        fail(1, f"{rid or '?'}: {field} must contain at least one canonical ID")
+                    else:
+                        for ref in refs:
+                            if ref not in known:
+                                fail(1, f"{rid}: {field} references unknown ID {ref}")
+                status = req.get("status")
+                verification = req.get("verification_state")
+                if status not in {"draft", "approved", "implemented", "verified", "retired"}:
+                    fail(1, f"{rid or '?'}: invalid status {status!r}")
+                if verification not in {"planned", "not_run", "passed", "failed", "blocked"}:
+                    fail(1, f"{rid or '?'}: invalid verification_state {verification!r}")
+                if verification == "passed" and not req.get("evidence_refs"):
+                    fail(1, f"{rid}: passed verification requires evidence_refs")
+                if status in {"approved", "implemented", "verified"} and (req.get("owner_role") == "unassigned" or not req.get("test_ids")):
+                    fail(1, f"{rid}: approved/implemented/verified requirement needs an assigned owner role and test IDs")
+                if status == "verified" and (verification != "passed" or not req.get("evidence_refs")):
+                    fail(1, f"{rid}: verified requirement needs passed verification and evidence")
     else:
         warn("no requirements/ directory yet (P2 work)")
 
