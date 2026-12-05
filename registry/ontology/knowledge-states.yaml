@@ -1,0 +1,22 @@
+# Knowledge State Ontology seed (doc 02 §3.4, spec §10)
+# 12 states; every knowledge item must be in exactly one state.
+
+version: 1
+updated: 2026-12-05
+
+states:
+  - { id: NEWLY_ACQUIRED, name: Newly acquired }
+  - { id: UNDER_ASSESSMENT, name: Under assessment }
+  - { id: VERIFIED, name: Verified }
+  - { id: CONDITIONALLY_ACCEPTED, name: Conditionally accepted }
+  - { id: ACCEPTED_WITHIN_SCOPE, name: Accepted within scope }
+  - { id: DISPUTED, name: Disputed }
+  - { id: REJECTED, name: Rejected }
+  - { id: QUARANTINED, name: Quarantined }
+  - { id: SUPERSEDED, name: Superseded }
+  - { id: EXPIRED, name: Expired }
+  - { id: RETRACTED, name: Retracted }
+  - { id: WITHDRAWN, name: Withdrawn }
+
+# Transitions require: owner, contract, permission, validation method, audit record,
+# failure path (spec §8). Correction/withdrawal must not erase historical record (§10).

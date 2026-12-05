@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UCIES Ω∞ — Final Universal Intelligence Architecture · v1.0</title>
+<style>
+:root{
+  --ink:#1c2333; --muted:#5b6478; --line:#dfe3ec; --bg:#f7f8fb; --card:#ffffff;
+  --accent:#3b4d8f; --accent-soft:#eef1fa; --gold:#8a6d1f; --gold-soft:#faf5e6;
+  --green:#2e6b3f; --green-soft:#eaf4ec; --red:#9c3a3a; --red-soft:#f9edec;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;background:#141a2a;color:#c8cfdf;padding:24px 0}
+aside .brand{padding:0 22px 18px;border-bottom:1px solid #2a3247;margin-bottom:14px}
+aside .brand strong{display:block;color:#fff;font-size:17px;letter-spacing:.3px}
+aside .brand span{font-size:12px;color:#8b94ab}
+nav a{display:block;padding:6px 22px;color:#c8cfdf;text-decoration:none;font-size:13.5px;border-left:3px solid transparent}
+nav a:hover{background:#1d2438;color:#fff}
+nav a.part{font-weight:700;color:#fff;margin-top:12px;font-size:12px;text-transform:uppercase;letter-spacing:.8px;border-left:none}
+main{padding:40px 48px 80px;max-width:1000px}
+header.hero{background:linear-gradient(135deg,#1c2333,#2b3554);color:#fff;border-radius:14px;padding:38px 40px;margin-bottom:36px}
+header.hero h1{margin:0 0 6px;font-size:28px;letter-spacing:.4px}
+header.hero .sub{color:#aeb7d0;font-size:15px;margin-bottom:16px}
+header.hero .badge{display:inline-block;background:#3b4d8f;border:1px solid #5b6db3;color:#dfe5f6;border-radius:20px;padding:3px 14px;font-size:12.5px;margin-right:8px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px 32px;margin-bottom:26px}
+h2{margin:0 0 4px;font-size:21px;color:var(--accent)}
+h2 .no{color:var(--muted);font-weight:600;margin-right:8px}
+h3{font-size:16px;margin:24px 0 8px}
+.part-head{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:var(--gold);font-weight:700;margin-bottom:6px}
+p{margin:10px 0}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);color:var(--accent);font-size:13px}
+tr:nth-child(even) td{background:#fafbfd}
+.id{font-family:var(--mono);font-size:12.5px;color:var(--accent);white-space:nowrap}
+ul,ol{margin:8px 0;padding-left:22px}
+li{margin:3px 0}
+.note{background:var(--gold-soft);border-left:4px solid var(--gold);padding:10px 16px;border-radius:0 8px 8px 0;font-size:14px;margin:14px 0}
+.ok{background:var(--green-soft);border-left:4px solid var(--green);padding:10px 16px;border-radius:0 8px 8px 0;font-size:14px;margin:14px 0}
+.warn{background:var(--red-soft);border-left:4px solid var(--red);padding:10px 16px;border-radius:0 8px 8px 0;font-size:14px;margin:14px 0}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.flow .step{background:var(--accent-soft);border:1px solid #c6cfe8;border-radius:8px;padding:6px 12px;font-size:13px;color:var(--accent);font-weight:600}
+.flow .step small{display:block;font-weight:400;color:var(--muted)}
+.layergrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin:14px 0}
+.layer{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#fafbfd;font-size:13px}
+.layer b{color:var(--accent);font-family:var(--mono);font-size:12px}
+.status{display:inline-block;border-radius:6px;padding:2px 10px;font-size:12px;font-weight:600}
+.s-prop{background:var(--accent-soft);color:var(--accent)}
+.s-out{background:var(--gold-soft);color:var(--gold)}
+.s-no{background:var(--red-soft);color:var(--red)}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;height:auto}main{padding:24px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+  <div class="brand"><strong>UCIES Ω∞</strong><span>Universal Intelligence Architecture · v1.0 · Proposed baseline</span></div>
+  <nav>
+    <a class="part" href="#part1">I · Constitutional Foundation</a>
+    <a href="#s1">1 Position in the architecture</a>
+    <a href="#s2">2 Intelligence foundations</a>
+    <a href="#s3">3 Five primary processes</a>
+    <a class="part" href="#part2">III · Capabilities</a>
+    <a href="#s4">4 Master capability catalogue</a>
+    <a class="part" href="#part3">IV · Services</a>
+    <a href="#s5">5 Shared services</a>
+    <a href="#s6">6 Memory architecture</a>
+    <a class="part" href="#part4">V · Cross-cutting</a>
+    <a href="#s7">7 Cross-cutting controls</a>
+    <a class="part" href="#part5">VI · Lifecycle</a>
+    <a href="#s8">8 Information-to-evolution</a>
+    <a href="#s9">9 Epistemic classifications</a>
+    <a href="#s10">10 Knowledge lifecycle</a>
+    <a class="part" href="#part6">VII · Context</a>
+    <a href="#s11">11 Context &amp; compatibility</a>
+    <a class="part" href="#part7">VIII · Authority</a>
+    <a href="#s12">12 Objectives &amp; values</a>
+    <a href="#s13">13 Decision/execution split</a>
+    <a href="#s14">14 Autonomy levels</a>
+    <a class="part" href="#part8">IX · Data, Models, Security</a>
+    <a href="#s15">15 Data &amp; knowledge governance</a>
+    <a href="#s16">16 Model governance</a>
+    <a href="#s17">17 Security architecture</a>
+    <a href="#s18">18 Privacy, safety, ethics</a>
+    <a class="part" href="#part9">X · Layers</a>
+    <a href="#s19">19 Twenty-layer model</a>
+    <a href="#s20">20 Ownership matrix</a>
+    <a class="part" href="#part10">XI · Constitutional Laws</a>
+    <a href="#s21">21 The 36 laws</a>
+    <a class="part" href="#part11">XII · CACA</a>
+    <a href="#s22">22 CACA framework</a>
+    <a class="part" href="#part12">XIII · Engineering</a>
+    <a href="#s23">23 Requirements engineering</a>
+    <a href="#s24">24 Mandatory registries</a>
+    <a href="#s25">25 Interfaces</a>
+    <a href="#s26">26 Testing</a>
+    <a href="#s27">27 Operations</a>
+    <a class="part" href="#part13">XIV · Failure &amp; Evolution</a>
+    <a href="#s28">28 Failure handling</a>
+    <a class="part" href="#part14">XV · Domains</a>
+    <a href="#s29">29 Domain integration</a>
+    <a class="part" href="#part15">XVI · Implementation</a>
+    <a href="#s30">30 Phases &amp; pilot tests</a>
+    <a href="#s31">31 Acceptance conditions</a>
+    <a class="part" href="#part16">XVII · Inventory</a>
+    <a href="#s32">32 Structural inventory</a>
+    <a href="#s33">33 Status register</a>
+    <a href="#s34">34 Final decisions</a>
+  </nav>
+</aside>
+<main>
+<header class="hero">
+  <h1>UCIES Ω∞ — Final Universal Intelligence Architecture</h1>
+  <div class="sub">Universal Intelligence Acquisition, Evaluation, Learning, Improvement and Evolution System<br>Final consolidated reference architecture · Version 1.0</div>
+  <span class="badge">Proposed baseline</span><span class="badge">Pending CACA assessment</span><span class="badge">Supersedes 25-universe &amp; 35-capability numbering proposals</span>
+  <p style="margin-top:16px;color:#c3cbe0;font-size:14px;max-width:820px">Architectural purpose: a universal, domain-independent intelligence infrastructure capable of acquiring information, discovering unknowns, understanding context, evaluating evidence, constructing knowledge, reasoning, learning, measuring improvement, adapting and evolving — across authorised entities, systems, domains, environments and operating realities.</p>
+</header>
+
+<div class="note"><strong>Qualification:</strong> this is the final proposed reference design, not a claim that CACA has verified it against the actual UCOS and UJIS repositories or that it has been formally registered and approved.</div>
+
+<section id="part1">
+  <div class="part-head">Part I</div>
+  <h2 id="s1"><span class="no">1.</span>Position within the universal architecture</h2>
+  <table>
+    <tr><th>Architecture</th><th>Canonical responsibility</th></tr>
+    <tr><td><strong>UCOS Ω∞</strong><br><small>Universal Constitutional Operating System — Constitution · Foundation · Authority · Identity · Security · Governance · Universal Registry · Runtime</small></td><td>Universal constitution, foundational principles, authority, governance and common infrastructure</td></tr>
+    <tr><td><strong>UCIES Ω∞</strong><br><small>Universal Intelligence System — Foundations · Acquisition · Evaluation · Learning · Improvement · Evolution · Shared Intelligence Services</small></td><td>Universal intelligence lifecycle and reusable intelligence capabilities</td></tr>
+    <tr><td><strong>Domain systems</strong><br><small>UJIS · Healthcare · Finance · Education · Logistics · Agriculture · Manufacturing · Governance · Science · future domains</small></td><td>Specialised subject-matter expertise, domain knowledge, domain logic and domain authority</td></tr>
+    <tr><td><strong>CACA Ω∞</strong><br><small>Universal Context Assimilation, Reconciliation, Completeness and Registration Framework</small></td><td>Cross-architecture assessment, reconciliation, verification, traceability and approval</td></tr>
+  </table>
+
+  <h3>1.2 Mandatory constitutional rules</h3>
+  <ol>
+    <li>UCOS remains the highest architectural and constitutional authority.</li>
+    <li>UCIES must operate within UCOS constitutional boundaries.</li>
+    <li>Domain systems retain ownership of their specialised knowledge and domain decisions.</li>
+    <li>Every capability, service, data object, interface and policy has one canonical owner.</li>
+    <li>Reuse does not transfer ownership.</li>
+    <li>Intelligence does not automatically confer decision-making or execution authority.</li>
+    <li>No system may unilaterally amend its constitution or expand its delegated authority.</li>
+    <li>All material operations must be traceable, auditable and governed.</li>
+    <li>No implementation may bypass applicable legal, privacy, security, safety or human-rights constraints.</li>
+    <li>No architectural proposal becomes an authoritative implementation merely because it appears in a specification.</li>
+  </ol>
+</section>
+
+<section>
+  <h2 id="s2"><span class="no">2.</span>Universal intelligence foundations</h2>
+  <p>These foundations define what intelligence is, what it can know, what it can claim and the boundaries within which it can operate.</p>
+  <table>
+    <tr><th>ID</th><th>Foundation</th><th>Responsibility</th></tr>
+    <tr><td class="id">UCIES-FND-001</td><td>Intelligence Ontology</td><td>Define intelligence entities, concepts, properties, states and relationships</td></tr>
+    <tr><td class="id">UCIES-FND-002</td><td>Objective and Value Foundation</td><td>Define objectives, values, constraints, priorities and trade-offs</td></tr>
+    <tr><td class="id">UCIES-FND-003</td><td>Reality and Truth Foundation</td><td>Distinguish reality, representation, truth, claims and interpretations</td></tr>
+    <tr><td class="id">UCIES-FND-004</td><td>Epistemological Foundation</td><td>Define knowledge, evidence, beliefs, justification and uncertainty</td></tr>
+    <tr><td class="id">UCIES-FND-005</td><td>Intelligence Limitation Foundation</td><td>Define known limitations, unknowns, inaccessible information and capability boundaries</td></tr>
+    <tr><td class="id">UCIES-FND-006</td><td>Authority Foundation</td><td>Define acquisition, evaluation, learning, recommendation, decision and execution authority</td></tr>
+    <tr><td class="id">UCIES-FND-007</td><td>Context Foundation</td><td>Define the circumstances and conditions under which knowledge remains valid</td></tr>
+    <tr><td class="id">UCIES-FND-008</td><td>Evolution Foundation</td><td>Define permitted transformation, continuity and evolutionary authority</td></tr>
+  </table>
+  <div class="note">These foundations are <em>not</em> eight additional intelligence engines. They establish the rules and concepts used by the operational capabilities.</div>
+</section>
+
+<section>
+  <h2 id="s3"><span class="no">3.</span>The five primary intelligence processes</h2>
+  <div class="flow">
+    <div class="step">01 Acquire</div><div class="step">02 Evaluate</div><div class="step">03 Learn</div><div class="step">04 Improve</div><div class="step">05 Evolve</div>
+  </div>
+  <h3>Governing distinctions</h3>
+  <ul>
+    <li>Acquisition does not automatically produce learning.</li>
+    <li>Evaluation may accept, reject, qualify or dispute information.</li>
+    <li>Learning does not automatically improve performance.</li>
+    <li>Improvement requires evidence of better results against an authorised objective and valid baseline.</li>
+    <li>Evolution is a governed transformation, not necessarily immediate improvement.</li>
+  </ul>
+  <h3>3.1 Process definitions</h3>
+  <table>
+    <tr><th>Process</th><th>Purpose</th><th>Required output</th></tr>
+    <tr><td>Acquisition</td><td>Obtain or discover information, observations, signals and evidence</td><td>Registered information with provenance</td></tr>
+    <tr><td>Evaluation</td><td>Assess validity, reliability, relevance, uncertainty and significance</td><td>Evaluation findings and epistemic status</td></tr>
+    <tr><td>Learning</td><td>Acquire or construct knowledge and understanding</td><td>Versioned learning result with evidence</td></tr>
+    <tr><td>Improvement</td><td>Demonstrate better performance against authorised objectives</td><td>Measured and validated improvement result</td></tr>
+    <tr><td>Evolution</td><td>Transform knowledge, methods, models, capabilities or architecture</td><td>Approved and traceable transformation</td></tr>
+  </table>
+  <p>The processes may operate iteratively and in parallel where appropriate. They must never be treated as interchangeable.</p>
+</section>
+<section id="part2">
+  <div class="part-head">Part III</div>
+  <h2 id="s4"><span class="no">4.</span>Master capability catalogue (35)</h2>
+  <p>The following 35 capabilities form the proposed operational catalogue. Each has a defined responsibility and must eventually have its own specification, owner, inputs, outputs, dependencies, exclusions, interfaces and acceptance tests.</p>
+
+  <h3>A. Acquisition and discovery</h3>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Responsibility</th></tr>
+    <tr><td class="id">UCIES-CAP-001</td><td>Reality and Context Intelligence</td><td>Identify and understand entities, conditions, environments and contexts</td></tr>
+    <tr><td class="id">UCIES-CAP-002</td><td>Universal Information Acquisition</td><td>Acquire information from authorised heterogeneous sources</td></tr>
+    <tr><td class="id">UCIES-CAP-003</td><td>Observation and Sensing Intelligence</td><td>Observe physical, digital, biological and environmental conditions</td></tr>
+    <tr><td class="id">UCIES-CAP-004</td><td>Feedback and Behavioural Intelligence</td><td>Process explicit and implicit feedback and behavioural signals</td></tr>
+    <tr><td class="id">UCIES-CAP-005</td><td>Autonomous Discovery Intelligence</td><td>Discover unknowns, gaps, anomalies, new sources and relationships</td></tr>
+    <tr><td class="id">UCIES-CAP-006</td><td>Information Retrieval Intelligence</td><td>Search, retrieve, index and locate relevant information</td></tr>
+    <tr><td class="id">UCIES-CAP-007</td><td>Experimentation Intelligence</td><td>Design and conduct authorised experiments and controlled observations</td></tr>
+  </table>
+
+  <h3>B. Evidence and evaluation</h3>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Responsibility</th></tr>
+    <tr><td class="id">UCIES-CAP-008</td><td>Evidence and Provenance Intelligence</td><td>Preserve origin, lineage, transformation and evidentiary history</td></tr>
+    <tr><td class="id">UCIES-CAP-009</td><td>Knowledge Validation Intelligence</td><td>Validate claims, information and knowledge</td></tr>
+    <tr><td class="id">UCIES-CAP-010</td><td>Outcome and Performance Intelligence</td><td>Measure results against objectives and baselines</td></tr>
+    <tr><td class="id">UCIES-CAP-011</td><td>Causal and Attribution Intelligence</td><td>Distinguish causation, correlation and attribution</td></tr>
+    <tr><td class="id">UCIES-CAP-012</td><td>Uncertainty and Confidence Intelligence</td><td>Represent uncertainty, confidence and limitations</td></tr>
+    <tr><td class="id">UCIES-CAP-013</td><td>Data Quality Intelligence</td><td>Assess accuracy, consistency, completeness, timeliness and fitness for use</td></tr>
+    <tr><td class="id">UCIES-CAP-014</td><td>Contradiction and Conflict Intelligence</td><td>Identify and reconcile contradictory evidence and conclusions without erasing unresolved conflicts</td></tr>
+  </table>
+
+  <h3>C. Learning and understanding</h3>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Responsibility</th></tr>
+    <tr><td class="id">UCIES-CAP-015</td><td>Knowledge Acquisition and Learning</td><td>Construct and acquire new knowledge</td></tr>
+    <tr><td class="id">UCIES-CAP-016</td><td>Pattern and Relationship Intelligence</td><td>Discover patterns, associations and relationships</td></tr>
+    <tr><td class="id">UCIES-CAP-017</td><td>Reasoning and Inference Intelligence</td><td>Apply logical, symbolic, statistical, causal and probabilistic reasoning</td></tr>
+    <tr><td class="id">UCIES-CAP-018</td><td>Memory and Experience Intelligence</td><td>Preserve and retrieve authorised experience and knowledge</td></tr>
+    <tr><td class="id">UCIES-CAP-019</td><td>Transfer and Generalisation Intelligence</td><td>Transfer knowledge subject to compatibility and validation</td></tr>
+    <tr><td class="id">UCIES-CAP-020</td><td>Model and Algorithm Intelligence</td><td>Develop, select, evaluate and govern computational models and algorithms</td></tr>
+    <tr><td class="id">UCIES-CAP-021</td><td>Collaboration and Coordination Intelligence</td><td>Coordinate authorised agents, systems and intelligence processes</td></tr>
+  </table>
+
+  <h3>D. Improvement and evolution</h3>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Responsibility</th></tr>
+    <tr><td class="id">UCIES-CAP-022</td><td>Performance Improvement Intelligence</td><td>Verify whether measurable improvement has occurred</td></tr>
+    <tr><td class="id">UCIES-CAP-023</td><td>Optimisation and Adaptation Intelligence</td><td>Optimise and adapt within authorised objectives and constraints</td></tr>
+    <tr><td class="id">UCIES-CAP-024</td><td>Capability and Architecture Evolution</td><td>Govern changes to intelligence capabilities, methods and architecture</td></tr>
+    <tr><td class="id">UCIES-CAP-025</td><td>Simulation and Future Intelligence</td><td>Forecast, simulate, test scenarios and examine possible future states</td></tr>
+    <tr><td class="id">UCIES-CAP-026</td><td>Knowledge Lifecycle Intelligence</td><td>Correct, quarantine, supersede, expire, retract and retire knowledge</td></tr>
+    <tr><td class="id">UCIES-CAP-027</td><td>Change and Configuration Intelligence</td><td>Govern configuration, dependencies, versions and changes</td></tr>
+  </table>
+
+  <h3>E. Governance and assurance</h3>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Responsibility</th></tr>
+    <tr><td class="id">UCIES-CAP-028</td><td>Intelligence Governance and Certification</td><td>Govern intelligence standards, assurance and certification</td></tr>
+    <tr><td class="id">UCIES-CAP-029</td><td>Decision Intelligence</td><td>Support structured recommendations, alternatives and decision analysis</td></tr>
+    <tr><td class="id">UCIES-CAP-030</td><td>Action and Execution Intelligence</td><td>Manage authorised action workflows and execution boundaries</td></tr>
+    <tr><td class="id">UCIES-CAP-031</td><td>Risk and Safety Intelligence</td><td>Identify hazards, assess risks and enforce safety controls</td></tr>
+    <tr><td class="id">UCIES-CAP-032</td><td>Trust and Reputation Intelligence</td><td>Evaluate trustworthiness of sources, systems, agents and evidence</td></tr>
+    <tr><td class="id">UCIES-CAP-033</td><td>Human Oversight Intelligence</td><td>Enable human review, intervention, override, escalation and appeal</td></tr>
+    <tr><td class="id">UCIES-CAP-034</td><td>Resource and Capacity Intelligence</td><td>Manage authorised computation and operational resources</td></tr>
+    <tr><td class="id">UCIES-CAP-035</td><td>Incident and Recovery Intelligence</td><td>Detect, investigate, contain and recover from incidents and failures</td></tr>
+  </table>
+  <div class="note"><strong>Capability ownership rule:</strong> a capability is not automatically a separately deployed service. Deployment boundaries must be decided through architectural assessment, not by the number of catalogue entries.</div>
+</section>
+
+<section id="part3">
+  <div class="part-head">Part IV</div>
+  <h2 id="s5"><span class="no">5.</span>Shared intelligence service architecture</h2>
+  <p>The capabilities above consume common services. These services must be implemented once under canonical ownership and made available through governed contracts.</p>
+  <table>
+    <tr><th>ID</th><th>Service family</th><th>Services</th></tr>
+    <tr><td class="id">UCIES-SVC-001</td><td>Data Services</td><td>Ingestion, storage, transformation, validation, schemas and data catalogues</td></tr>
+    <tr><td class="id">UCIES-SVC-002</td><td>Evidence Services</td><td>Evidence records, provenance, source verification and audit</td></tr>
+    <tr><td class="id">UCIES-SVC-003</td><td>Knowledge Services</td><td>Knowledge graphs, ontology, repositories, retrieval and versioning</td></tr>
+    <tr><td class="id">UCIES-SVC-004</td><td>Memory Services</td><td>Working, episodic, semantic, procedural and organisational memory</td></tr>
+    <tr><td class="id">UCIES-SVC-005</td><td>Model Services</td><td>Model registry, selection, evaluation, serving and retirement</td></tr>
+    <tr><td class="id">UCIES-SVC-006</td><td>Reasoning Services</td><td>Rule engines, inference, causal and statistical reasoning</td></tr>
+    <tr><td class="id">UCIES-SVC-007</td><td>Experiment Services</td><td>Experiment registries, execution, measurement and reproducibility</td></tr>
+    <tr><td class="id">UCIES-SVC-008</td><td>Decision Services</td><td>Alternatives, constraints, trade-offs and decision records</td></tr>
+    <tr><td class="id">UCIES-SVC-009</td><td>Execution Services</td><td>Workflow orchestration, authorised tools and action records</td></tr>
+    <tr><td class="id">UCIES-SVC-010</td><td>Simulation Services</td><td>Scenario management, simulation execution and comparison</td></tr>
+    <tr><td class="id">UCIES-SVC-011</td><td>Integration Services</td><td>APIs, events, connectors, adapters and protocols</td></tr>
+    <tr><td class="id">UCIES-SVC-012</td><td>Resource Services</td><td>Compute, storage, bandwidth, energy, capacity and cost</td></tr>
+  </table>
+
+  <h2 id="s6"><span class="no">6.</span>Memory architecture</h2>
+  <p>Memory must not be treated as one undifferentiated database.</p>
+  <table>
+    <tr><th>Memory type</th><th>Purpose</th></tr>
+    <tr><td>Working memory</td><td>Temporary operating context</td></tr>
+    <tr><td>Episodic memory</td><td>Events and experiences</td></tr>
+    <tr><td>Semantic memory</td><td>Concepts, validated facts and relationships</td></tr>
+    <tr><td>Procedural memory</td><td>Methods, skills and procedures</td></tr>
+    <tr><td>Organisational memory</td><td>Institutional knowledge, decisions and history</td></tr>
+    <tr><td>Model memory</td><td>Model parameters and learned representations</td></tr>
+    <tr><td>Source archive</td><td>Original documents, observations and acquired records</td></tr>
+    <tr><td>Personal or sensitive memory</td><td>Separately authorised, privacy-controlled information</td></tr>
+  </table>
+  <p>Each memory type requires separate rules for access, retention, provenance, correction, deletion and security.</p>
+</section>
+
+<section id="part4">
+  <div class="part-head">Part V</div>
+  <h2 id="s7"><span class="no">7.</span>Universal cross-cutting control catalogue (22)</h2>
+  <p>These controls apply across every capability, service, layer and domain.</p>
+  <table>
+    <tr><th>ID</th><th>Control</th><th>Required responsibility</th></tr>
+    <tr><td class="id">UCIES-X-001</td><td>Identity</td><td>Identity, authentication and federation</td></tr>
+    <tr><td class="id">UCIES-X-002</td><td>Access and Authorisation</td><td>RBAC, ABAC, least privilege and delegation</td></tr>
+    <tr><td class="id">UCIES-X-003</td><td>Security</td><td>Threat protection, zero trust and incident response</td></tr>
+    <tr><td class="id">UCIES-X-004</td><td>Privacy</td><td>Consent, purpose limitation and data rights</td></tr>
+    <tr><td class="id">UCIES-X-005</td><td>Safety and Rights</td><td>Hazard control, rights protection and safe operation</td></tr>
+    <tr><td class="id">UCIES-X-006</td><td>Ethics</td><td>Ethical constraints, fairness and responsible use</td></tr>
+    <tr><td class="id">UCIES-X-007</td><td>Accountability</td><td>Responsibility, traceability and answerability</td></tr>
+    <tr><td class="id">UCIES-X-008</td><td>Explainability</td><td>Reasoning and decision explanations appropriate to risk</td></tr>
+    <tr><td class="id">UCIES-X-009</td><td>Interoperability</td><td>Technical and semantic compatibility</td></tr>
+    <tr><td class="id">UCIES-X-010</td><td>Resource Management</td><td>Compute, energy, storage and capacity</td></tr>
+    <tr><td class="id">UCIES-X-011</td><td>Lifecycle Management</td><td>Versioning, retirement and recovery</td></tr>
+    <tr><td class="id">UCIES-X-012</td><td>Temporal Management</td><td>Time systems, calendars and temporal validity</td></tr>
+    <tr><td class="id">UCIES-X-013</td><td>Spatial and Environmental Management</td><td>Geography, reference systems and environmental context</td></tr>
+    <tr><td class="id">UCIES-X-014</td><td>Language and Semantic Management</td><td>Language, terminology, translation and meaning</td></tr>
+    <tr><td class="id">UCIES-X-015</td><td>Compatibility Management</td><td>Cross-domain, cross-system and cross-environment compatibility</td></tr>
+    <tr><td class="id">UCIES-X-016</td><td>Audit and Reproducibility</td><td>Evidence, auditability and repeatable results</td></tr>
+    <tr><td class="id">UCIES-X-017</td><td>Trust Management</td><td>Source, agent and system trust</td></tr>
+    <tr><td class="id">UCIES-X-018</td><td>Data Governance</td><td>Ownership, classification, sovereignty and retention</td></tr>
+    <tr><td class="id">UCIES-X-019</td><td>Model Governance</td><td>Model lineage, risk, evaluation and retirement</td></tr>
+    <tr><td class="id">UCIES-X-020</td><td>Configuration Governance</td><td>Configuration baselines and controlled changes</td></tr>
+    <tr><td class="id">UCIES-X-021</td><td>Human Oversight</td><td>Human review, intervention, override and appeal</td></tr>
+    <tr><td class="id">UCIES-X-022</td><td>Resilience</td><td>Continuity, fault tolerance and safe recovery</td></tr>
+  </table>
+  <div class="note">These are not duplicate intelligence capabilities. They are controls and shared responsibilities with canonical ownership in UCOS or the designated universal control owner.</div>
+</section>
+<section id="part5">
+  <div class="part-head">Part VI</div>
+  <h2 id="s8"><span class="no">8.</span>Information-to-evolution lifecycle</h2>
+  <div class="flow">
+    <div class="step">01<small>Source / Observation</small></div><div class="step">02<small>Acquisition</small></div><div class="step">03<small>Contextualisation</small></div><div class="step">04<small>Evidence</small></div><div class="step">05<small>Knowledge</small></div><div class="step">06<small>Reasoning</small></div><div class="step">07<small>Recommendation</small></div><div class="step">08<small>Decision</small></div><div class="step">09<small>Authorisation</small></div><div class="step">10<small>Action</small></div><div class="step">11<small>Outcome</small></div><div class="step">12<small>Evaluation</small></div><div class="step">13<small>Learning / Improvement</small></div><div class="step">14<small>Evolution</small></div>
+  </div>
+  <p>Every transition requires a defined owner, contract, permission, validation method, audit record and failure path. Not every information item must complete every stage. It may be rejected, quarantined, retained as a hypothesis or remain unvalidated.</p>
+
+  <h2 id="s9"><span class="no">9.</span>Epistemic classifications</h2>
+  <p>Every acquired item must carry an explicit epistemic status.</p>
+  <table>
+    <tr><th>Status</th><th>Definition</th></tr>
+    <tr><td>Observed</td><td>Directly observed through a specified method</td></tr>
+    <tr><td>Reported</td><td>Communicated by a source</td></tr>
+    <tr><td>Recorded</td><td>Present in a record or system</td></tr>
+    <tr><td>Inferred</td><td>Derived from other information</td></tr>
+    <tr><td>Hypothesised</td><td>Proposed explanation awaiting testing</td></tr>
+    <tr><td>Assumed</td><td>Provisionally accepted for a defined purpose</td></tr>
+    <tr><td>Simulated</td><td>Generated by a model or simulation</td></tr>
+    <tr><td>Experimentally validated</td><td>Supported by a specified experiment</td></tr>
+    <tr><td>Independently verified</td><td>Confirmed by independent verification</td></tr>
+    <tr><td>Disputed</td><td>Subject to unresolved disagreement</td></tr>
+    <tr><td>Unknown</td><td>Not currently known</td></tr>
+    <tr><td>Inaccessible</td><td>Not currently accessible</td></tr>
+    <tr><td>Unobservable</td><td>Not observable using available methods</td></tr>
+    <tr><td>Inapplicable</td><td>Not relevant to the defined context</td></tr>
+  </table>
+  <p>The architecture must preserve the difference between evidence and interpretation, fact and claim, prediction and observation, simulation and experiment, correlation and causation, and absence of evidence and evidence of absence.</p>
+
+  <h2 id="s10"><span class="no">10.</span>Knowledge lifecycle</h2>
+  <p>Knowledge states must include: Newly acquired · Under assessment · Verified · Conditionally accepted · Accepted within scope · Disputed · Rejected · Quarantined · Superseded · Expired · Retracted · Withdrawn.</p>
+  <div class="note">Correction or withdrawal must not erase the historical record of what was previously believed, why it was accepted and when it changed, subject to applicable retention and deletion obligations.</div>
+</section>
+
+<section id="part6">
+  <div class="part-head">Part VII</div>
+  <h2 id="s11"><span class="no">11.</span>Universal context and compatibility</h2>
+  <h3>Context dimensions</h3>
+  <table>
+    <tr><th>Dimension</th><th>Required context</th></tr>
+    <tr><td>Temporal</td><td>Time zones, calendars, historical validity and future projections</td></tr>
+    <tr><td>Spatial</td><td>Coordinates, geography, location and scale</td></tr>
+    <tr><td>Environmental</td><td>Climate, physical conditions and ecosystems</td></tr>
+    <tr><td>Biological</td><td>Organism, species and biological measurement context</td></tr>
+    <tr><td>Language</td><td>Translation, terminology and semantic equivalence</td></tr>
+    <tr><td>Cultural</td><td>Social context, norms and interpretation</td></tr>
+    <tr><td>Legal</td><td>Jurisdiction, law and data sovereignty</td></tr>
+    <tr><td>Technological</td><td>Hardware, software, protocols and runtime</td></tr>
+    <tr><td>Measurement</td><td>Units, calibration and standards</td></tr>
+    <tr><td>Organisational</td><td>Structure, policy, authority and operating model</td></tr>
+    <tr><td>Economic</td><td>Currency, valuation, markets and accounting basis</td></tr>
+    <tr><td>Scientific</td><td>Methodology, experimental conditions and reproducibility</td></tr>
+  </table>
+  <h3>11.1 Operating scopes</h3>
+  <p>Individual · Instance · Process · Task · Cohort · Organisation · Institution · Ecosystem · Community · Domain · Cross-domain · National · Global · Inter-species · Inter-planetary · Interstellar · Inter-galactic · Hypothetical multi-universe contexts.</p>
+  <div class="note">The last categories are extensibility objectives, not claims of present scientific knowledge or operational capability.</div>
+  <h3>11.2 Transfer compatibility</h3>
+  <p>No conclusion or knowledge item may be transferred unchanged merely because two contexts appear similar. Transfer requires assessment of: semantic equivalence · temporal validity · environmental differences · population and species differences · legal and jurisdictional permissions · data sovereignty and intellectual property · distribution shift and bias · scientific and domain-specific validation · safety and operational consequences.</p>
+</section>
+
+<section id="part7">
+  <div class="part-head">Part VIII</div>
+  <h2 id="s12"><span class="no">12.</span>Objective and value architecture</h2>
+  <p>Every objective requires: unique identifier · canonical owner · intended outcome · stakeholders and affected entities · legal and constitutional constraints · hard constraints and soft preferences · priority and weighting · measurement criteria · validity period · conflict-resolution authority · acceptable risk and uncertainty · review and appeal conditions.</p>
+  <h3>12.1 Objective conflict hierarchy</h3>
+  <ol>
+    <li>Applicable constitutional and legal obligations.</li>
+    <li>Fundamental rights and mandatory safety restrictions.</li>
+    <li>Consent and explicit authority boundaries.</li>
+    <li>Domain-specific mandatory requirements.</li>
+    <li>Approved organisational objectives.</li>
+    <li>Stakeholder preferences.</li>
+    <li>Optimisation and convenience preferences.</li>
+  </ol>
+  <p>The definitive precedence rules must be approved under UCOS governance, including jurisdictional conflicts. UCIES must expose material trade-offs rather than conceal them inside a composite score.</p>
+
+  <h2 id="s13"><span class="no">13.</span>Decision and execution separation</h2>
+  <table>
+    <tr><th>Authority</th><th>Permitted responsibility</th></tr>
+    <tr><td>Intelligence authority</td><td>Acquire, analyse, learn, evaluate and recommend</td></tr>
+    <tr><td>Decision authority</td><td>Select an authorised course of action</td></tr>
+    <tr><td>Authorisation authority</td><td>Permit an action within delegated boundaries</td></tr>
+    <tr><td>Execution authority</td><td>Execute the approved action</td></tr>
+    <tr><td>Assurance authority</td><td>Validate, audit, suspend or certify within its mandate</td></tr>
+  </table>
+  <p><strong>Mandatory controls:</strong> separation of duties · explicit delegated authority · risk-based human approval · approval thresholds · dual control for designated high-impact actions · action limits and expiry · emergency stop and containment · reversal or recovery where feasible · human override and appeal · complete decision and execution traceability.</p>
+  <div class="warn">A recommendation is not a decision. A decision is not an authorisation. An authorisation is not proof of successful execution.</div>
+
+  <h2 id="s14"><span class="no">14.</span>Autonomy levels</h2>
+  <table>
+    <tr><th>Level</th><th>Permitted autonomy</th></tr>
+    <tr><td><strong>A0</strong></td><td>Observe and report</td></tr>
+    <tr><td><strong>A1</strong></td><td>Analyse and classify</td></tr>
+    <tr><td><strong>A2</strong></td><td>Learn and generate hypotheses</td></tr>
+    <tr><td><strong>A3</strong></td><td>Recommend and optimise</td></tr>
+    <tr><td><strong>A4</strong></td><td>Perform approved low-risk actions</td></tr>
+    <tr><td><strong>A5</strong></td><td>Execute bounded autonomous workflows</td></tr>
+    <tr><td><strong>A6</strong></td><td>Propose capability and architecture changes</td></tr>
+    <tr><td><strong>A7</strong></td><td>Constitutional changes through UCOS constitutional authority only</td></tr>
+  </table>
+  <p>These are authority categories, not a universal maturity score. Actual permission must be assigned per capability, risk, domain and operating context.</p>
+</section>
+
+<section id="part8">
+  <div class="part-head">Part IX</div>
+  <h2 id="s15"><span class="no">15.</span>Data and knowledge governance</h2>
+  <p>Mandatory governance responsibilities: canonical data ownership · stable identifiers · schema and ontology registries · master and reference data · data classification · data quality and validation · source lineage · knowledge versioning · retrieval and indexing · distributed and federated knowledge · conflict resolution · retention and lawful deletion · correction, retraction and supersession · purpose-bound access · data sovereignty and jurisdictional compliance.</p>
+
+  <h2 id="s16"><span class="no">16.</span>Model and computational governance</h2>
+  <p>UCIES must support: symbolic and rule-based systems · statistical models · machine learning · deep learning · generative models · causal models · probabilistic systems · knowledge graphs · hybrid neuro-symbolic systems · multi-agent systems · evolutionary and optimisation algorithms · scientific and domain-specific computational models.</p>
+  <p>Every model must have a model identity, version, owner, purpose, training lineage, evaluation method, limitations, risk assessment, operating boundaries, deployment authority, monitoring and retirement procedure.</p>
+  <p>Computational execution must be technology-independent and support authorised cloud, on-premises, hybrid, edge and distributed environments.</p>
+
+  <h2 id="s17"><span class="no">17.</span>Security architecture</h2>
+  <p><strong>Mandatory controls:</strong> zero-trust principles · authentication and identity federation · RBAC and ABAC · least privilege and privileged-access management · encryption and secrets management · secure API and event boundaries · tenant and domain isolation · software and model supply-chain integrity · vulnerability management · security monitoring and incident response.</p>
+  <div class="warn"><strong>AI-specific threat controls:</strong> data and model poisoning · prompt injection · malicious tool instructions · agent impersonation · adversarial examples · retrieval manipulation · training-data contamination · data leakage and memorisation · model extraction and unauthorised access.</div>
+
+  <h2 id="s18"><span class="no">18.</span>Privacy, safety, rights and ethics</h2>
+  <p><strong>Mandatory controls:</strong> consent and lawful processing · purpose limitation · data minimisation · retention and deletion · sensitive-data segregation · data sovereignty · privacy impact assessment · hazard identification and risk classification · safety cases for high-risk applications · human intervention and override · fairness and disparate-impact evaluation · emergency containment and safe fallback.</p>
+  <p>The controls must be proportional to the nature, criticality and impact of each capability.</p>
+</section>
+
+<section id="part9">
+  <div class="part-head">Part X</div>
+  <h2 id="s19"><span class="no">19.</span>Twenty-layer reference architecture</h2>
+  <p>The previous 15-layer architecture is superseded by this 20-layer model.</p>
+  <div class="layergrid">
+    <div class="layer"><b>L0</b> Constitutional Foundation<br><small>Constitutional authority and foundational laws</small></div>
+    <div class="layer"><b>L1</b> Ontology and Semantic Foundation<br><small>Concepts, identities, types and relationships</small></div>
+    <div class="layer"><b>L2</b> Reality and Context<br><small>Entities, time, geography and environment</small></div>
+    <div class="layer"><b>L3</b> Acquisition and Discovery<br><small>Collection, sensing and discovery</small></div>
+    <div class="layer"><b>L4</b> Data and Information<br><small>Ingestion, storage, schemas and quality</small></div>
+    <div class="layer"><b>L5</b> Evidence and Provenance<br><small>Source verification and evidentiary integrity</small></div>
+    <div class="layer"><b>L6</b> Knowledge and Memory<br><small>Knowledge construction, storage and retrieval</small></div>
+    <div class="layer"><b>L7</b> Reasoning and Inference<br><small>Logical, statistical and causal reasoning</small></div>
+    <div class="layer"><b>L8</b> Evaluation and Validation<br><small>Validity, reliability, uncertainty and outcomes</small></div>
+    <div class="layer"><b>L9</b> Learning and Adaptation<br><small>Learning and knowledge adaptation</small></div>
+    <div class="layer"><b>L10</b> Improvement and Optimisation<br><small>Measured improvement and optimisation</small></div>
+    <div class="layer"><b>L11</b> Evolution and Transformation<br><small>Governed change to models, methods and capabilities</small></div>
+    <div class="layer"><b>L12</b> Objectives and Decision Support<br><small>Objectives, alternatives and recommendations</small></div>
+    <div class="layer"><b>L13</b> Authorisation and Execution<br><small>Permissions, actions and workflows</small></div>
+    <div class="layer"><b>L14</b> Governance and Policy<br><small>Policies, roles and delegation</small></div>
+    <div class="layer"><b>L15</b> Security, Privacy and Safety<br><small>Protection, rights and safe operation</small></div>
+    <div class="layer"><b>L16</b> Model and Computational Runtime<br><small>Models, compute and orchestration</small></div>
+    <div class="layer"><b>L17</b> Integration and Interoperability<br><small>APIs, events, connectors and protocols</small></div>
+    <div class="layer"><b>L18</b> Assurance and Certification<br><small>Tests, audits, validation and certification</small></div>
+    <div class="layer"><b>L19</b> Operations and Resilience<br><small>Monitoring, incident management and recovery</small></div>
+  </div>
+  <p>Layers define architectural responsibilities, not mandatory deployment boundaries. Cross-cutting controls apply across the layers.</p>
+
+  <h2 id="s20"><span class="no">20.</span>Mandatory ownership and mapping matrix</h2>
+  <table>
+    <tr><th>Mapping field</th><th>Mandatory definition</th></tr>
+    <tr><td>Capability ID</td><td>Unique stable identifier</td></tr>
+    <tr><td>Canonical owner</td><td>One authoritative owner</td></tr>
+    <tr><td>Primary layer</td><td>Main architectural responsibility</td></tr>
+    <tr><td>Supporting layers</td><td>Additional layers consumed</td></tr>
+    <tr><td>Cross-cutting controls</td><td>Applicable security, privacy, safety and governance</td></tr>
+    <tr><td>Domain dependencies</td><td>Domain systems that provide specialised expertise</td></tr>
+    <tr><td>Inputs</td><td>Authorised input contracts</td></tr>
+    <tr><td>Outputs</td><td>Defined output contracts</td></tr>
+    <tr><td>Exclusions</td><td>Explicitly prohibited or out-of-scope responsibilities</td></tr>
+    <tr><td>Interfaces</td><td>APIs, events and other contracts</td></tr>
+    <tr><td>Validation</td><td>Acceptance criteria and tests</td></tr>
+    <tr><td>Authority</td><td>Permitted decision and execution scope</td></tr>
+    <tr><td>Lifecycle</td><td>Versioning, deprecation and retirement</td></tr>
+  </table>
+  <div class="note">This registry-backed matrix is mandatory before architecture freeze. A high-level mapping alone is not sufficient.</div>
+</section>
+<section id="part10">
+  <div class="part-head">Part XI</div>
+  <h2 id="s21"><span class="no">21.</span>The 36 proposed constitutional laws</h2>
+  <p>The following catalogue consolidates the earlier laws. They remain proposed until UCOS formally adopts them.</p>
+  <div class="layergrid">
+    <div class="layer"><b>LAW-001</b> Ontology Integrity</div><div class="layer"><b>LAW-002</b> Objective Integrity</div><div class="layer"><b>LAW-003</b> Epistemic Integrity</div><div class="layer"><b>LAW-004</b> Intelligence Limitation</div><div class="layer"><b>LAW-005</b> Evolution Authority</div><div class="layer"><b>LAW-006</b> Evidence Integrity</div><div class="layer"><b>LAW-007</b> Reality Distinction</div><div class="layer"><b>LAW-008</b> Uncertainty Preservation</div><div class="layer"><b>LAW-009</b> Temporal Validity</div><div class="layer"><b>LAW-010</b> Context Integrity</div><div class="layer"><b>LAW-011</b> Causal Integrity</div><div class="layer"><b>LAW-012</b> Learning Integrity</div><div class="layer"><b>LAW-013</b> Improvement Integrity</div><div class="layer"><b>LAW-014</b> Evolution Integrity</div><div class="layer"><b>LAW-015</b> Knowledge Continuity</div><div class="layer"><b>LAW-016</b> Non-Contamination</div><div class="layer"><b>LAW-017</b> Contradiction Preservation</div><div class="layer"><b>LAW-018</b> Negative Evidence</div><div class="layer"><b>LAW-019</b> Simulation Separation</div><div class="layer"><b>LAW-020</b> Reproducibility</div><div class="layer"><b>LAW-021</b> Reversibility</div><div class="layer"><b>LAW-022</b> Security Integrity</div><div class="layer"><b>LAW-023</b> Privacy Integrity</div><div class="layer"><b>LAW-024</b> Accountability</div><div class="layer"><b>LAW-025</b> Interoperability</div><div class="layer"><b>LAW-026</b> Resource Responsibility</div><div class="layer"><b>LAW-027</b> Safety and Rights</div><div class="layer"><b>LAW-028</b> Autonomous Restraint</div><div class="layer"><b>LAW-029</b> Knowledge Deprecation</div><div class="layer"><b>LAW-030</b> Constitutional Supremacy</div><div class="layer"><b>LAW-031</b> Context Assimilation</div><div class="layer"><b>LAW-032</b> Completeness Integrity</div><div class="layer"><b>LAW-033</b> Canonical Uniqueness</div><div class="layer"><b>LAW-034</b> Responsibility Separation</div><div class="layer"><b>LAW-035</b> Registration Integrity</div><div class="layer"><b>LAW-036</b> Assessment Supremacy</div>
+  </div>
+  <h3>21.1 Enforcement requirements</h3>
+  <p>Each law must have: canonical definition · purpose and applicability · responsible authority · mandatory and prohibited behaviour · technical and organisational enforcement · required evidence and audit · testable acceptance criteria · exception and exemption authority · conflict resolution and precedence · violation handling · review and amendment process.</p>
+  <div class="warn">A law without enforceable controls is only a principle.</div>
+</section>
+
+<section id="part11">
+  <div class="part-head">Part XII</div>
+  <h2 id="s22"><span class="no">22.</span>CACA Ω∞ — universal context assimilation &amp; reconciliation</h2>
+  <p>CACA is the mandatory cross-architecture assessment and reconciliation framework. It is not another intelligence capability and must not become an alternative constitutional authority. Its purpose is to ensure that the assessed architecture and implementation have been assimilated, reconciled, registered and validated within a declared scope.</p>
+  <h3>22.1 Eight acceptance principles</h3>
+  <ol>
+    <li>Zero identified unresolved duplicates.</li><li>Zero identified missing mandatory requirements.</li><li>Zero identified unresolved architectural gaps.</li><li>Zero incomplete mandatory specifications.</li><li>Zero unresolved ownership overlaps.</li><li>Fully registered assessed elements.</li><li>Fully traceable requirements, architecture, implementation and tests.</li><li>Fully validated against declared acceptance criteria.</li>
+  </ol>
+  <div class="note">These are bounded claims for the assessed scope. They do not prove the absence of every unknown defect or future requirement.</div>
+  <h3>22.2 Fifteen assessment areas</h3>
+  <p>CACA must examine: UCOS constitution and foundations · existing domain systems including UJIS · existing knowledge, theories and taxonomies · architecture, layers, capabilities and components · functional and non-functional requirements · business, domain and technical logic · data, schemas, entities and relationships · governance, authority and permissions · dependencies · APIs, interfaces and protocols · legal, geographic, temporal and environmental constraints · decisions, rejected alternatives and unresolved issues · repositories, implementations, configurations, tests and documentation · external scientific, technical, regulatory and patent prior art · future compatibility and extension requirements.</p>
+  <h3>22.3 Sixteen mandatory acceptance gates</h3>
+  <table>
+    <tr><th>Gate</th><th>Requirement</th><th>Gate</th><th>Requirement</th></tr>
+    <tr><td class="id">G01</td><td>Constitutional alignment</td><td class="id">G09</td><td>Interface and integration completeness</td></tr>
+    <tr><td class="id">G02</td><td>Context assimilation</td><td class="id">G10</td><td>Data and knowledge integrity</td></tr>
+    <tr><td class="id">G03</td><td>Ontology and semantic consistency</td><td class="id">G11</td><td>Lifecycle and state completeness</td></tr>
+    <tr><td class="id">G04</td><td>Requirement completeness</td><td class="id">G12</td><td>Security and privacy</td></tr>
+    <tr><td class="id">G05</td><td>Canonical ownership</td><td class="id">G13</td><td>Safety, rights and legal constraints</td></tr>
+    <tr><td class="id">G06</td><td>Duplicate detection</td><td class="id">G14</td><td>Validation and reproducibility</td></tr>
+    <tr><td class="id">G07</td><td>Responsibility and overlap resolution</td><td class="id">G15</td><td>Operational and recovery readiness</td></tr>
+    <tr><td class="id">G08</td><td>Dependency completeness</td><td class="id">G16</td><td>Registration, traceability and approval</td></tr>
+  </table>
+  <p>Each gate must have a defined owner, required evidence, test procedure, pass/fail criteria, exception rules and approval authority.</p>
+  <h3>22.4 CACA assessment process</h3>
+  <ol>
+    <li>Assimilate all relevant source context.</li><li>Inventory existing systems, requirements, knowledge and implementations.</li><li>Establish canonical ontology and registries.</li><li>Detect duplicates and semantic equivalences.</li><li>Identify missing requirements and architectural gaps.</li><li>Identify incomplete and partially specified elements.</li><li>Resolve canonical ownership and overlapping responsibilities.</li><li>Validate dependencies, interfaces and contracts.</li><li>Establish end-to-end traceability.</li><li>Execute verification and validation.</li><li>Record defects, exceptions and unresolved issues.</li><li>Remediate and repeat affected assessments.</li><li>Conduct independent review.</li><li>Approve and register the assessed baseline through the appropriate authority.</li><li>Grant implementation authorisation separately.</li>
+  </ol>
+  <h3>22.5 CACA status model</h3>
+  <p><span class="status s-no">NOT ASSESSED</span> <span class="status s-out">IN PROGRESS</span> <span class="status s-no">DEFECTS IDENTIFIED</span> <span class="status s-out">READY FOR INDEPENDENT REVIEW</span> <span class="status s-prop">APPROVED BASELINE</span> <span class="status s-no">BLOCKED</span></p>
+  <div class="warn">CACA must not approve its own assessment without the required independent review and authorised approval.</div>
+</section>
+
+<section id="part12">
+  <div class="part-head">Part XIII</div>
+  <h2 id="s23"><span class="no">23.</span>Requirements engineering</h2>
+  <p>Every requirement must contain: stable requirement ID · requirement statement and rationale · source and origin · type and priority · criticality and risk · canonical owner · approving authority · acceptance criteria · dependencies and constraints · affected capabilities and layers · verification method · implementation reference · test evidence · status and version. Functional and non-functional requirements must both be formally managed.</p>
+
+  <h2 id="s24"><span class="no">24.</span>Mandatory registries (18)</h2>
+  <table>
+    <tr><th>Registry</th><th>Purpose</th><th>Registry</th><th>Purpose</th></tr>
+    <tr><td>Architecture Registry</td><td>Architecture, layers and boundaries</td><td>Interface Registry</td><td>APIs, events and contracts</td></tr>
+    <tr><td>Capability Registry</td><td>Capabilities, owners and exclusions</td><td>Authority Registry</td><td>Roles, permissions and delegation</td></tr>
+    <tr><td>Requirement Registry</td><td>Functional and non-functional requirements</td><td>Policy Registry</td><td>Constitutional and operational policies</td></tr>
+    <tr><td>Ontology Registry</td><td>Canonical concepts and semantic relationships</td><td>Risk Registry</td><td>Hazards, risks and controls</td></tr>
+    <tr><td>Data Registry</td><td>Data entities, schemas and classifications</td><td>Dependency Registry</td><td>Dependencies and compatibility</td></tr>
+    <tr><td>Knowledge Registry</td><td>Knowledge and validation states</td><td>Test Registry</td><td>Test cases and results</td></tr>
+    <tr><td>Evidence Registry</td><td>Evidence and provenance</td><td>Change Registry</td><td>Changes and releases</td></tr>
+    <tr><td>Model Registry</td><td>Models and algorithms</td><td>Exception Registry</td><td>Approved exceptions and expiry</td></tr>
+    <tr><td>Decision Registry</td><td>Decisions and approvals</td><td>Incident Registry</td><td>Failures and investigations</td></tr>
+  </table>
+  <p>Each registry requires canonical ownership, stable identifiers, versioning and audit history.</p>
+
+  <h2 id="s25"><span class="no">25.</span>Interface and integration standards</h2>
+  <p>Every interface must specify: producer and consumer · contract and schema · identity and authorisation · input and output · error and retry behaviour · idempotency where applicable · version compatibility · rate and resource limits · data classification · provenance and audit · timeout and failure behaviour · deprecation and migration rules.</p>
+  <p>Supported integration patterns: synchronous APIs, asynchronous events, streaming, batch exchange, federated access, knowledge exchange and human approval workflows.</p>
+
+  <h2 id="s26"><span class="no">26.</span>Testing and validation architecture</h2>
+  <p>Mandatory testing categories: unit · component · contract · integration · end-to-end · data-quality · knowledge validation · model performance · causal validation · security · privacy · safety · fairness and bias · adversarial · robustness · regression · compatibility · interoperability · load and stress · disaster recovery · reproducibility · human oversight · cross-domain transfer · post-deployment validation.</p>
+  <p>Every test must have an owner, inputs, expected outcomes, thresholds, evidence and pass/fail criteria.</p>
+
+  <h2 id="s27"><span class="no">27.</span>Operational architecture</h2>
+  <p>Every production capability must define: service owner · operational support responsibility · service-level indicators and objectives · availability and reliability targets · latency and throughput requirements · resource and capacity requirements · cost and energy constraints · monitoring and alerting · incident severity and response · backup and restoration · disaster recovery · recovery time and recovery point objectives where applicable · fault isolation · graceful degradation · safe shutdown and restart · deployment and release control · change management · operational audit.</p>
+</section>
+
+<section id="part13">
+  <div class="part-head">Part XIV</div>
+  <h2 id="s28"><span class="no">28.</span>Mandatory failure handling</h2>
+  <table>
+    <tr><th>Condition</th><th>Required response</th></tr>
+    <tr><td>Contradictory evidence</td><td>Reopen evaluation and preserve both records</td></tr>
+    <tr><td>Incorrect knowledge</td><td>Correct, supersede, retract or quarantine</td></tr>
+    <tr><td>Expired knowledge</td><td>Restrict use and mark expired</td></tr>
+    <tr><td>Model drift</td><td>Assess, restrict, retrain, suspend or retire</td></tr>
+    <tr><td>Unsafe recommendation</td><td>Block and escalate</td></tr>
+    <tr><td>Unauthorised action</td><td>Contain, investigate and report</td></tr>
+    <tr><td>Security incident</td><td>Isolate, remediate and recover</td></tr>
+    <tr><td>Failed evolution</td><td>Roll back or restore an approved baseline where feasible</td></tr>
+    <tr><td>Incomplete information</td><td>Preserve uncertainty and identify gaps</td></tr>
+    <tr><td>Inaccessible source</td><td>Record limitation and authorised alternatives</td></tr>
+    <tr><td>Failed experiment</td><td>Preserve negative results and methodology</td></tr>
+    <tr><td>Human disagreement</td><td>Escalate and enable review</td></tr>
+    <tr><td>Service failure</td><td>Safe fallback and graceful degradation</td></tr>
+    <tr><td>Invalid cross-domain transfer</td><td>Withdraw affected conclusions and reassess</td></tr>
+  </table>
+  <h3>28.1 Improvement outcomes</h3>
+  <p>Improved · Not improved · Regressed · Inconclusive · Not comparable · Not evaluated · Invalidated by new evidence.</p>
+  <h3>28.2 Evolution lifecycle</h3>
+  <ol>
+    <li>Identify a proposed evolutionary need.</li><li>Record evidence and rationale.</li><li>Assess the current baseline and dependencies.</li><li>Evaluate impact, risk, rights and compatibility.</li><li>Compare alternatives, including no change.</li><li>Obtain appropriate approval.</li><li>Implement in a controlled environment.</li><li>Validate against acceptance criteria.</li><li>Release with monitoring and recovery controls.</li><li>Evaluate real-world results and preserve the history.</li>
+  </ol>
+  <p>Permitted transformations: addition, modification, replacement, merging, splitting, reconfiguration, replication, isolation, deprecation, retirement, reversion and recovery.</p>
+</section>
+
+<section id="part14">
+  <div class="part-head">Part XV</div>
+  <h2 id="s29"><span class="no">29.</span>Universal domain extensibility</h2>
+  <p>Every new domain must be integrated through a controlled domain-intelligence contract. It must supply: domain identity and scope · domain ontology and terminology · canonical subject-matter knowledge owner · domain objectives and constraints · domain laws and regulations · domain evidence standards · domain validation methodology · domain data and knowledge ownership · domain security and privacy requirements · domain decision and execution authorities · domain interfaces and dependencies · domain operational responsibilities.</p>
+  <h3>29.1 Domain examples</h3>
+  <table>
+    <tr><th>Domain system</th><th>Specialised responsibility</th></tr>
+    <tr><td>UJIS</td><td>Jurisdictional, legal and judicial intelligence</td></tr>
+    <tr><td>Healthcare Intelligence</td><td>Clinical, medical and healthcare expertise</td></tr>
+    <tr><td>Financial Intelligence</td><td>Accounting, finance, markets and financial controls</td></tr>
+    <tr><td>Education Intelligence</td><td>Learning, pedagogy and education systems</td></tr>
+    <tr><td>Logistics Intelligence</td><td>Supply chains, transport and logistics</td></tr>
+    <tr><td>Agriculture Intelligence</td><td>Crops, soil, farming and agricultural systems</td></tr>
+    <tr><td>Manufacturing Intelligence</td><td>Industrial processes and production</td></tr>
+    <tr><td>Scientific Intelligence</td><td>Research, experiments and scientific methodology</td></tr>
+    <tr><td>Governance Intelligence</td><td>Public administration and institutional governance</td></tr>
+  </table>
+  <p>UCIES provides reusable intelligence infrastructure. It does not replace the domain's canonical expertise, legal authority or specialist validation.</p>
+</section>
+
+<section id="part15">
+  <div class="part-head">Part XVI</div>
+  <h2 id="s30"><span class="no">30.</span>Implementation phases</h2>
+  <table>
+    <tr><th>Phase</th><th>Required work</th><th>Exit criterion</th></tr>
+    <tr><td><strong>P0</strong></td><td>Assimilate UCOS, UJIS and existing source materials</td><td>Context baseline established</td></tr>
+    <tr><td><strong>P1</strong></td><td>Resolve capability ownership, overlaps and boundaries</td><td>Ownership registry approved</td></tr>
+    <tr><td><strong>P2</strong></td><td>Finalise requirements, layers and interfaces</td><td>Traceable architecture specification</td></tr>
+    <tr><td><strong>P3</strong></td><td>Complete security, privacy, safety and authority design</td><td>Control architecture approved</td></tr>
+    <tr><td><strong>P4</strong></td><td>Establish data, evidence, knowledge and model foundations</td><td>Foundational services validated</td></tr>
+    <tr><td><strong>P5</strong></td><td>Implement a bounded UCIES pilot</td><td>End-to-end lifecycle verified</td></tr>
+    <tr><td><strong>P6</strong></td><td>Validate domain integration, initially with UJIS</td><td>Domain boundaries and compatibility demonstrated</td></tr>
+    <tr><td><strong>P7</strong></td><td>Conduct independent CACA assessment</td><td>Mandatory gates passed or formally resolved</td></tr>
+    <tr><td><strong>P8</strong></td><td>Controlled production release</td><td>Deployment authorised</td></tr>
+    <tr><td><strong>P9</strong></td><td>Controlled expansion</td><td>Additional domains independently assessed</td></tr>
+  </table>
+  <h3>30.1 Required pilot tests</h3>
+  <p>The pilot must demonstrate more than a successful normal workflow. It must also demonstrate: rejection of invalid information · handling of contradictory evidence · preservation of uncertainty · detection of an information gap · a validated learning event · an improvement assessment that finds no improvement · model or knowledge correction · a governed architecture or capability change · an unauthorised action being blocked · recovery from a failure.</p>
+  <div class="note">This tests the architecture's integrity, not merely its ability to perform a successful demonstration.</div>
+
+  <h2 id="s31"><span class="no">31.</span>Final architectural acceptance conditions</h2>
+  <ol>
+    <li>UCOS constitutional alignment is verified.</li><li>All relevant prior context has been assimilated.</li><li>Canonical capability ownership is resolved.</li><li>Duplicate and overlapping responsibilities are reconciled.</li><li>Mandatory requirements are complete and traceable.</li><li>Layer and capability mapping is registered.</li><li>Data and knowledge architecture is specified.</li><li>Model and computational governance is specified.</li><li>Interfaces and contracts are validated.</li><li>Decision, authorisation and execution boundaries are established.</li><li>Security, privacy, safety and rights controls are validated.</li><li>Lifecycle and recovery controls are defined and tested.</li><li>Operational and resilience requirements are satisfied.</li><li>Independent verification is completed.</li><li>CACA acceptance gates are passed or exceptions are formally approved.</li><li>Authoritative registration and implementation approval are granted.</li>
+  </ol>
+</section>
+
+<section id="part16">
+  <div class="part-head">Part XVII</div>
+  <h2 id="s32"><span class="no">32.</span>Final structural inventory</h2>
+  <table>
+    <tr><th>Architectural element</th><th>Final proposed scope</th></tr>
+    <tr><td>Foundational intelligence responsibilities</td><td>8</td></tr>
+    <tr><td>Primary intelligence processes</td><td>5</td></tr>
+    <tr><td>Operational intelligence capabilities</td><td>35</td></tr>
+    <tr><td>Universal intelligence service families</td><td>12</td></tr>
+    <tr><td>Cross-cutting control capabilities</td><td>22</td></tr>
+    <tr><td>Architectural layers</td><td>20</td></tr>
+    <tr><td>Proposed constitutional laws</td><td>36</td></tr>
+    <tr><td>CACA acceptance principles</td><td>8</td></tr>
+    <tr><td>CACA assessment areas</td><td>15</td></tr>
+    <tr><td>CACA mandatory acceptance gates</td><td>16</td></tr>
+    <tr><td>Core information lifecycle stages</td><td>14</td></tr>
+    <tr><td>Required registry families</td><td>18</td></tr>
+    <tr><td>Operating scope categories</td><td>18</td></tr>
+  </table>
+  <div class="note">Counts describe the proposed architecture catalogue. They do not establish that every item is separately implemented, registered, independently validated or certified.</div>
+
+  <h2 id="s33"><span class="no">33.</span>Final status register</h2>
+  <table>
+    <tr><th>Deliverable</th><th>Status</th></tr>
+    <tr><td>Five-process intelligence lifecycle</td><td><span class="status s-prop">Consolidated proposal</span></td></tr>
+    <tr><td>Foundational intelligence architecture</td><td><span class="status s-prop">Consolidated proposal</span></td></tr>
+    <tr><td>35-capability catalogue</td><td><span class="status s-prop">Consolidated proposal</span></td></tr>
+    <tr><td>Universal intelligence services</td><td><span class="status s-prop">Consolidated proposal</span></td></tr>
+    <tr><td>22 cross-cutting controls</td><td><span class="status s-prop">Consolidated proposal</span></td></tr>
+    <tr><td>20-layer architecture</td><td><span class="status s-prop">Consolidated proposal</span></td></tr>
+    <tr><td>Decision and execution authority model</td><td><span class="status s-out">Defined conceptually</span></td></tr>
+    <tr><td>Epistemic and knowledge-state model</td><td><span class="status s-prop">Consolidated proposal</span></td></tr>
+    <tr><td>Context and compatibility architecture</td><td><span class="status s-prop">Consolidated proposal</span></td></tr>
+    <tr><td>Data and model governance</td><td><span class="status s-out">Specified conceptually</span></td></tr>
+    <tr><td>Security, privacy and safety architecture</td><td><span class="status s-out">Specified conceptually</span></td></tr>
+    <tr><td>CACA framework and gates</td><td><span class="status s-prop">Consolidated proposal</span></td></tr>
+    <tr><td>36 constitutional laws</td><td><span class="status s-out">Proposed; enforcement specifications outstanding</span></td></tr>
+    <tr><td>Full capability-to-layer mapping</td><td><span class="status s-no">Outstanding</span></td></tr>
+    <tr><td>Detailed requirements and interface contracts</td><td><span class="status s-no">Outstanding</span></td></tr>
+    <tr><td>Actual UCOS/UJIS repository reconciliation</td><td><span class="status s-no">Not performed</span></td></tr>
+    <tr><td>Independent validation and certification</td><td><span class="status s-no">Not performed</span></td></tr>
+    <tr><td>Authoritative registration</td><td><span class="status s-no">Not completed</span></td></tr>
+    <tr><td>Implementation authorisation</td><td><span class="status s-no">Not granted</span></td></tr>
+  </table>
+
+  <h2 id="s34"><span class="no">34.</span>Final architectural decisions</h2>
+  <ol>
+    <li><strong>One constitutional foundation:</strong> UCOS Ω∞ remains supreme.</li>
+    <li><strong>One universal intelligence infrastructure:</strong> UCIES Ω∞ owns reusable intelligence capabilities.</li>
+    <li><strong>Domain independence:</strong> domain systems retain specialised knowledge, logic and authority.</li>
+    <li><strong>One canonical owner:</strong> no duplicated canonical ownership.</li>
+    <li><strong>Knowledge once, reuse everywhere:</strong> reuse through governed interfaces rather than duplicated knowledge silos.</li>
+    <li><strong>Separate intelligence, decision and execution:</strong> no implicit authority transfer.</li>
+    <li><strong>Evidence before knowledge claims:</strong> preserve provenance, uncertainty and epistemic state.</li>
+    <li><strong>Demonstrated improvement:</strong> no unsupported improvement claims.</li>
+    <li><strong>Governed evolution:</strong> no unilateral constitutional or authority changes.</li>
+    <li><strong>Context before transfer:</strong> no assumption that knowledge is universally valid.</li>
+    <li><strong>Security, privacy and safety by design:</strong> controls apply throughout the architecture.</li>
+    <li><strong>CACA before approval:</strong> architecture completeness must be evidence-based.</li>
+    <li><strong>Repository as implementation authority:</strong> the specification does not replace the actual approved source code and configuration.</li>
+    <li><strong>Controlled extensibility:</strong> new domains, technologies and operating realities enter through governed registration and validation.</li>
+    <li><strong>No false completeness:</strong> every approval must declare its assessed scope, assumptions, exceptions and remaining limitations.</li>
+  </ol>
+  <div class="ok"><strong>Final conclusion.</strong> UCIES Ω∞ — Universal Intelligence Acquisition, Evaluation, Learning, Improvement and Evolution System. Consolidated reference design; proposed baseline — pending CACA assessment and formal approval.<br><br>The architecture establishes the universal intelligence foundation, operational capabilities, shared services, governance controls, information lifecycle, domain integration boundaries, technical layers, assurance framework and controlled evolution mechanisms. It is consolidated at the design level and should now be treated as the single proposed reference baseline — not expanded with additional capabilities unless CACA identifies a genuine missing requirement.<br><br>The next step is not to invent more modules. It is to reconcile this specification against the actual UCOS constitution, UJIS architecture, existing registries and repositories; resolve the remaining ownership and mapping work; and obtain independent validation before implementation.<br><br><strong>Official status:</strong> Consolidated design proposed; CACA assessment, authoritative registration, independent validation and implementation authorisation pending.</div>
+</section>
+
+<footer>UCIES Ω∞ · Final Universal Intelligence Architecture · Version 1.0 · Proposed baseline — not an authoritative implementation</footer>
+</main>
+</div>
+</body>
+</html>

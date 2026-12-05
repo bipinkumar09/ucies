@@ -1,0 +1,22 @@
+# Capability Registry seed (doc 02 §3.2)
+# 35 entries required; only the framework exists until ISS-001 (full spec) is supplied.
+# Each entry must have: owner, exclusions, primary/supporting layers, inputs, outputs,
+# acceptance criteria — per doc 02 §4 template.
+
+version: 1
+updated: 2026-12-05
+status: framework-only
+blocked_by: ISS-001
+
+capabilities: []
+# Placeholder: when ISS-001 closes, populate with CAP-001..CAP-035.
+# Example structure (not a real entry):
+# - id: CAP-001
+#   name: "[from spec]"
+#   owner: "[single owner per Rule 4]"
+#   exclusions: "[what this capability explicitly does NOT do]"
+#   primary_layer: L3
+#   supporting_layers: [L4, L5]
+#   inputs: "[input contracts]"
+#   outputs: "[output contracts]"
+#   acceptance_criteria: "[testable criteria]"

@@ -1,0 +1,43 @@
+# Canonical Ownership Registry (doc 02 §3.1)
+# Rule 4: every capability, service, data object, interface and policy has ONE canonical owner.
+# CI check: no duplicate owner assignments for the same element type.
+# Identities are placeholders until ISS-008 (O-01) is answered.
+
+version: 1
+updated: 2026-12-05
+
+founder:
+  name: "[PENDING ISS-008]"
+  role: product-owner
+  elements: [all]
+
+architect:
+  name: "[PENDING ISS-008]"
+  role: architect
+  elements: [architecture, ontology, interfaces, requirements]
+
+engineer:
+  name: "[PENDING ISS-008]"
+  role: engineer
+  elements: [services, tests, pilot]
+
+security_reviewer:
+  name: "[PENDING external]"
+  role: security-reviewer
+  elements: [security, threat-model, safety-cases]
+
+caca_reviewer:
+  name: "[PENDING ISS-013]"
+  role: independent-reviewer
+  elements: [gates, baseline-approval]
+
+patent_counsel:
+  name: "[PENDING external]"
+  role: patent-counsel
+  elements: [patent-disclosures, filings]
+
+domain_owners:
+  ujis:
+    name: "[PENDING ISS-008/021]"
+    role: domain-owner
+    elements: [ujis-knowledge, ujis-logic]

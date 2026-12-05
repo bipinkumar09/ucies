@@ -1,0 +1,10 @@
+# Service Family Registry seed (doc 02 §3.3)
+# 12 families required; framework-only until ISS-002 closes.
+
+version: 1
+updated: 2026-12-05
+status: framework-only
+blocked_by: ISS-002
+
+services: []
+# Placeholder: when ISS-002 closes, populate with 12 SVC families.

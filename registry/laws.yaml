@@ -1,0 +1,54 @@
+# Constitutional Laws Registry seed (doc 02 §3.11)
+# 36 laws required; names only until ISS-003 closes.
+
+version: 1
+updated: 2026-12-05
+status: names-only
+blocked_by: ISS-003
+
+laws:
+  # Mechanism-backed laws: enforcement control defined (pilot-enforceable in code).
+  # ISS-003 closes when these are IMPLEMENTED and tested; definition now ≠ enforcement.
+  - { id: LAW-003, name: Epistemic Integrity, status: defined, enforcement_control: EC-003, definition: Every acquired item must carry an epistemic status from the 14-status ontology; items without status are rejected at acquisition. Prohibited: treating any status as interchangeable with another. Mandatory: status stored immutably with the record; status changes create new records with supersession links. }
+  - { id: LAW-006, name: Evidence Integrity, status: defined, enforcement_control: EC-006, definition: Every evidence object must record source, acquisition method, timestamp and epistemic status before it can enter assessment. Prohibited: assessment input from evidence lacking any required field. }
+  - { id: LAW-007, name: Reality Distinction, status: defined, enforcement_control: EC-007, definition: Simulated/generated content must be marked SIMULATED and may never enter knowledge memory as observed fact. Prohibited: simulation output reaching knowledge state ACCEPTED_WITHIN_SCOPE without a validation record. }
+  - { id: LAW-010, name: Context Integrity, status: defined, enforcement_control: EC-010, definition: Every assessment carries its context (domain, scope, classification level); outputs inherit the context tag. Prohibited: output detached from context being reused as domain-independent truth. }
+  - { id: LAW-015, name: Knowledge Continuity, status: defined, enforcement_control: EC-015, definition: Superseded, expired, retracted and withdrawn items remain retrievable via lineage. Prohibited: hard deletion of superseded records in pilot scope; correction must not erase history. }
+  - { id: LAW-016, name: Non-Contamination, status: defined, enforcement_control: EC-016, definition: Records from different sources/states may not be merged without an explicit audited merge record. Prohibited: silent merges, cross-state field blending. }
+  - { id: LAW-019, name: Simulation Separation, status: defined, enforcement_control: EC-019, definition: Simulation artifacts live in MEM-M only, carry SimulationSeparation marker, and are excluded from knowledge retrieval-by-scope. }
+  - { id: LAW-020, name: Reproducibility, status: defined, enforcement_control: EC-020, definition: Every pipeline run record includes inputs, stage outputs, model versions and parameters sufficient to reproduce the run. Prohibited: run records lacking any reproduction field. }
+  - { id: LAW-021, name: Reversibility, status: defined, enforcement_control: EC-021, definition: State transitions and authorisations are reversible only through recorded compensating actions; no untracked rollback exists. }
+  - { id: LAW-024, name: Accountability, status: defined, enforcement_control: EC-024, definition: Every write, state transition and authorisation carries owner + authorising interface call; writes lacking these are rejected. }
+  - { id: LAW-030, name: Constitutional Supremacy, status: defined, enforcement_control: EC-030, definition: Any component may be halted by constitutional violation; halt is recorded and requires constitutional-review to lift. }
+  - { id: LAW-033, name: Canonical Uniqueness, status: defined, enforcement_control: EC-033, definition: Each ID resolves to exactly one canonical record; CI enforces uniqueness across all registries (scripts/validate_registries.py). }
+  - { id: LAW-034, name: Responsibility Separation, status: defined, enforcement_control: EC-034, definition: No cross-class storage joins; access only through governed interfaces with caller identity + authorisation. }
+  - { id: LAW-035, name: Registration Integrity, status: defined, enforcement_control: EC-035, definition: An element is operable only when registered in its registry with owner and status; unregistered elements are rejected by CI. }
+  - { id: LAW-036, name: Assessment Supremacy, status: defined, enforcement_control: EC-036, definition: No capability operates without a passed CACA gate mapping; baseline approval requires independent reviewer (ISS-013). }
+
+  # Principle-only laws: no enforceable pilot control yet; ISS-003 must supply
+  # definition or the law stays principle_only and is reported by CI (never hidden).
+  - { id: LAW-001, name: Ontology Integrity, status: principle_only }
+  - { id: LAW-002, name: Objective Integrity, status: principle_only }
+  - { id: LAW-004, name: Intelligence Limitation, status: principle_only }
+  - { id: LAW-005, name: Evolution Authority, status: principle_only }
+  - { id: LAW-008, name: Uncertainty Preservation, status: principle_only }
+  - { id: LAW-009, name: Temporal Validity, status: principle_only }
+  - { id: LAW-011, name: Causal Integrity, status: principle_only }
+  - { id: LAW-012, name: Learning Integrity, status: principle_only }
+  - { id: LAW-013, name: Improvement Integrity, status: principle_only }
+  - { id: LAW-014, name: Evolution Integrity, status: principle_only }
+  - { id: LAW-017, name: Contradiction Preservation, status: principle_only }
+  - { id: LAW-018, name: Negative Evidence, status: principle_only }
+  - { id: LAW-022, name: Security Integrity, status: principle_only }
+  - { id: LAW-023, name: Privacy Integrity, status: principle_only }
+  - { id: LAW-025, name: Interoperability, status: principle_only }
+  - { id: LAW-026, name: Resource Responsibility, status: principle_only }
+  - { id: LAW-027, name: Safety and Rights, status: principle_only }
+  - { id: LAW-028, name: Autonomous Restraint, status: principle_only }
+  - { id: LAW-029, name: Knowledge Deprecation, status: principle_only }
+  - { id: LAW-031, name: Context Assimilation, status: principle_only }
+  - { id: LAW-032, name: Completeness Integrity, status: principle_only }
+
+# principle_only means: no enforceable control defined yet (ISS-003 must supply
+# mandatory/prohibited behaviour + enforcement control, or the law stays principle_only
+# and is reported by CI — it may never silently pass, per doc 02 §3 check 4).
