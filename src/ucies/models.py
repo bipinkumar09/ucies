@@ -13,7 +13,9 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any
+from math import isfinite
+from types import MappingProxyType
+from typing import Any, Mapping
 from uuid import UUID, uuid4
 
 
@@ -98,6 +100,32 @@ def _compute_hash(payload: dict[str, Any]) -> str:
         allow_nan=False,
     ).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()
+
+
+def _freeze_json(value: Any) -> Any:
+    """Copy JSON data into immutable containers for local audit-record safety."""
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        if not isfinite(value):
+            raise ValueError("audit details must not contain non-finite numbers")
+        return value
+    if isinstance(value, dict):
+        if any(not isinstance(key, str) for key in value):
+            raise ValueError("audit detail object keys must be strings")
+        return MappingProxyType({key: _freeze_json(child) for key, child in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_json(child) for child in value)
+    raise ValueError(f"audit details must contain JSON values, got {type(value).__name__}")
+
+
+def _thaw_json(value: Any) -> Any:
+    """Return a detached JSON-compatible copy of immutable audit details."""
+    if isinstance(value, dict) or isinstance(value, MappingProxyType):
+        return {key: _thaw_json(child) for key, child in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw_json(child) for child in value]
+    return value
 
 
 # ---------------------------------------------------------------------------
@@ -369,7 +397,7 @@ class KnowledgeClaim:
 # AuditRecord  (append-only audit log, LAW-024 Accountability)
 # ---------------------------------------------------------------------------
 
-@dataclass
+@dataclass(frozen=True)
 class AuditRecord:
     """Immutable audit-entry for every write / transition / authorisation."""
 
@@ -380,10 +408,15 @@ class AuditRecord:
     caller_identity: str = ""
     authorising_interface: str = ""
     timestamp: datetime = field(default_factory=_utc_now)
-    details: dict[str, Any] = field(default_factory=dict)
+    details: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         _validate_id(self.id, "AUD")
+        if not isinstance(self.timestamp, datetime) or self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
+            raise ValueError("timestamp must include a timezone")
+        if not isinstance(self.details, dict):
+            raise ValueError("audit details must be an object")
+        object.__setattr__(self, "details", _freeze_json(self.details))
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
@@ -410,7 +443,7 @@ class AuditRecord:
             "caller_identity": self.caller_identity,
             "authorising_interface": self.authorising_interface,
             "timestamp": self.timestamp.isoformat(),
-            "details": dict(self.details),
+            "details": _thaw_json(self.details),
         }
 
 

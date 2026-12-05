@@ -527,6 +527,24 @@ def test_missing_authorising_interface_fails_validation():
     assert not valid
 
 
+def test_audit_record_and_nested_details_are_immutable_copies():
+    source_details = {"nested": {"items": ["original"]}}
+    record = create_audit(details=source_details)
+    source_details["nested"]["items"].append("mutated source")
+
+    assert record.to_dict()["details"] == {"nested": {"items": ["original"]}}
+    with pytest.raises((AttributeError, TypeError)):
+        record.action = "rewritten"
+    with pytest.raises(TypeError):
+        record.details["nested"]["new"] = "value"
+    with pytest.raises(AttributeError):
+        record.details["nested"]["items"].append("forged")
+
+    detached = record.to_dict()
+    detached["details"]["nested"]["items"].append("caller mutation")
+    assert record.to_dict()["details"] == {"nested": {"items": ["original"]}}
+
+
 # ---------------------------------------------------------------------------
 # to_dict methods
 # ---------------------------------------------------------------------------
