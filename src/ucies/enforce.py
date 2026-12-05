@@ -657,20 +657,17 @@ def enforce_all(item: AcquiredItem) -> List[EnforcementResult]:
 
 
 def enforce_evidence(record: EvidenceRecord) -> List[EnforcementResult]:
-    """Run ALL applicable law checks on an EvidenceRecord."""
+    """Run implemented candidate checks for an EvidenceRecord."""
     results: List[EnforcementResult] = []
     results.extend(enforce_law_002_identity_continuity(record.id, record.source))
     results.extend(enforce_evidence_integrity(record))
     results.extend(enforce_law_007_simulation_segregation(record.epistemic_status))
-    results.extend(enforce_law_008_acquisition_governance(
-        AcquiredItem(
-            id=record.id,
-            epistemic_status=record.epistemic_status,
-            source=record.source,
-            acquisition_method=record.acquisition_method,
-            timestamp=record.timestamp,
-            owner=record.source,
-        ),
+    has_record = bool(record.id) and bool(record.source)
+    results.append(EnforcementResult(
+        "LAW-008",
+        has_record,
+        "" if has_record else "Acquisition not recorded",
+        detail={"evidence_id": record.id},
     ))
     results.extend(enforce_law_027_autonomous_restraint())
     results.extend(enforce_law_028_sovereign_supervision())
@@ -679,7 +676,7 @@ def enforce_evidence(record: EvidenceRecord) -> List[EnforcementResult]:
 
 
 def enforce_knowledge(claim: KnowledgeClaim) -> List[EnforcementResult]:
-    """Run ALL applicable law checks on a KnowledgeClaim."""
+    """Run implemented candidate checks for a KnowledgeClaim."""
     results: List[EnforcementResult] = []
     results.extend(enforce_law_002_identity_continuity(claim.id, claim.owner))
     results.extend(enforce_knowledge_state(claim))

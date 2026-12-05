@@ -1,13 +1,10 @@
-"""Comprehensive test suite for UCIES enforcement system.
-
-Tests every law, every model, every enforcement function.
-All tests use pytest assert idiom (no return values).
-"""
+"""Tests for currently implemented UCIES pilot models and predicates."""
 
 from pathlib import Path
 import re
 from datetime import datetime, timezone, timedelta
 from typing import List
+from uuid import UUID
 
 import pytest
 
@@ -54,7 +51,7 @@ from ucies.gates import (
 
 def create_item(**kwargs) -> AcquiredItem:
     defaults = {
-        "id": "AIT-0001",
+        "id": "AIT-00000000-0000-4000-8000-000000000001",
         "name": "Test Item",
         "epistemic_status": "OBSERVED",
         "source": "Test Source",
@@ -69,7 +66,7 @@ def create_item(**kwargs) -> AcquiredItem:
 
 def create_evidence(**kwargs) -> EvidenceRecord:
     defaults = {
-        "id": "EV-0001",
+        "id": "EV-00000000-0000-4000-8000-000000000001",
         "source": "Test Source",
         "acquisition_method": "test_method",
         "timestamp": datetime.now(timezone.utc),
@@ -83,7 +80,7 @@ def create_evidence(**kwargs) -> EvidenceRecord:
 
 def create_knowledge(**kwargs) -> KnowledgeClaim:
     defaults = {
-        "id": "KNO-0001",
+        "id": "KNO-00000000-0000-4000-8000-000000000001",
         "state": "NEWLY_ACQUIRED",
         "scope": "test_scope",
         "owner": "test_owner",
@@ -95,7 +92,7 @@ def create_knowledge(**kwargs) -> KnowledgeClaim:
 
 def create_audit(**kwargs) -> AuditRecord:
     defaults = {
-        "id": "AUD-0001",
+        "id": "AUD-00000000-0000-4000-8000-000000000001",
         "record_type": "test",
         "record_id": "test_id",
         "action": "test_action",
@@ -241,22 +238,22 @@ def test_missing_source_fails():
 # ---------------------------------------------------------------------------
 
 def test_valid_supersession_passes():
-    current = create_knowledge(id="KNO-0001")
-    superseding = create_knowledge(id="KNO-0002", supersession_links=["KNO-0001"])
+    current = create_knowledge(id="KNO-00000000-0000-4000-8000-000000000001")
+    superseding = create_knowledge(id="KNO-00000000-0000-4000-8000-000000000002", supersession_links=["KNO-00000000-0000-4000-8000-000000000001"])
     results = enforce_supersession(current, superseding)
     assert results[0].candidate_passed
 
 
 def test_missing_supersession_link_fails():
-    current = create_knowledge(id="KNO-0003")
-    superseding = create_knowledge(id="KNO-0004", supersession_links=[])
+    current = create_knowledge(id="KNO-00000000-0000-4000-8000-000000000003")
+    superseding = create_knowledge(id="KNO-00000000-0000-4000-8000-000000000004", supersession_links=[])
     results = enforce_supersession(current, superseding)
     assert not results[0].candidate_passed
 
 
 def test_supersession_requires_link_to_exact_prior_claim():
-    current = create_knowledge(id="KNO-0005")
-    superseding = create_knowledge(id="KNO-0006", supersession_links=["KNO-OTHER"])
+    current = create_knowledge(id="KNO-00000000-0000-4000-8000-000000000005")
+    superseding = create_knowledge(id="KNO-00000000-0000-4000-8000-000000000006", supersession_links=["KNO-00000000-0000-4000-8000-000000000099"])
     results = enforce_supersession(current, superseding)
     assert not results[0].candidate_passed
 
@@ -601,6 +598,29 @@ def test_generated_ids_are_not_shared_process_counters():
     assert first.startswith("AIT-")
     assert second.startswith("AIT-")
     assert first != second
+
+
+@pytest.mark.parametrize("factory", [
+    lambda: AcquiredItem(id="AIT-0001", epistemic_status="UNKNOWN"),
+    lambda: EvidenceRecord(id="EV-0001", epistemic_status="UNKNOWN"),
+    lambda: KnowledgeClaim(id="KNO-0001"),
+    lambda: AuditRecord(id="AUD-0001"),
+])
+def test_imported_non_uuidv4_record_ids_are_rejected(factory):
+    with pytest.raises(ValueError, match="canonical UUIDv4"):
+        factory()
+
+
+def test_all_runtime_record_types_use_their_uuidv4_namespace():
+    records = [
+        ("AIT", AcquiredItem(epistemic_status="UNKNOWN").id),
+        ("EV", EvidenceRecord(epistemic_status="UNKNOWN").id),
+        ("KNO", KnowledgeClaim().id),
+        ("AUD", AuditRecord().id),
+    ]
+    for prefix, record_id in records:
+        assert record_id.startswith(f"{prefix}-")
+        assert UUID(record_id[len(prefix) + 1:]).version == 4
 
 
 def test_evidence_digest_detects_mutated_fields():

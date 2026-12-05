@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 
 # ---------------------------------------------------------------------------
@@ -74,6 +74,20 @@ def _generate_id(prefix: str) -> str:
     return f"{prefix}-{uuid4()}"
 
 
+def _validate_id(value: str, prefix: str) -> None:
+    """Reject malformed imported IDs instead of silently replacing identity."""
+    namespace = f"{prefix}-"
+    if not isinstance(value, str) or not value.startswith(namespace):
+        raise ValueError(f"id must use the {namespace}<UUIDv4> namespace")
+    suffix = value[len(namespace):]
+    try:
+        parsed = UUID(suffix)
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ValueError(f"id must contain a canonical UUIDv4 after {namespace}") from exc
+    if parsed.version != 4 or str(parsed) != suffix:
+        raise ValueError(f"id must contain a canonical UUIDv4 after {namespace}")
+
+
 def _compute_hash(payload: dict[str, Any]) -> str:
     """Hash a deterministic JSON representation rather than delimiter-joined text."""
     canonical = json.dumps(
@@ -106,8 +120,7 @@ class AcquiredItem:
     })
 
     def __post_init__(self) -> None:
-        if not self.id or not self.id.startswith("AIT-"):
-            self.id = _generate_id("AIT")
+        _validate_id(self.id, "AIT")
         if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             raise ValueError(
                 f"epistemic_status must be one of {sorted(VALID_EPISTEMIC_STATUSES)}, "
@@ -163,8 +176,7 @@ class EvidenceRecord:
     integrity_hash: str = ""
 
     def __post_init__(self) -> None:
-        if not self.id or not self.id.startswith("EV-"):
-            self.id = _generate_id("EV")
+        _validate_id(self.id, "EV")
         if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             raise ValueError(
                 f"epistemic_status must be one of {sorted(VALID_EPISTEMIC_STATUSES)}, "
@@ -262,8 +274,7 @@ class KnowledgeClaim:
     state_history: list[_TransitionRecord] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        if not self.id or not self.id.startswith("KNO-"):
-            self.id = _generate_id("KNO")
+        _validate_id(self.id, "KNO")
         if self.state not in VALID_KNOWLEDGE_STATES:
             raise ValueError(
                 f"state must be one of {sorted(VALID_KNOWLEDGE_STATES)}, got {self.state!r}"
@@ -334,7 +345,7 @@ class KnowledgeClaim:
 class AuditRecord:
     """Immutable audit-entry for every write / transition / authorisation."""
 
-    id: str = field(default_factory=lambda: str(uuid4()))
+    id: str = field(default_factory=lambda: _generate_id("AUD"))
     record_type: str = ""
     record_id: str = ""
     action: str = ""
@@ -342,6 +353,9 @@ class AuditRecord:
     authorising_interface: str = ""
     timestamp: datetime = field(default_factory=_utc_now)
     details: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        _validate_id(self.id, "AUD")
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
