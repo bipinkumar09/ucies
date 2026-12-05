@@ -635,6 +635,21 @@ def test_enforcement_result_to_dict():
     }
 
 
+def test_enforcement_result_and_nested_detail_cannot_be_tampered_with():
+    result = EnforcementResult(
+        "LAW-003", True, detail={"decision": {"reasons": ["missing durable store"]}}
+    )
+    with pytest.raises(AttributeError):
+        result.passed = True
+    with pytest.raises(TypeError):
+        result.detail["decision"]["reasons"][0] = "forged pass"
+
+    exported = result.to_dict()
+    exported["detail"]["decision"]["reasons"][0] = "edited export"
+    assert result.detail["decision"]["reasons"] == ("missing durable store",)
+    assert result.passed is False
+
+
 def test_candidate_law_predicate_does_not_claim_effective_compliance():
     draft = EnforcementResult("LAW-003", True, "candidate predicate matched")
     principle = EnforcementResult("LAW-022", True, "candidate predicate matched")

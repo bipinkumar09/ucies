@@ -11,6 +11,9 @@ not claim complete coverage of every law.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from typing import Any, Mapping
+
 from .models import (
     AcquiredItem,
     EvidenceRecord,
@@ -20,6 +23,8 @@ from .models import (
     VALID_EPISTEMIC_STATUSES,
     VALID_KNOWLEDGE_STATES,
     LEGAL_TRANSITIONS,
+    _freeze_json,
+    _thaw_json,
 )
 from .gates import CACAGate
 from datetime import datetime, timezone
@@ -63,14 +68,19 @@ _LAW_IMPLEMENTATION_STATUS: Dict[str, str] = {
 # =====================================================================
 
 
+@dataclass(frozen=True, slots=True, init=False)
 class EnforcementResult:
     """Outcome of a predicate, its implementation coverage, and policy status."""
 
-    __slots__ = (
-        "law_id", "passed", "predicate_passed", "candidate_passed",
-        "registry_status", "implementation_status", "registry_adoption_status",
-        "message", "detail"
-    )
+    law_id: str
+    passed: bool
+    predicate_passed: bool
+    candidate_passed: bool
+    registry_status: str
+    implementation_status: str
+    registry_adoption_status: str
+    message: str
+    detail: Mapping[str, Any]
 
     def __init__(
         self,
@@ -80,30 +90,36 @@ class EnforcementResult:
         detail: Optional[dict] = None,
         implementation_status: Optional[str] = None,
     ) -> None:
-        self.law_id = law_id
-        self.predicate_passed = passed
-        self.registry_status = _LAW_REGISTRY_STATUS.get(law_id, "not_a_registry_law")
-        self.implementation_status = implementation_status or _LAW_IMPLEMENTATION_STATUS.get(
+        if detail is not None and not isinstance(detail, dict):
+            raise ValueError("enforcement detail must be a JSON object")
+        implementation = implementation_status or _LAW_IMPLEMENTATION_STATUS.get(
             law_id, "internal_control"
         )
-        self.registry_adoption_status = _LAW_REGISTRY_ADOPTION_STATUS
-        if self.implementation_status not in {
+        if implementation not in {
             "not_implemented", "partial", "verified", "internal_control"
         }:
-            raise ValueError(f"invalid implementation status: {self.implementation_status}")
+            raise ValueError(f"invalid implementation status: {implementation}")
+        registry_status = _LAW_REGISTRY_STATUS.get(law_id, "not_a_registry_law")
         # A raw predicate for an unimplemented control is not a candidate pass.
-        self.candidate_passed = passed and self.implementation_status in {
+        candidate_passed = passed and implementation in {
             "partial", "verified", "internal_control"
         }
         # A law passes only after registry adoption and control verification.
-        self.passed = (
-            self.candidate_passed
-            and self.implementation_status == "verified"
-            and self.registry_status == "adopted"
-            and self.registry_adoption_status == "adopted"
+        operative_passed = (
+            candidate_passed
+            and implementation == "verified"
+            and registry_status == "adopted"
+            and _LAW_REGISTRY_ADOPTION_STATUS == "adopted"
         )
-        self.message = message
-        self.detail = detail or {}
+        object.__setattr__(self, "law_id", law_id)
+        object.__setattr__(self, "passed", operative_passed)
+        object.__setattr__(self, "predicate_passed", passed)
+        object.__setattr__(self, "candidate_passed", candidate_passed)
+        object.__setattr__(self, "registry_status", registry_status)
+        object.__setattr__(self, "implementation_status", implementation)
+        object.__setattr__(self, "registry_adoption_status", _LAW_REGISTRY_ADOPTION_STATUS)
+        object.__setattr__(self, "message", message)
+        object.__setattr__(self, "detail", _freeze_json(detail or {}))
 
     def to_dict(self) -> dict:
         return {
@@ -115,7 +131,7 @@ class EnforcementResult:
             "implementation_status": self.implementation_status,
             "registry_adoption_status": self.registry_adoption_status,
             "message": self.message,
-            "detail": self.detail,
+            "detail": _thaw_json(self.detail),
         }
 
     def __repr__(self) -> str:
