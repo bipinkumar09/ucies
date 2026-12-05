@@ -168,10 +168,10 @@ class AcquiredItem:
         _set_once(self, name, value, f"{name} is immutable on an acquired-item snapshot")
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
-        if not self.id:
+        if not isinstance(self.id, str) or not self.id.strip():
             object.__setattr__(self, "id", _generate_id("AIT", id_provider))
         _validate_id(self.id, "AIT")
-        if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
+        if not isinstance(self.epistemic_status, str) or self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             raise ValueError(
                 f"epistemic_status must be one of {sorted(VALID_EPISTEMIC_STATUSES)}, "
                 f"got {self.epistemic_status!r}"
@@ -182,19 +182,19 @@ class AcquiredItem:
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
-        if not self.id:
+        if not isinstance(self.id, str) or not self.id.strip():
             errors.append("id is required")
-        if not self.name:
+        if not isinstance(self.name, str) or not self.name.strip():
             errors.append("name is required")
-        if not self.epistemic_status:
+        if not isinstance(self.epistemic_status, str) or not self.epistemic_status:
             errors.append("epistemic_status is required")
         elif self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             errors.append(f"invalid epistemic_status: {self.epistemic_status!r}")
-        if not self.source:
+        if not isinstance(self.source, str) or not self.source.strip():
             errors.append("source is required")
-        if not self.acquisition_method:
+        if not isinstance(self.acquisition_method, str) or not self.acquisition_method.strip():
             errors.append("acquisition_method is required")
-        if not self.owner:
+        if not isinstance(self.owner, str) or not self.owner.strip():
             errors.append("owner is required")
         return (len(errors) == 0, errors)
 
@@ -233,10 +233,10 @@ class EvidenceRecord:
         _set_once(self, name, value, f"{name} is immutable on an evidence snapshot")
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
-        if not self.id:
+        if not isinstance(self.id, str) or not self.id.strip():
             object.__setattr__(self, "id", _generate_id("EV", id_provider))
         _validate_id(self.id, "EV")
-        if self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
+        if not isinstance(self.epistemic_status, str) or self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             raise ValueError(
                 f"epistemic_status must be one of {sorted(VALID_EPISTEMIC_STATUSES)}, "
                 f"got {self.epistemic_status!r}"
@@ -275,13 +275,13 @@ class EvidenceRecord:
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
-        if not self.id:
+        if not isinstance(self.id, str) or not self.id.strip():
             errors.append("id is required")
-        if not self.source:
+        if not isinstance(self.source, str) or not self.source.strip():
             errors.append("source is required")
-        if not self.acquisition_method:
+        if not isinstance(self.acquisition_method, str) or not self.acquisition_method.strip():
             errors.append("acquisition_method is required")
-        if not self.epistemic_status:
+        if not isinstance(self.epistemic_status, str) or not self.epistemic_status:
             errors.append("epistemic_status is required")
         elif self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
             errors.append(f"invalid epistemic_status: {self.epistemic_status!r}")
@@ -366,7 +366,7 @@ class KnowledgeClaim:
         if not self.id:
             object.__setattr__(self, "id", _generate_id("KNO", id_provider))
         _validate_id(self.id, "KNO")
-        if self.state not in VALID_KNOWLEDGE_STATES:
+        if not isinstance(self.state, str) or self.state not in VALID_KNOWLEDGE_STATES:
             raise ValueError(
                 f"state must be one of {sorted(VALID_KNOWLEDGE_STATES)}, got {self.state!r}"
             )
@@ -401,7 +401,7 @@ class KnowledgeClaim:
             raise ValueError("authorising contract/interface ID is required")
         owner = owner.strip()
         contract_id = contract_id.strip()
-        if new_state not in VALID_KNOWLEDGE_STATES:
+        if not isinstance(new_state, str) or new_state not in VALID_KNOWLEDGE_STATES:
             raise ValueError(f"Invalid state: {new_state!r}")
         allowed = LEGAL_TRANSITIONS.get(self.state, frozenset())
         if new_state not in allowed:
@@ -422,13 +422,13 @@ class KnowledgeClaim:
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
-        if not self.id:
+        if not isinstance(self.id, str) or not self.id.strip():
             errors.append("id is required")
-        if self.state not in VALID_KNOWLEDGE_STATES:
+        if not isinstance(self.state, str) or self.state not in VALID_KNOWLEDGE_STATES:
             errors.append(f"invalid state: {self.state!r}")
-        if not self.scope:
+        if not isinstance(self.scope, str) or not self.scope.strip():
             errors.append("scope is required")
-        if not self.owner:
+        if not isinstance(self.owner, str) or not self.owner.strip():
             errors.append("owner is required")
         for field_name in ("created_at", "updated_at"):
             value = getattr(self, field_name)
@@ -519,7 +519,7 @@ class AuditRecord:
     details: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
-        if not self.id:
+        if not isinstance(self.id, str) or not self.id.strip():
             object.__setattr__(self, "id", _generate_id("AUD", id_provider))
         _validate_id(self.id, "AUD")
         if not isinstance(self.timestamp, datetime) or self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:
@@ -530,17 +530,17 @@ class AuditRecord:
 
     def validate(self) -> tuple[bool, list[str]]:
         errors: list[str] = []
-        if not self.id:
+        if not isinstance(self.id, str) or not self.id.strip():
             errors.append("id is required")
-        if not self.record_type:
+        if not isinstance(self.record_type, str) or not self.record_type.strip():
             errors.append("record_type is required")
-        if not self.record_id:
+        if not isinstance(self.record_id, str) or not self.record_id.strip():
             errors.append("record_id is required")
-        if not self.action:
+        if not isinstance(self.action, str) or not self.action.strip():
             errors.append("action is required")
-        if not self.caller_identity:
+        if not isinstance(self.caller_identity, str) or not self.caller_identity.strip():
             errors.append("caller_identity is required")
-        if not self.authorising_interface:
+        if not isinstance(self.authorising_interface, str) or not self.authorising_interface.strip():
             errors.append("authorising_interface is required")
         return (len(errors) == 0, errors)
 

@@ -774,7 +774,10 @@ def enforce_evidence(record: EvidenceRecord) -> List[EnforcementResult]:
     results.extend(enforce_law_002_identity_continuity(record.id, record.source))
     results.extend(enforce_evidence_integrity(record))
     results.extend(enforce_law_007_simulation_segregation(record.epistemic_status))
-    has_record = bool(record.id) and bool(record.source)
+    has_record = (
+        isinstance(record.id, str) and bool(record.id.strip())
+        and isinstance(record.source, str) and bool(record.source.strip())
+    )
     results.append(EnforcementResult(
         "LAW-008",
         has_record,

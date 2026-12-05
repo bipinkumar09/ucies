@@ -131,6 +131,21 @@ def test_epistemic_predicate_fails_closed_on_malformed_runtime_value():
     assert not enforce_epistemic_status(item)[0].predicate_passed
 
 
+def test_model_validation_rejects_whitespace_required_fields():
+    assert not create_item(name=" ").validate()[0]
+    assert not create_evidence(source=" ").validate()[0]
+    assert not create_knowledge(scope=" ").validate()[0]
+    assert not create_audit(caller_identity=" ").validate()[0]
+
+
+def test_knowledge_model_rejects_unhashable_state_values_cleanly():
+    with pytest.raises(ValueError, match="state must be"):
+        create_knowledge(state=[])
+    claim = create_knowledge()
+    with pytest.raises(ValueError, match="Invalid state"):
+        claim.transition([], "owner", "contract")
+
+
 def test_acquired_item_is_an_immutable_snapshot():
     context = {"domain": {"name": "Jyotish"}}
     item = create_item(context=context)
@@ -1065,6 +1080,13 @@ def test_enforce_law_024_accountability():
     results = enforce_law_024_accountability(bad_record)
     assert not results[0].candidate_passed
     assert not enforce_law_024_accountability(create_audit(caller_identity=" "))[0].predicate_passed
+
+
+def test_evidence_aggregate_rejects_whitespace_source():
+    assert not next(
+        result for result in enforce_evidence(create_evidence(source=" "))
+        if result.law_id == "LAW-008"
+    ).predicate_passed
 
 
 def test_knowledge_state_does_not_claim_evidence_is_uncontaminated():
