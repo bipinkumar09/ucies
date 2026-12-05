@@ -291,7 +291,9 @@ def test_terminal_states_have_no_outgoing():
 
 def test_same_class_access_passes():
     results = enforce_no_cross_class_access(MemoryClass.MEM_E, MemoryClass.MEM_E)
-    assert results[0].candidate_passed
+    assert results[0].predicate_passed
+    assert results[0].law_id == "CONTROL-SAME-CLASS-ACCESS"
+    assert not results[0].candidate_passed
 
 
 def test_cross_class_access_fails():
@@ -508,7 +510,8 @@ def test_law_002_missing_owner_fails():
 
 def test_law_034_same_class_passes():
     results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_E)
-    assert results[0].candidate_passed
+    assert results[0].predicate_passed
+    assert not results[0].candidate_passed
 
 
 def test_law_034_different_class_fails():
@@ -525,7 +528,9 @@ def test_law_036_gate_passed_passes():
     gate.mark_passed(evidence_refs=["EVIDENCE-001"], assessed_by="assessor",
                      independent_reviewer_id="reviewer")
     results = enforce_law_036_assessment_supremacy(gate)
-    assert results[0].candidate_passed
+    assert not results[0].predicate_passed
+    assert not results[0].candidate_passed
+    assert "unauthenticated" in results[0].message
 
 
 def test_law_036_gate_not_passed_fails():
@@ -1076,7 +1081,9 @@ def test_enforce_law_024_accountability():
     from ucies.enforce import enforce_law_024_accountability
     record = create_audit()
     results = enforce_law_024_accountability(record)
-    assert results[0].candidate_passed
+    assert not results[0].predicate_passed
+    assert not results[0].candidate_passed
+    assert "not verified identity" in results[0].message
 
     bad_record = create_audit(caller_identity="")
     results = enforce_law_024_accountability(bad_record)

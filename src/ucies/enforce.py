@@ -58,11 +58,11 @@ _LAW_IMPLEMENTATION_STATUS: Mapping[str, str] = MappingProxyType({
     "LAW-013": "not_implemented", "LAW-014": "not_implemented", "LAW-015": "not_implemented",
     "LAW-016": "not_implemented", "LAW-017": "not_implemented", "LAW-018": "not_implemented",
     "LAW-019": "not_implemented", "LAW-020": "not_implemented", "LAW-021": "not_implemented",
-    "LAW-022": "not_implemented", "LAW-023": "not_implemented", "LAW-024": "partial",
+    "LAW-022": "not_implemented", "LAW-023": "not_implemented", "LAW-024": "not_implemented",
     "LAW-025": "not_implemented", "LAW-026": "not_implemented", "LAW-027": "not_implemented",
     "LAW-028": "not_implemented", "LAW-029": "not_implemented", "LAW-030": "not_implemented",
     "LAW-031": "not_implemented", "LAW-032": "not_implemented", "LAW-033": "not_implemented",
-    "LAW-034": "partial", "LAW-035": "not_implemented", "LAW-036": "partial",
+    "LAW-034": "not_implemented", "LAW-035": "not_implemented", "LAW-036": "not_implemented",
 })
 
 # =====================================================================
@@ -298,11 +298,11 @@ def enforce_knowledge_state(claim: KnowledgeClaim) -> List[EnforcementResult]:
 def enforce_no_cross_class_access(
     reading_class: MemoryClass, writing_class: MemoryClass
 ) -> List[EnforcementResult]:
-    """LAW-034: No direct cross-class joins at storage layer."""
+    """Legacy memory-class comparison; it does not verify LAW-034 storage authorization."""
     valid_classes = isinstance(reading_class, MemoryClass) and isinstance(writing_class, MemoryClass)
     same = valid_classes and reading_class == writing_class
     return [EnforcementResult(
-        "LAW-034",
+        "CONTROL-SAME-CLASS-ACCESS",
         bool(same),
         "" if same else (
             f"Cross-class access: {reading_class.value} -> {writing_class.value} "
@@ -597,17 +597,16 @@ def enforce_law_022_data_protection() -> List[EnforcementResult]:
 
 
 def enforce_law_024_accountability(record: AuditRecord) -> List[EnforcementResult]:
-    """LAW-024 (defined, EC-024): Every action has an accountable party."""
-    results: List[EnforcementResult] = []
+    """Check presence only; no verified principal binding is available here."""
     has_caller = isinstance(record.caller_identity, str) and bool(record.caller_identity.strip())
     has_interface = isinstance(record.authorising_interface, str) and bool(record.authorising_interface.strip())
-    results.append(EnforcementResult(
+    return [EnforcementResult(
         "LAW-024",
-        has_caller and has_interface,
-        "" if (has_caller and has_interface)
-        else "Accountability breach: missing caller identity or authorising interface",
-    ))
-    return results
+        False,
+        "Caller/interface presence is not verified identity or authority evidence; principal binding is not implemented"
+        if has_caller and has_interface
+        else "Accountability evidence is missing caller identity or authorising interface",
+    )]
 
 
 def enforce_law_026_no_unauthorised_delegation(
@@ -720,17 +719,18 @@ def enforce_law_032_no_cross_domain_contamination(
 def enforce_law_034_responsibility_separation(
     reader_class: MemoryClass, writer_class: MemoryClass
 ) -> List[EnforcementResult]:
-    """LAW-034 (defined, EC-034): Responsibility separation — each capability responsible for its own data."""
+    """Legacy storage-class comparison; full LAW-034 control remains unimplemented."""
     return enforce_no_cross_class_access(reader_class, writer_class)
 
 
 def enforce_law_036_assessment_supremacy(gate: CACAGate) -> List[EnforcementResult]:
-    """LAW-036: Require a current evidence-backed gate with independent review."""
+    """Local gate-shape check; identities/evidence are not authenticated here."""
     gate_passed = isinstance(gate, CACAGate) and gate.is_valid()
     return [EnforcementResult(
         "LAW-036",
-        gate_passed,
-        "" if gate_passed else "Operation attempted without passed CACA gate",
+        False,
+        "Gate fields are present but reviewer identities and evidence references are unauthenticated"
+        if gate_passed else "Operation attempted without a validly shaped passed CACA gate",
     )]
 
 
