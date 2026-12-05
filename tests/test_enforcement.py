@@ -115,7 +115,7 @@ def create_audit(**kwargs) -> AuditRecord:
 def test_valid_epistemic_status_passes():
     item = create_item(epistemic_status="OBSERVED")
     results = enforce_epistemic_status(item)
-    assert all(r.passed for r in results)
+    assert all(r.candidate_passed for r in results)
 
 
 def test_invalid_epistemic_status_raises():
@@ -170,12 +170,12 @@ def test_terminal_states_have_no_outgoing():
 
 def test_same_class_access_passes():
     results = enforce_no_cross_class_access(MemoryClass.MEM_E, MemoryClass.MEM_E)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_cross_class_access_fails():
     results = enforce_no_cross_class_access(MemoryClass.MEM_E, MemoryClass.MEM_K)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 def test_all_7_memory_classes_exist():
@@ -190,17 +190,17 @@ def test_all_7_memory_classes_exist():
 
 def test_single_owner_passes():
     results = enforce_single_owner("test-id", ["owner1"])
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_multiple_owners_fails():
     results = enforce_single_owner("test-id", ["owner1", "owner2"])
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 def test_no_owners_fails():
     results = enforce_single_owner("test-id", [])
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -210,13 +210,13 @@ def test_no_owners_fails():
 def test_valid_item_passes_traceability():
     item = create_item()
     results = enforce_traceability(item)
-    assert all(r.passed for r in results)
+    assert all(r.candidate_passed for r in results)
 
 
 def test_missing_source_fails_traceability():
     item = create_item(source="")
     results = enforce_traceability(item)
-    assert not all(r.passed for r in results)
+    assert not all(r.candidate_passed for r in results)
 
 
 # ---------------------------------------------------------------------------
@@ -227,13 +227,13 @@ def test_valid_evidence_passes_hash_check():
     record = create_evidence()
     results = enforce_evidence_integrity(record)
     hash_checks = [r for r in results if "HASH" in r.law_id]
-    assert all(r.passed for r in hash_checks)
+    assert all(r.candidate_passed for r in hash_checks)
 
 
 def test_missing_source_fails():
     record = create_evidence(source="")
     results = enforce_evidence_integrity(record)
-    assert not all(r.passed for r in results)
+    assert not all(r.candidate_passed for r in results)
 
 
 # ---------------------------------------------------------------------------
@@ -244,21 +244,21 @@ def test_valid_supersession_passes():
     current = create_knowledge(id="KNO-0001")
     superseding = create_knowledge(id="KNO-0002", supersession_links=["KNO-0001"])
     results = enforce_supersession(current, superseding)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_missing_supersession_link_fails():
     current = create_knowledge(id="KNO-0003")
     superseding = create_knowledge(id="KNO-0004", supersession_links=[])
     results = enforce_supersession(current, superseding)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 def test_supersession_requires_link_to_exact_prior_claim():
     current = create_knowledge(id="KNO-0005")
     superseding = create_knowledge(id="KNO-0006", supersession_links=["KNO-OTHER"])
     results = enforce_supersession(current, superseding)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -267,17 +267,17 @@ def test_supersession_requires_link_to_exact_prior_claim():
 
 def test_evidence_is_permanent():
     results = enforce_retention("evidence", MemoryClass.MEM_E, 999)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_working_memory_is_session_scoped():
     results = enforce_retention("working", MemoryClass.MEM_W, 0)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_working_memory_with_days_fails():
     results = enforce_retention("working", MemoryClass.MEM_W, 10)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -287,13 +287,13 @@ def test_working_memory_with_days_fails():
 def test_law_001_with_owner_passes():
     item = create_item()
     results = enforce_law_001_sovereign_purpose(item)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_law_001_without_owner_fails():
     item = create_item(owner="")
     results = enforce_law_001_sovereign_purpose(item)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -302,17 +302,17 @@ def test_law_001_without_owner_fails():
 
 def test_law_002_valid_identity_passes():
     results = enforce_law_002_identity_continuity("test-id", "test-owner")
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_law_002_missing_id_fails():
     results = enforce_law_002_identity_continuity("", "test-owner")
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 def test_law_002_missing_owner_fails():
     results = enforce_law_002_identity_continuity("test-id", "")
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -321,12 +321,12 @@ def test_law_002_missing_owner_fails():
 
 def test_law_034_same_class_passes():
     results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_E)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_law_034_different_class_fails():
     results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_K)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -338,13 +338,13 @@ def test_law_036_gate_passed_passes():
     gate.mark_passed(evidence_refs=["EVIDENCE-001"], assessed_by="assessor",
                      independent_reviewer_id="reviewer")
     results = enforce_law_036_assessment_supremacy(gate)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_law_036_gate_not_passed_fails():
     gate = CACAGate("G01", "Test gate")
     results = enforce_law_036_assessment_supremacy(gate)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 # ---------------------------------------------------------------------------
@@ -538,7 +538,29 @@ def test_knowledge_claim_to_dict():
 def test_enforcement_result_to_dict():
     result = EnforcementResult("LAW-001", True, "ok")
     d = result.to_dict()
-    assert d == {"law": "LAW-001", "passed": True, "message": "ok", "detail": {}}
+    assert d == {
+        "law": "LAW-001",
+        "passed": False,
+        "candidate_passed": True,
+        "registry_status": "principle_only",
+        "message": "ok",
+        "detail": {},
+    }
+
+
+def test_candidate_law_predicate_does_not_claim_effective_compliance():
+    draft = EnforcementResult("LAW-003", True, "candidate predicate matched")
+    principle = EnforcementResult("LAW-022", True, "candidate predicate matched")
+    unknown = EnforcementResult("LAW-999", True, "unregistered law")
+
+    assert draft.candidate_passed is True
+    assert draft.passed is False
+    assert draft.registry_status == "defined"
+    assert principle.candidate_passed is True
+    assert principle.passed is False
+    assert principle.registry_status == "principle_only"
+    assert unknown.passed is False
+    assert unknown.registry_status == "not_a_registry_law"
 
 
 def test_enforcement_result_repr():
@@ -587,7 +609,7 @@ def test_evidence_digest_detects_mutated_fields():
     valid, errors = record.validate()
     assert not valid
     assert "integrity_hash does not match canonical evidence fields" in errors
-    assert not all(result.passed for result in enforce_evidence_integrity(record))
+    assert not all(result.candidate_passed for result in enforce_evidence_integrity(record))
 
 
 def test_imported_wrong_evidence_digest_is_not_replaced():
@@ -624,59 +646,59 @@ def test_disputed_can_return_to_assessment():
 
 def test_retention_for_knowledge():
     results = enforce_retention("knowledge", MemoryClass.MEM_K, 999)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_enforce_law_024_accountability():
     from ucies.enforce import enforce_law_024_accountability
     record = create_audit()
     results = enforce_law_024_accountability(record)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
     bad_record = create_audit(caller_identity="")
     results = enforce_law_024_accountability(bad_record)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 def test_enforce_law_031_cross_domain():
     from ucies.enforce import enforce_law_031_no_cross_domain_leakage
     results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_b", True)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
     results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_b", False)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
     results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_a", False)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
 
 def test_enforce_law_032_cross_domain_contamination():
     from ucies.enforce import enforce_law_032_no_cross_domain_contamination
     results = enforce_law_032_no_cross_domain_contamination("domain_a", "domain_b", True)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
     results = enforce_law_032_no_cross_domain_contamination("domain_a", "domain_b", False)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 def test_enforce_law_008_acquisition_governance():
     from ucies.enforce import enforce_law_008_acquisition_governance
     item = create_item()
     results = enforce_law_008_acquisition_governance(item)
-    assert results[0].passed
+    assert results[0].candidate_passed
 
     item = create_item(source="")
     results = enforce_law_008_acquisition_governance(item)
-    assert not results[0].passed
+    assert not results[0].candidate_passed
 
 
 def test_enforce_law_019_no_false_completeness():
     from ucies.enforce import enforce_law_019_no_false_completeness
     results = enforce_law_019_no_false_completeness("UNKNOWN")
-    assert results[0].passed  # structural pass
+    assert results[0].candidate_passed  # structural pass
 
 
 def test_enforce_law_007_simulation_segregation():
     from ucies.enforce import enforce_law_007_simulation_segregation
     results = enforce_law_007_simulation_segregation("SIMULATED")
-    assert results[0].passed  # structural pass
+    assert results[0].candidate_passed  # structural pass

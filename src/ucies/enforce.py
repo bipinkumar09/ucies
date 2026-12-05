@@ -1,9 +1,11 @@
-"""UCIES enforcement engine — every law in registry/laws.yaml checked at runtime.
+"""UCIES pilot enforcement predicates.
 
-Mechanism-backed laws do real checks; principle-only laws return structural
-checks with deferral messaging until ISS-003 (full specification) closes.
-
-All 36 laws (LAW-001 .. LAW-036) are covered.
+The registry currently marks all laws as draft-defined or principle-only and
+the registry itself as adoption-pending. ``candidate_passed`` means only that
+the local predicate matched; ``passed`` remains false until an authoritative
+law registry state is adopted. These checks are not a production authorization.
+The aggregate helpers run the checks implemented for their input type; they do
+not claim complete coverage of every law.
 """
 
 from __future__ import annotations
@@ -22,6 +24,24 @@ from .gates import CACAGate
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Tuple
 
+# Kept in sync with registry/laws.yaml by scripts/validate_registries.py.  The
+# runtime library is installable without repository files, so it cannot safely
+# discover policy state from a checkout-relative path.
+_LAW_REGISTRY_STATUS: Dict[str, str] = {
+    "LAW-001": "principle_only", "LAW-002": "principle_only", "LAW-003": "defined",
+    "LAW-004": "principle_only", "LAW-005": "principle_only", "LAW-006": "defined",
+    "LAW-007": "defined", "LAW-008": "principle_only", "LAW-009": "principle_only",
+    "LAW-010": "defined", "LAW-011": "principle_only", "LAW-012": "principle_only",
+    "LAW-013": "principle_only", "LAW-014": "principle_only", "LAW-015": "defined",
+    "LAW-016": "defined", "LAW-017": "principle_only", "LAW-018": "principle_only",
+    "LAW-019": "defined", "LAW-020": "defined", "LAW-021": "defined",
+    "LAW-022": "principle_only", "LAW-023": "principle_only", "LAW-024": "defined",
+    "LAW-025": "principle_only", "LAW-026": "principle_only", "LAW-027": "principle_only",
+    "LAW-028": "principle_only", "LAW-029": "principle_only", "LAW-030": "defined",
+    "LAW-031": "principle_only", "LAW-032": "principle_only", "LAW-033": "defined",
+    "LAW-034": "defined", "LAW-035": "defined", "LAW-036": "defined",
+}
+
 # =====================================================================
 # Result type
 # =====================================================================
@@ -30,7 +50,9 @@ from typing import List, Optional, Dict, Tuple
 class EnforcementResult:
     """Outcome of a single enforcement check."""
 
-    __slots__ = ("law_id", "passed", "message", "detail")
+    __slots__ = (
+        "law_id", "passed", "candidate_passed", "registry_status", "message", "detail"
+    )
 
     def __init__(
         self,
@@ -40,7 +62,11 @@ class EnforcementResult:
         detail: Optional[dict] = None,
     ) -> None:
         self.law_id = law_id
-        self.passed = passed
+        self.candidate_passed = passed
+        self.registry_status = _LAW_REGISTRY_STATUS.get(law_id, "not_a_registry_law")
+        # Draft and principle-only controls are useful candidate predicates,
+        # but cannot be represented as operative legal/policy compliance.
+        self.passed = passed and self.registry_status == "adopted"
         self.message = message
         self.detail = detail or {}
 
@@ -48,12 +74,16 @@ class EnforcementResult:
         return {
             "law": self.law_id,
             "passed": self.passed,
+            "candidate_passed": self.candidate_passed,
+            "registry_status": self.registry_status,
             "message": self.message,
             "detail": self.detail,
         }
 
     def __repr__(self) -> str:
-        status = "PASS" if self.passed else "FAIL"
+        status = "PASS" if self.passed else (
+            "CANDIDATE_PASS" if self.candidate_passed else "FAIL"
+        )
         return f"EnforcementResult({self.law_id}: {status})"
 
 
@@ -598,7 +628,12 @@ def enforce_law_036_assessment_supremacy(gate: CACAGate) -> List[EnforcementResu
 
 
 def enforce_all(item: AcquiredItem) -> List[EnforcementResult]:
-    """Run ALL applicable law checks on an AcquiredItem."""
+    """Run currently implemented candidate checks for an AcquiredItem.
+
+    This is not complete law coverage; inspect the registry and each result's
+    ``passed`` for policy decisions; ``candidate_passed`` is only a local
+    predicate result and is not an authorization.
+    """
     results: List[EnforcementResult] = []
     results.extend(enforce_law_001_sovereign_purpose(item))
     results.extend(enforce_law_002_identity_continuity(item.id, item.owner))

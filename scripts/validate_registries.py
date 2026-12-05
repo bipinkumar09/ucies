@@ -78,6 +78,21 @@ def main():
         warn(f"laws: {len(laws)} total, {principle} principle_only, {enforced} enforced "
              "(principle_only items are ISS-003 work, reported not hidden)")
 
+        # Runtime packages cannot rely on a repository-relative YAML file, so
+        # enforce.py carries an installable status snapshot. Fail CI on drift.
+        enforcement_source = (ROOT / "src" / "ucies" / "enforce.py").read_text(encoding="utf-8")
+        runtime_status = dict(re.findall(r'"(LAW-\d{3})": "(defined|principle_only|adopted)"', enforcement_source))
+        registry_status = {law["id"]: law.get("status", "") for law in laws if "id" in law}
+        if runtime_status != registry_status:
+            missing = sorted(set(registry_status) - set(runtime_status))
+            extra = sorted(set(runtime_status) - set(registry_status))
+            changed = sorted(
+                law_id for law_id in set(runtime_status) & set(registry_status)
+                if runtime_status[law_id] != registry_status[law_id]
+            )
+            fail(4, f"runtime law-status snapshot differs from registry: missing={missing}, "
+                    f"extra={extra}, status_mismatch={changed}")
+
     # --- Check 2: ownership uniqueness (Rule 4) ---
     own_text = read_yaml_simple(REG / "ownership.yaml")
     if own_text is not None:
