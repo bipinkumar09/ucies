@@ -392,7 +392,9 @@ def test_valid_supersession_passes():
     current = create_knowledge(id="KNO-00000000-0000-4000-8000-000000000001")
     superseding = create_knowledge(id="KNO-00000000-0000-4000-8000-000000000002", supersession_links=["KNO-00000000-0000-4000-8000-000000000001"])
     results = enforce_supersession(current, superseding)
-    assert results[0].candidate_passed
+    assert results[0].predicate_passed
+    assert results[0].law_id == "CONTROL-SUPERSESSION-LINK"
+    assert not results[0].candidate_passed
 
 
 def test_missing_supersession_link_fails():
@@ -816,6 +818,17 @@ def test_enforcement_result_rejects_malformed_status_inputs(
         EnforcementResult(
             law_id, predicate, message, implementation_status=implementation_status
         )
+
+
+@pytest.mark.parametrize(
+    "law_id,implementation_status",
+    [("LAW-035", "partial"), ("LAW-003", "verified"), ("LAW-006", "verified")],
+)
+def test_enforcement_result_cannot_promote_registered_implementation_status(
+    law_id, implementation_status
+):
+    with pytest.raises(ValueError, match="cannot exceed the registered baseline"):
+        EnforcementResult(law_id, True, implementation_status=implementation_status)
 
 
 def test_enforcement_result_and_nested_detail_cannot_be_tampered_with():

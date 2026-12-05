@@ -116,6 +116,15 @@ class EnforcementResult:
             "not_implemented", "partial", "verified", "internal_control"
         }:
             raise ValueError(f"invalid implementation status: {implementation}")
+        if registered_law:
+            baseline = _LAW_IMPLEMENTATION_STATUS[law_id]
+            status_rank = {"not_implemented": 0, "partial": 1, "verified": 2}
+            if implementation not in status_rank or status_rank[implementation] > status_rank[baseline]:
+                raise ValueError(
+                    f"implementation status for {law_id} cannot exceed the registered baseline {baseline}"
+                )
+        elif known_internal_control and implementation != "internal_control":
+            raise ValueError("internal-control status is fixed by the runtime registry")
         registry_status = _LAW_REGISTRY_STATUS.get(law_id, "not_a_registry_law")
         # A raw predicate for an unimplemented control is not a candidate pass.
         candidate_passed = (registered_law or known_internal_control) and passed and implementation in {
@@ -410,10 +419,10 @@ def enforce_supersession(
 
     has_link = current.id in superseding.supersession_links
     results.append(EnforcementResult(
-        "LAW-015",
+        "CONTROL-SUPERSESSION-LINK",
         has_link,
-        "" if has_link else "Supersession without link",
-        implementation_status="partial",
+        "Exact predecessor link present; durable historical retention is not verified"
+        if has_link else "Supersession without link",
     ))
 
     return results
