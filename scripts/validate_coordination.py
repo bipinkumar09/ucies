@@ -137,6 +137,22 @@ def validate_aggregate_pr_paths(files, work_items, artifacts):
     return errors
 
 
+def integration_validation_scope(item, head_data, base_data):
+    """Use only base-registered integration claims once a ledger is established."""
+    if base_data is None:
+        return item.get("integration_branch") is True, head_data, []
+
+    base_item = next((work for work in base_data.get("work_items", []) if work.get("id") == item.get("id")), None)
+    base_integration = bool(base_item and base_item.get("integration_branch") is True)
+    head_integration = item.get("integration_branch") is True
+    errors = []
+    if head_integration != base_integration:
+        errors.append("integration-branch designation must already exist on the PR base")
+    if base_integration and head_data != base_data:
+        errors.append("integration PR cannot add or change coordination claims; use an allocation or coordination PR")
+    return base_integration, base_data if base_integration else head_data, errors
+
+
 def validate_coordination_transition(base_item, head_item, base_evidence, head_evidence):
     """Prevent a ledger-only update from weakening its registered work claim."""
     errors = []
@@ -469,18 +485,9 @@ def main():
             files = changed_files(args.base_ref, args.head_ref)
             item = claim_matches[0]
             base_data = read_git_json(args.base_ref, "registry/coordination.json")
-            aggregate_integration = item.get("integration_branch") is True
-            coverage_data = data
-            if base_data is not None:
-                base_item = next((w for w in base_data.get("work_items", []) if w.get("id") == item.get("id")), None)
-                base_integration = bool(base_item and base_item.get("integration_branch") is True)
-                if aggregate_integration != base_integration:
-                    fail("integration-branch designation must already exist on the PR base")
-                if base_integration:
-                    if base_data != data:
-                        fail("integration PR cannot add or change coordination claims; use an allocation or coordination PR")
-                    aggregate_integration = True
-                    coverage_data = base_data
+            aggregate_integration, coverage_data, integration_errors = integration_validation_scope(item, data, base_data)
+            for error in integration_errors:
+                fail(error)
             if coordination_matches:
                 if files != ["registry/coordination.json"]:
                     fail("coordination status PR may change only registry/coordination.json")

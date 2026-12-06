@@ -11,6 +11,7 @@ import pytest
 from scripts.validate_registries import collect_json_ids, is_namespaced_registry_id
 from scripts.validate_coordination import (
     branch_claim_matches,
+    integration_validation_scope,
     validate_aggregate_pr_paths,
     validate_coordination_ledger_transition,
     validate_coordination_transition,
@@ -1237,6 +1238,31 @@ def test_aggregate_integration_requires_artifact_to_be_declared_by_its_lease_own
     errors = validate_aggregate_pr_paths(["src/child.py"], work_items, artifacts)
 
     assert any("not declared by its lease owner WI-ONE" in error for error in errors)
+
+
+def test_integration_mode_requires_base_registration_and_immutable_ledger():
+    base_item = {"id": "WI-INTEGRATION-001", "integration_branch": True}
+    base = {"work_items": [base_item], "artifacts": []}
+
+    registered, trusted_data, errors = integration_validation_scope(base_item, base, base)
+    assert registered is True
+    assert trusted_data is base
+    assert errors == []
+
+    forged = {"id": "WI-INTEGRATION-001", "integration_branch": True}
+    registered, _, errors = integration_validation_scope(forged, {"work_items": [forged]}, None)
+    assert registered is True  # Bootstrap mode is untrusted until the bootstrap PR merges.
+    assert errors == []
+
+    new_flag = {"id": "WI-INTEGRATION-001", "integration_branch": True}
+    registered, _, errors = integration_validation_scope(new_flag, {"work_items": [new_flag]}, {"work_items": [{"id": "WI-INTEGRATION-001"}]})
+    assert registered is False
+    assert any("must already exist on the PR base" in error for error in errors)
+
+    changed_ledger = {"work_items": [base_item], "artifacts": [{"id": "ART-NEW"}]}
+    registered, _, errors = integration_validation_scope(base_item, changed_ledger, base)
+    assert registered is True
+    assert any("cannot add or change coordination claims" in error for error in errors)
 
 
 def test_branch_claim_is_bound_to_registered_repository_identity():
