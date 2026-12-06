@@ -98,6 +98,16 @@
       ]
     },
     {
+      "id": "P14-06-REQ-002",
+      "statement": "Provide a bounded application service that accepts only an authorization-bound tenant context, checks its exact action and record resource for each storage operation, resolves actor identifiers through an injected authority-owned mapper, and delegates to the existing tenant-scoped record store. The service does not authenticate requests, select or configure a real identity provider, or enable product traffic.",
+      "verification": "Automated tests with controlled authorization contexts, actor-mapper and storage doubles must show that scope mismatches, expired contexts, invalid mapper results, and provider failures stop before storage access; valid append/read calls must carry the authorized tenant and mapped actor. Live identity, API, row-level security, key management, and production integration remain blockers.",
+      "artifact_ids": [
+        "P14-06B-ART-001",
+        "P14-06B-ART-002",
+        "P14-06B-ART-003"
+      ]
+    },
+    {
       "id": "ISS-001-SCOPE",
       "statement": "ISS-001 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
       "artifact_ids": [
@@ -449,6 +459,33 @@
       "semantic_dedup_review": "pending",
       "requirement_ids": [
         "P14-06-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-06B-ART-001",
+      "path": "src/ucies/authorized_storage.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-002"
+      ]
+    },
+    {
+      "id": "P14-06B-ART-002",
+      "path": "tests/test_authorized_storage.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-002"
+      ]
+    },
+    {
+      "id": "P14-06B-ART-003",
+      "path": "docs/decisions/ADR-010-authorized-storage-service.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-002"
       ]
     },
     {
@@ -1053,6 +1090,58 @@
         "No named human or organizational owner, tenant membership source, role policy, service identity, or AI-agent identity is assigned or registered.",
         "Provider-backed token/session verification, recovery, delegation, revocation, API enforcement, storage-context integration, live PostgreSQL RLS, and adversarial end-to-end tests are outside this interface slice.",
         "No production use or authorization claim is supported; independent review is not requested for this bounded step."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-06B-AUTHORIZED-STORAGE-001",
+      "scope": [
+        "P14-06-REQ-002"
+      ],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-06b-authorized-storage",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-06b-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "1a2179f42daf731789665e6963a01b84f8ce077e",
+      "depends_on": [],
+      "code_dependencies": [
+        {
+          "work_item_id": "WI-UCIES-P14-05A-PERSISTENCE-FOUNDATION-001",
+          "artifact_ids": [
+            "P14-05-ART-001"
+          ]
+        },
+        {
+          "work_item_id": "WI-UCIES-P14-06A-IDENTITY-BOUNDARY-001",
+          "artifact_ids": [
+            "P14-06-ART-001"
+          ]
+        }
+      ],
+      "owned_paths": [
+        "src/ucies/authorized_storage.py",
+        "tests/test_authorized_storage.py",
+        "docs/decisions/ADR-010-authorized-storage-service.md"
+      ],
+      "acceptance": [
+        "Expose append and latest-read service operations only through an AuthorizedTenantContext; derive tenant identity exclusively from that context and check unexpired action, resource, and purpose scope before storage access.",
+        "Require an injected actor-reference mapper that returns a validated non-empty storage actor ID; do not invent an identity-to-actor namespace or persist credentials and raw claims.",
+        "Fail closed before the store is called for scope mismatch, expired context, mapper error or invalid result, and invalid record identity/payload; valid calls use the existing RecordStore port.",
+        "Use controlled test doubles only and document that provider-backed authentication, identity governance, HTTP/API integration, PostgreSQL RLS verification, production keys, and product traffic remain out of scope."
+      ],
+      "artifact_ids": [
+        "P14-06B-ART-001",
+        "P14-06B-ART-002",
+        "P14-06B-ART-003"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "Identity provider, trust roots, tenant membership authority, purpose policy, actor-reference namespace/authority, and formal provider agreements are not configured.",
+        "No live PostgreSQL row-level security, production key management, authenticated HTTP/API wiring, or end-to-end authorization verification is included.",
+        "Export/deletion, backup/restore, operational monitoring, and product-specific retention decisions remain open; do not enable product traffic from this interface slice."
       ],
       "acceptance_results": [],
       "review_dispositions": []
