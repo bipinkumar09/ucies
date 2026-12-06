@@ -22,6 +22,27 @@ class GateStatus(Enum):
     EXPIRED = "expired"
 
 
+GATE_DEFINITIONS = (
+    ("G01", "Constitutional alignment"),
+    ("G02", "Context assimilation"),
+    ("G03", "Ontology and semantic consistency"),
+    ("G04", "Requirement completeness"),
+    ("G05", "Canonical ownership"),
+    ("G06", "Duplicate detection"),
+    ("G07", "Responsibility and overlap resolution"),
+    ("G08", "Dependency completeness"),
+    ("G09", "Interface and integration completeness"),
+    ("G10", "Data and knowledge integrity"),
+    ("G11", "Lifecycle and state completeness"),
+    ("G12", "Security and privacy"),
+    ("G13", "Safety, rights and legal constraints"),
+    ("G14", "Validation and reproducibility"),
+    ("G15", "Operational and recovery readiness"),
+    ("G16", "Registration, traceability and approval"),
+)
+_GATE_NAMES = dict(GATE_DEFINITIONS)
+
+
 @dataclass(slots=True)
 class CACAGate:
     """Single CACA gate with status and metadata."""
@@ -51,10 +72,9 @@ class CACAGate:
         if any(not isinstance(ref, str) or not ref.strip() for ref in self.evidence_refs):
             raise ValueError("evidence_refs must be a list or tuple of non-empty strings")
         object.__setattr__(self, "evidence_refs", tuple(ref.strip() for ref in self.evidence_refs))
-        if self.status == GateStatus.PASSED:
-            valid, errors = self.validate()
-            if not valid:
-                raise ValueError("PASSED gate has incomplete evidence: " + "; ".join(errors))
+        valid, errors = self.validate()
+        if not valid:
+            raise ValueError("Invalid gate: " + "; ".join(errors))
     
     def mark_passed(
         self,
@@ -81,6 +101,8 @@ class CACAGate:
         now = datetime.now(timezone.utc) if passed_at is None else passed_at
         if not isinstance(now, datetime) or now.tzinfo is None or now.utcoffset() is None:
             raise ValueError("passed_at must be timezone-aware")
+        if now > datetime.now(timezone.utc):
+            raise ValueError("passed_at cannot be in the future")
         if expires_at is not None and (
             not isinstance(expires_at, datetime)
             or expires_at.tzinfo is None
@@ -103,12 +125,22 @@ class CACAGate:
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError("blocked gate requires a non-empty reason")
         object.__setattr__(self, "status", GateStatus.BLOCKED)
+        object.__setattr__(self, "passed_at", None)
+        object.__setattr__(self, "expires_at", None)
+        object.__setattr__(self, "evidence_refs", ())
+        object.__setattr__(self, "assessed_by", None)
+        object.__setattr__(self, "independent_reviewer_id", None)
         object.__setattr__(self, "blocked_by", reason.strip())
         object.__setattr__(self, "notes", f"Blocked: {reason.strip()}")
     
     def mark_in_progress(self) -> None:
         """Mark gate as in progress."""
         object.__setattr__(self, "status", GateStatus.IN_PROGRESS)
+        object.__setattr__(self, "passed_at", None)
+        object.__setattr__(self, "expires_at", None)
+        object.__setattr__(self, "evidence_refs", ())
+        object.__setattr__(self, "assessed_by", None)
+        object.__setattr__(self, "independent_reviewer_id", None)
         object.__setattr__(self, "notes", f"In progress at {datetime.now(timezone.utc).isoformat()}")
     
     def check_expiry(self) -> bool:
@@ -121,7 +153,7 @@ class CACAGate:
             or self.expires_at.utcoffset() is None
         ):
             return False
-        if datetime.now(timezone.utc) > self.expires_at:
+        if datetime.now(timezone.utc) >= self.expires_at:
             object.__setattr__(self, "status", GateStatus.EXPIRED)
             object.__setattr__(self, "notes", f"Expired at {self.expires_at.isoformat()}")
             return True
@@ -155,10 +187,14 @@ class CACAGate:
         """Validate gate data."""
         errors: List[str] = []
         
-        if not self.id:
+        if not isinstance(self.id, str) or not self.id.strip():
             errors.append("Missing gate ID")
-        if not self.name:
+        elif self.id not in _GATE_NAMES:
+            errors.append("Unknown gate ID")
+        if not isinstance(self.name, str) or not self.name.strip():
             errors.append("Missing gate name")
+        elif isinstance(self.id, str) and self.id in _GATE_NAMES and self.name != _GATE_NAMES[self.id]:
+            errors.append("Gate name does not match the canonical registry")
         if not isinstance(self.status, GateStatus):
             errors.append("Invalid gate status")
         if self.status == GateStatus.PASSED and self.passed_at is None:
@@ -215,30 +251,13 @@ class CACAGateTracker:
     
     def _initialize_gates(self, gates: Dict[str, CACAGate]) -> None:
         """Initialize all 16 gates."""
-        gate_defs = [
-            ("G01", "Constitutional alignment"),
-            ("G02", "Context assimilation"),
-            ("G03", "Ontology and semantic consistency"),
-            ("G04", "Requirement completeness"),
-            ("G05", "Canonical ownership"),
-            ("G06", "Duplicate detection"),
-            ("G07", "Responsibility and overlap resolution"),
-            ("G08", "Dependency completeness"),
-            ("G09", "Interface and integration completeness"),
-            ("G10", "Data and knowledge integrity"),
-            ("G11", "Lifecycle and state completeness"),
-            ("G12", "Security and privacy"),
-            ("G13", "Safety, rights and legal constraints"),
-            ("G14", "Validation and reproducibility"),
-            ("G15", "Operational and recovery readiness"),
-            ("G16", "Registration, traceability and approval"),
-        ]
-        
-        for gid, name in gate_defs:
+        for gid, name in GATE_DEFINITIONS:
             gates[gid] = CACAGate(id=gid, name=name)
     
     def get_gate(self, gate_id: str) -> Optional[CACAGate]:
         """Get gate by ID (G01..G16)."""
+        if not isinstance(gate_id, str):
+            return None
         return self._gates.get(gate_id)
     
     def list_gates(self) -> List[CACAGate]:

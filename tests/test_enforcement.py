@@ -191,7 +191,7 @@ def test_governance_snapshots_do_not_expose_mutable_instance_dictionaries():
         create_item(), create_evidence(), create_knowledge(), create_audit(),
         EnforcementControl(id="EC-006", law_id="LAW-006", description="Evidence control"),
         EnforcementResult("LAW-003", False),
-        CACAGate("G01", "Test gate"), CACAGateTracker(),
+        CACAGate("G01", "Constitutional alignment"), CACAGateTracker(),
     ]
     for value in objects:
         assert not hasattr(value, "__dict__"), type(value).__name__
@@ -526,7 +526,7 @@ def test_law_034_different_class_fails():
 # ---------------------------------------------------------------------------
 
 def test_law_036_gate_passed_passes():
-    gate = CACAGate("G01", "Test gate")
+    gate = CACAGate("G01", "Constitutional alignment")
     gate.mark_passed(evidence_refs=["EVIDENCE-001"], assessed_by="assessor",
                      independent_reviewer_id="reviewer")
     results = enforce_law_036_assessment_supremacy(gate)
@@ -536,7 +536,7 @@ def test_law_036_gate_passed_passes():
 
 
 def test_law_036_gate_not_passed_fails():
-    gate = CACAGate("G01", "Test gate")
+    gate = CACAGate("G01", "Constitutional alignment")
     results = enforce_law_036_assessment_supremacy(gate)
     assert not results[0].candidate_passed
 
@@ -572,6 +572,13 @@ def test_gate_names_match_canonical_assessment_registry():
     assert [gate.name for gate in tracker.list_gates()] == expected
 
 
+def test_gate_constructor_rejects_noncanonical_id_and_name():
+    with pytest.raises(ValueError, match="Unknown gate ID"):
+        CACAGate("G17", "Extra gate")
+    with pytest.raises(ValueError, match="canonical registry"):
+        CACAGate("G01", "Not the canonical name")
+
+
 def test_gate_definitions_match_registry_file():
     registry = Path("registry/gates.yaml").read_text(encoding="utf-8")
     rows = []
@@ -593,7 +600,7 @@ def test_mark_gate_passed_works():
 
 
 def test_gate_state_cannot_be_rewritten_after_passing():
-    gate = CACAGate("G01", "Test gate")
+    gate = CACAGate("G01", "Constitutional alignment")
     gate.mark_passed(evidence_refs=["REPORT-001"], assessed_by="assessor",
                      independent_reviewer_id="reviewer")
     with pytest.raises(AttributeError, match="gate-controlled"):
@@ -606,12 +613,24 @@ def test_gate_state_cannot_be_rewritten_after_passing():
     assert gate.is_valid()
 
 
+def test_reopening_a_gate_clears_stale_pass_evidence():
+    gate = CACAGate("G01", "Constitutional alignment")
+    gate.mark_passed(evidence_refs=["REPORT-001"], assessed_by="assessor",
+                     independent_reviewer_id="reviewer")
+    gate.mark_in_progress()
+    assert gate.status == GateStatus.IN_PROGRESS
+    assert gate.passed_at is None
+    assert gate.evidence_refs == ()
+    assert gate.assessed_by is None
+    assert gate.independent_reviewer_id is None
+
+
 def test_gate_evidence_and_tracker_collection_are_read_only():
     tracker = CACAGateTracker()
     gate = tracker.get_gate("G01")
     assert gate is not None
     with pytest.raises(TypeError):
-        tracker.gates["G01"] = CACAGate("G01", "Replacement")
+        tracker.gates["G01"] = CACAGate("G01", "Constitutional alignment")
     gate.mark_passed(evidence_refs=[" REPORT-001 "], assessed_by=" assessor ",
                      independent_reviewer_id=" reviewer ")
     assert gate.evidence_refs == ("REPORT-001",)
@@ -621,7 +640,7 @@ def test_gate_evidence_and_tracker_collection_are_read_only():
 
 
 def test_gate_rejects_blank_evidence_and_whitespace_identity_collision():
-    gate = CACAGate("G01", "Test gate")
+    gate = CACAGate("G01", "Constitutional alignment")
     with pytest.raises(ValueError, match="evidence references"):
         gate.mark_passed(evidence_refs=["  "], assessed_by="assessor",
                          independent_reviewer_id="reviewer")
@@ -631,15 +650,25 @@ def test_gate_rejects_blank_evidence_and_whitespace_identity_collision():
 
 
 def test_gate_rejects_falsey_malformed_assessment_timestamp():
-    gate = CACAGate("G01", "Test gate")
+    gate = CACAGate("G01", "Constitutional alignment")
     with pytest.raises(ValueError, match="passed_at must be timezone-aware"):
         gate.mark_passed(evidence_refs=["REPORT-001"], assessed_by="assessor",
                          independent_reviewer_id="reviewer", passed_at="")
     assert gate.status == GateStatus.NOT_STARTED
 
 
+def test_gate_rejects_future_assessment_timestamp():
+    gate = CACAGate("G01", "Constitutional alignment")
+    with pytest.raises(ValueError, match="cannot be in the future"):
+        gate.mark_passed(
+            evidence_refs=["REPORT-001"], assessed_by="assessor",
+            independent_reviewer_id="reviewer",
+            passed_at=datetime.now(timezone.utc) + timedelta(days=1),
+        )
+
+
 def test_gate_pass_requires_separate_assessor_and_reviewer():
-    gate = CACAGate("G01", "Test gate")
+    gate = CACAGate("G01", "Constitutional alignment")
     with pytest.raises(ValueError, match="evidence references"):
         gate.mark_passed(evidence_refs=[], assessed_by="assessor",
                          independent_reviewer_id="reviewer")
