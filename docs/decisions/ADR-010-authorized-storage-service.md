@@ -10,7 +10,7 @@ The repository has a tenant-scoped storage port and a provider-neutral authoriza
 
 ## Decision
 
-1. Add an application facade that accepts `AuthorizedTenantContext`, a record identity, and an explicit purpose value. It derives the tenant only from the context and refuses contexts that are expired or whose action, canonical resource, or purpose does not exactly match the storage operation.
+1. Add an application facade that accepts `AuthorizedTenantContext`, a record identity, and an explicit purpose value. It derives the tenant only from the context and refuses contexts that are expired or whose action, canonical resource, or purpose does not exactly match the storage operation. It rechecks scope and expiry after payload validation and actor mapping, immediately before calling the store.
 2. Use the application action strings `ucies.record.append` and `ucies.record.read_latest`; construct resource strings as `ucies.record:{record_type}:{record_id}` after validating the record namespace and UUIDv4 shape. These are interface constants for this slice, not adopted system-wide policy identifiers; reconcile them with UCOS and the authorized action registry before production use.
 3. Require an injected `ActorReferenceMapper` to map the verified principal to an opaque `StorageActorReference`. No issuer/subject concatenation, identity-to-actor namespace, or fallback is supplied here. Mapper failure or an invalid result stops before the store is called.
 4. Construct the persistence `TenantContext` inside the facade only after scope, record, payload, and actor-mapping checks. Credentials and raw principal claims are not copied into persistence context.

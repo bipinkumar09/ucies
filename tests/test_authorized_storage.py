@@ -55,13 +55,16 @@ class Authorizer:
 class Mapper:
     DEFAULT = object()
 
-    def __init__(self, result=DEFAULT, error=None):
+    def __init__(self, result=DEFAULT, error=None, during_map=None):
         self.result = StorageActorReference("opaque-test-actor") if result is self.DEFAULT else result
         self.error = error
+        self.during_map = during_map
         self.calls = []
 
     def map_actor(self, principal):
         self.calls.append(principal)
+        if self.during_map is not None:
+            self.during_map()
         if self.error is not None:
             raise self.error
         return self.result
@@ -178,6 +181,25 @@ def test_expired_context_stops_before_mapping_or_storage():
 
     assert mapper.calls == []
     assert store.append_calls == []
+
+
+@pytest.mark.parametrize("action", [APPEND_RECORD_ACTION, READ_LATEST_RECORD_ACTION])
+def test_context_expiring_during_actor_mapping_stops_before_storage(action):
+    now = {"value": NOW}
+    store = Store()
+    mapper = Mapper(during_map=lambda: now.__setitem__("value", NOW + timedelta(minutes=3)))
+    service = AuthorizedRecordStore(store, mapper, clock=lambda: now["value"])
+    context = context_for(action)
+
+    with pytest.raises(StorageAuthorizationDenied):
+        if action == APPEND_RECORD_ACTION:
+            service.append(context, "acquired_item", RECORD_ID, {"id": RECORD_ID}, purpose=PURPOSE)
+        else:
+            service.get_latest(context, "acquired_item", RECORD_ID, purpose=PURPOSE)
+
+    assert mapper.calls == [context.principal]
+    assert store.append_calls == []
+    assert store.read_calls == []
 
 
 def test_non_boundary_context_is_rejected_before_storage():

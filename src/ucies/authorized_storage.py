@@ -104,6 +104,9 @@ class AuthorizedRecordStore:
         # these checks at its own boundary as defense in depth.
         detached_payload = json.loads(canonical_payload_bytes(payload, record_id=record_id).decode("utf-8"))
         tenant_context = self._tenant_context(context)
+        # Payload validation and the injected mapper may take time. Recheck
+        # freshness immediately before crossing into the storage provider.
+        self._check_scope(context, APPEND_RECORD_ACTION, resource, purpose)
         return self._store.append(
             tenant_context,
             record_type,
@@ -124,6 +127,7 @@ class AuthorizedRecordStore:
         resource = record_resource(record_type, record_id)
         self._check_scope(context, READ_LATEST_RECORD_ACTION, resource, purpose)
         tenant_context = self._tenant_context(context)
+        self._check_scope(context, READ_LATEST_RECORD_ACTION, resource, purpose)
         return self._store.get_latest(tenant_context, record_type, record_id)
 
     def _check_scope(
