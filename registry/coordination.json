@@ -8,7 +8,8 @@
       "status": "active_for_current_pull_request",
       "authority_scope": [
         "documentation-preparation",
-        "registry-proposals"
+        "registry-proposals",
+        "bounded-code-implementation:P14-05A"
       ],
       "human_sponsor_role": "repository-maintainer; identity not recorded here",
       "may_approve": false
@@ -70,6 +71,21 @@
         "COORD-ART-002"
       ],
       "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "P14-05-REQ-001",
+      "statement": "The initial persistence foundation provides tenant-scoped, encrypted-at-rest-by-injected-provider record storage with PostgreSQL row-security policies and append-only evidence/audit history, while remaining disabled for product traffic until identity, key-management, and live-database controls are verified.",
+      "artifact_ids": [
+        "P14-05-ART-001",
+        "P14-05-ART-002",
+        "P14-05-ART-003",
+        "P14-05-ART-004",
+        "P14-05-ART-005",
+        "P14-05-ART-006",
+        "P14-05-ART-007",
+        "P14-05-ART-008"
+      ],
+      "verification": "Review the storage port, PostgreSQL adapter, reversible migrations, injected payload-protector boundary, and automated tests. Live PostgreSQL RLS, key-provider, export/deletion, and backup/restore verification remain blockers."
     },
     {
       "id": "ISS-001-SCOPE",
@@ -325,6 +341,62 @@
         "ISS-022-SCOPE",
         "PR-SCOPE-001"
       ]
+    },
+    {
+      "id": "P14-05-ART-001",
+      "path": "src/ucies/storage.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": ["P14-05-REQ-001"]
+    },
+    {
+      "id": "P14-05-ART-002",
+      "path": "src/ucies/postgres.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": ["P14-05-REQ-001"]
+    },
+    {
+      "id": "P14-05-ART-003",
+      "path": "migrations/0001_persistence.sql",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": ["P14-05-REQ-001"]
+    },
+    {
+      "id": "P14-05-ART-004",
+      "path": "migrations/0001_persistence.down.sql",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": ["P14-05-REQ-001"]
+    },
+    {
+      "id": "P14-05-ART-005",
+      "path": "tests/test_storage.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": ["P14-05-REQ-001"]
+    },
+    {
+      "id": "P14-05-ART-006",
+      "path": "tests/test_postgres.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": ["P14-05-REQ-001"]
+    },
+    {
+      "id": "P14-05-ART-007",
+      "path": "docs/decisions/ADR-008-persistence-foundation.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": ["P14-05-REQ-001"]
+    },
+    {
+      "id": "P14-05-ART-008",
+      "path": "pyproject.toml",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": ["P14-05-REQ-001"]
     },
     {
       "id": "PR-UCIES-001",
@@ -840,6 +912,52 @@
         "Senior developer, solution architect, and CTO technical-governance reviewers are not appointed; independent dispositions and semantic overlap review are pending.",
         "Product jurisdictions, operating organization, supported locales, user research, launch envelope and authorized owners remain pending.",
         "Production API, persistence, identity/authorization, tenant isolation, full Jyotish application and operations remain incomplete."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-05A-PERSISTENCE-FOUNDATION-001",
+      "scope": ["P14-05-REQ-001"],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-05-persistence",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-05-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "9ae57b3c3c0df3efdcdb993e3861ac16b4113fc0",
+      "depends_on": [],
+      "owned_paths": [
+        "src/ucies/storage.py",
+        "src/ucies/postgres.py",
+        "migrations/0001_persistence.sql",
+        "migrations/0001_persistence.down.sql",
+        "tests/test_storage.py",
+        "tests/test_postgres.py",
+        "docs/decisions/ADR-008-persistence-foundation.md",
+        "pyproject.toml"
+      ],
+      "acceptance": [
+        "Provide a tenant-scoped storage port and PostgreSQL adapter that require an explicit tenant context and an injected payload-protection provider; no plaintext persistence fallback exists.",
+        "Provide versioned forward and guarded reverse migrations with tenant row-level security and append-only audit/evidence history.",
+        "Automated tests cover serialization, tenant scoping, revision conflicts, and adapter transaction behavior using controlled test doubles.",
+        "Live PostgreSQL RLS, production key management, principal authentication, export/deletion, and backup/restore remain explicit blockers; this slice makes no production-readiness claim."
+      ],
+      "artifact_ids": [
+        "P14-05-ART-001",
+        "P14-05-ART-002",
+        "P14-05-ART-003",
+        "P14-05-ART-004",
+        "P14-05-ART-005",
+        "P14-05-ART-006",
+        "P14-05-ART-007",
+        "P14-05-ART-008"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "P14-01/02 controller, jurisdiction, data-class, retention, and launch-envelope decisions remain unresolved; this bounded foundation must not be enabled for product traffic.",
+        "P14-06 verified principal/tenant authorization is not implemented; callers must not construct or supply tenant context from untrusted input.",
+        "No live PostgreSQL RLS integration, production key provider, tenant export/deletion behavior, or backup/restore exercise is included in this slice."
       ],
       "acceptance_results": [],
       "review_dispositions": []
