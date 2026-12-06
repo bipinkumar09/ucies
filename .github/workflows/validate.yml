@@ -50,6 +50,11 @@ jobs:
       - name: Install project and test dependencies
         run: python -m pip install -e ".[dev]"
 
+      - name: Install optional HTTP API dependencies when allocated
+        run: |
+          if [ -f requirements-api.txt ]; then python -m pip install -r requirements-api.txt; fi
+          if [ -f requirements-api-test.txt ]; then python -m pip install -r requirements-api-test.txt; fi
+
       - name: Validate registries
         run: python scripts/validate_registries.py
 
