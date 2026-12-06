@@ -108,6 +108,16 @@
       ]
     },
     {
+      "id": "P14-06-REQ-003",
+      "statement": "Provide a transport-neutral record application service that routes credential and tenant lookup inputs through TenantAuthorizationBoundary for exact operation, record resource, and purpose authorization, then passes only the resulting AuthorizedTenantContext to the authorized storage facade. This composes existing interfaces without selecting a provider or exposing an HTTP API.",
+      "verification": "Tests with controlled authenticators, authorizers, actor mapper, and store must show append/read compose through the expected action/resource/purpose, and denied, malformed, expired, or provider-error authorization never reaches storage. Provider configuration, API transport, tenant authority, and production assurance remain blockers.",
+      "artifact_ids": [
+        "P14-06C-ART-001",
+        "P14-06C-ART-002",
+        "P14-06C-ART-003"
+      ]
+    },
+    {
       "id": "ISS-001-SCOPE",
       "statement": "ISS-001 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
       "artifact_ids": [
@@ -486,6 +496,33 @@
       "semantic_dedup_review": "pending",
       "requirement_ids": [
         "P14-06-REQ-002"
+      ]
+    },
+    {
+      "id": "P14-06C-ART-001",
+      "path": "src/ucies/record_application.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-003"
+      ]
+    },
+    {
+      "id": "P14-06C-ART-002",
+      "path": "tests/test_record_application.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-003"
+      ]
+    },
+    {
+      "id": "P14-06C-ART-003",
+      "path": "docs/decisions/ADR-011-authenticated-record-application.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-003"
       ]
     },
     {
@@ -1142,6 +1179,58 @@
         "Identity provider, trust roots, tenant membership authority, purpose policy, actor-reference namespace/authority, and formal provider agreements are not configured.",
         "No live PostgreSQL row-level security, production key management, authenticated HTTP/API wiring, or end-to-end authorization verification is included.",
         "Export/deletion, backup/restore, operational monitoring, and product-specific retention decisions remain open; do not enable product traffic from this interface slice."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-06C-RECORD-APPLICATION-001",
+      "scope": [
+        "P14-06-REQ-003"
+      ],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-06c-record-application",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-06c-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "833f7e6fc030b2a05c93aaea56b100e3b316fbcb",
+      "depends_on": [],
+      "code_dependencies": [
+        {
+          "work_item_id": "WI-UCIES-P14-06A-IDENTITY-BOUNDARY-001",
+          "artifact_ids": [
+            "P14-06-ART-001"
+          ]
+        },
+        {
+          "work_item_id": "WI-UCIES-P14-06B-AUTHORIZED-STORAGE-001",
+          "artifact_ids": [
+            "P14-06B-ART-001"
+          ]
+        }
+      ],
+      "owned_paths": [
+        "src/ucies/record_application.py",
+        "tests/test_record_application.py",
+        "docs/decisions/ADR-011-authenticated-record-application.md"
+      ],
+      "acceptance": [
+        "Expose append and latest-read operations that derive exact action/resource values from the requested record operation and pass credential, tenant lookup input, action, resource, and explicit purpose through TenantAuthorizationBoundary.",
+        "Pass only the returned AuthorizedTenantContext to AuthorizedRecordStore; do not construct TenantContext or perform storage calls when authorization denies or is unavailable.",
+        "Validate canonical record identity before invoking the authorization provider, preserve generic fail-closed boundary errors, and keep credentials, raw principal claims, and provider error details out of results and persistence.",
+        "Use controlled providers and in-memory storage doubles only; document that no identity provider, membership source, HTTP/API transport, agreement, or production use is configured."
+      ],
+      "artifact_ids": [
+        "P14-06C-ART-001",
+        "P14-06C-ART-002",
+        "P14-06C-ART-003"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "No real credential verifier, identity provider, tenant membership source, trust root, provider agreement, or actor mapping authority is selected.",
+        "No HTTP transport, API contract, rate limiting, idempotency policy, session lifecycle, or product-specific purpose catalog is implemented.",
+        "Live database RLS, production keys, export/deletion, operations, independent security/architecture/legal review, and production authorization remain separate work."
       ],
       "acceptance_results": [],
       "review_dispositions": []
