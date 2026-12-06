@@ -213,7 +213,6 @@ class TenantAuthorizationBoundary:
         except (TypeError, ValueError) as exc:
             raise AuthorizationDenied("request authentication or authorization failed") from None
 
-        now = self._now()
         try:
             principal = self._authenticator.authenticate(credential)
         except AuthenticationRejected:
@@ -222,6 +221,7 @@ class TenantAuthorizationBoundary:
             raise AuthorizationUnavailable("identity provider is unavailable") from None
         if not isinstance(principal, VerifiedPrincipal):
             raise AuthorizationUnavailable("identity provider returned an invalid principal result")
+        now = self._now()
         if principal.authenticated_at > now or principal.expires_at <= now:
             raise AuthorizationDenied("request authentication or authorization failed")
 
@@ -239,16 +239,19 @@ class TenantAuthorizationBoundary:
             raise AuthorizationUnavailable("tenant authorization provider is unavailable") from None
         if not isinstance(decision, AuthorizationDecision):
             raise AuthorizationUnavailable("tenant authorization provider returned an invalid decision")
+        now = self._now()
         if not decision.allowed:
             raise AuthorizationDenied("request authentication or authorization failed")
         if (
-            decision.issuer != principal.issuer
+            principal.authenticated_at > now
+            or principal.expires_at <= now
+            or decision.evaluated_at > now
+            or decision.issuer != principal.issuer
             or decision.subject != principal.subject
             or decision.tenant_id != tenant_id
             or decision.action != action
             or decision.resource != resource
             or decision.purpose != purpose
-            or decision.evaluated_at > now
             or decision.valid_until <= now
         ):
             raise AuthorizationDenied("request authentication or authorization failed")

@@ -258,8 +258,34 @@ def test_clock_provider_failure_does_not_escape_the_boundary():
         request(boundary)
 
     assert "clock backend details" not in str(error.value)
-    assert auth.credentials == []
+    assert auth.credentials == ["opaque-test-credential"]
     assert authorizer.calls == []
+
+
+def test_expiry_is_rechecked_after_provider_calls_before_context_is_issued():
+    identity = principal(expires_at=NOW + timedelta(seconds=2))
+    auth = Authenticator(identity)
+    authorizer = Authorizer(decision(identity, valid_until=NOW + timedelta(minutes=1)))
+    times = iter((NOW, NOW + timedelta(seconds=3)))
+    boundary = TenantAuthorizationBoundary(auth, authorizer, clock=lambda: next(times))
+
+    with pytest.raises(AuthorizationDenied):
+        request(boundary)
+
+    assert len(authorizer.calls) == 1
+
+
+def test_expired_authorization_decision_is_not_issued_after_slow_authorizer():
+    identity = principal()
+    auth = Authenticator(identity)
+    authorizer = Authorizer(decision(identity, valid_until=NOW + timedelta(seconds=2)))
+    times = iter((NOW, NOW + timedelta(seconds=3)))
+    boundary = TenantAuthorizationBoundary(auth, authorizer, clock=lambda: next(times))
+
+    with pytest.raises(AuthorizationDenied):
+        request(boundary)
+
+    assert len(authorizer.calls) == 1
 
 
 def test_authorized_context_cannot_be_constructed_without_boundary_seal():
