@@ -88,6 +88,16 @@
       "verification": "Review the storage port, PostgreSQL adapter, reversible migrations, injected payload-protector boundary, and automated tests. Live PostgreSQL RLS, key-provider, export/deletion, and backup/restore verification remain blockers."
     },
     {
+      "id": "P14-06-REQ-001",
+      "statement": "Define a provider-neutral UCIES request-boundary contract that accepts only a principal returned by an authenticator and requires explicit tenant membership and action/resource/purpose authorization before yielding an authorized tenant context. This is an interface slice of REQ-UCIES-001 and makes no claim that a real identity provider or membership authority is configured.",
+      "verification": "Automated tests with controlled authenticator and authorizer doubles must show fail-closed behavior for missing, malformed, expired, unauthenticated, cross-tenant, denied, and provider-error cases. Real provider, authority, API, storage-RLS, and production verification remain separate blockers.",
+      "artifact_ids": [
+        "P14-06-ART-001",
+        "P14-06-ART-002",
+        "P14-06-ART-003"
+      ]
+    },
+    {
       "id": "ISS-001-SCOPE",
       "statement": "ISS-001 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
       "artifact_ids": [
@@ -347,56 +357,99 @@
       "path": "src/ucies/storage.py",
       "status": "planned",
       "semantic_dedup_review": "pending",
-      "requirement_ids": ["P14-05-REQ-001"]
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
     },
     {
       "id": "P14-05-ART-002",
       "path": "src/ucies/postgres.py",
       "status": "planned",
       "semantic_dedup_review": "pending",
-      "requirement_ids": ["P14-05-REQ-001"]
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
     },
     {
       "id": "P14-05-ART-003",
       "path": "migrations/0001_persistence.sql",
       "status": "planned",
       "semantic_dedup_review": "pending",
-      "requirement_ids": ["P14-05-REQ-001"]
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
     },
     {
       "id": "P14-05-ART-004",
       "path": "migrations/0001_persistence.down.sql",
       "status": "planned",
       "semantic_dedup_review": "pending",
-      "requirement_ids": ["P14-05-REQ-001"]
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
     },
     {
       "id": "P14-05-ART-005",
       "path": "tests/test_storage.py",
       "status": "planned",
       "semantic_dedup_review": "pending",
-      "requirement_ids": ["P14-05-REQ-001"]
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
     },
     {
       "id": "P14-05-ART-006",
       "path": "tests/test_postgres.py",
       "status": "planned",
       "semantic_dedup_review": "pending",
-      "requirement_ids": ["P14-05-REQ-001"]
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
     },
     {
       "id": "P14-05-ART-007",
       "path": "docs/decisions/ADR-008-persistence-foundation.md",
       "status": "planned",
       "semantic_dedup_review": "pending",
-      "requirement_ids": ["P14-05-REQ-001"]
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
     },
     {
       "id": "P14-05-ART-008",
       "path": "pyproject.toml",
       "status": "planned",
       "semantic_dedup_review": "pending",
-      "requirement_ids": ["P14-05-REQ-001"]
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-06-ART-001",
+      "path": "src/ucies/identity.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-06-ART-002",
+      "path": "tests/test_identity.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-06-ART-003",
+      "path": "docs/decisions/ADR-009-identity-boundary.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-001"
+      ]
     },
     {
       "id": "PR-UCIES-001",
@@ -918,7 +971,9 @@
     },
     {
       "id": "WI-UCIES-P14-05A-PERSISTENCE-FOUNDATION-001",
-      "scope": ["P14-05-REQ-001"],
+      "scope": [
+        "P14-05-REQ-001"
+      ],
       "status": "claimed",
       "primary_agent": "agent-codex-primary-2026-12-05",
       "branch": "codex/p14-05-persistence",
@@ -958,6 +1013,45 @@
         "P14-01/02 controller, jurisdiction, data-class, retention, and launch-envelope decisions remain unresolved; this bounded foundation must not be enabled for product traffic.",
         "P14-06 verified principal/tenant authorization is not implemented; callers must not construct or supply tenant context from untrusted input.",
         "No live PostgreSQL RLS integration, production key provider, tenant export/deletion behavior, or backup/restore exercise is included in this slice."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-06A-IDENTITY-BOUNDARY-001",
+      "scope": [
+        "P14-06-REQ-001"
+      ],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-06-identity",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-06-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "f0a711450b28575ee102526577c43c492cde4f41",
+      "depends_on": [],
+      "owned_paths": [
+        "src/ucies/identity.py",
+        "tests/test_identity.py",
+        "docs/decisions/ADR-009-identity-boundary.md"
+      ],
+      "acceptance": [
+        "Define immutable, provider-neutral principal and authorized-request contracts for named human, organizational, service, and AI-agent identity classes without inventing identities or credentials.",
+        "Require authentication and an affirmative tenant-membership plus action/resource/purpose decision before an authorized tenant context is returned; raw tenant identifiers alone never authorize access.",
+        "Fail closed on missing or malformed inputs, unauthenticated or expired principal results, denied/missing membership, denied scope, and provider exceptions.",
+        "Use controlled test doubles only and document that no identity provider, organization membership source, API integration, or production authorization is implemented or approved by this slice."
+      ],
+      "artifact_ids": [
+        "P14-06-ART-001",
+        "P14-06-ART-002",
+        "P14-06-ART-003"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "UCOS canonical identity and authority rules, real provider selection, trust roots, and formal provider agreements remain unresolved.",
+        "No named human or organizational owner, tenant membership source, role policy, service identity, or AI-agent identity is assigned or registered.",
+        "Provider-backed token/session verification, recovery, delegation, revocation, API enforcement, storage-context integration, live PostgreSQL RLS, and adversarial end-to-end tests are outside this interface slice.",
+        "No production use or authorization claim is supported; independent review is not requested for this bounded step."
       ],
       "acceptance_results": [],
       "review_dispositions": []
