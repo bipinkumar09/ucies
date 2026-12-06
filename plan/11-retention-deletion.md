@@ -4,6 +4,12 @@ Applies to pilot scope. Every data class from plan/09 gets a retention rule, a d
 procedure, and a migration note. Deletion is lawful-deletion-only; tombstones preserve
 the fact of deletion (plan/09 §4.5).
 
+**Production boundary:** these pilot retention periods and “permanent” defaults are not
+approved for production user data. In particular, Jyotish birth/chart data must not inherit
+permanent retention by default. Production retention, legal holds, deletion and audit
+content require an approved jurisdiction-specific review, data minimization, export and
+deletion behavior, and verified owner authority before launch.
+
 ## 1. Retention matrix
 
 | Class | Retention | Deletion trigger | Procedure | Tombstone? |

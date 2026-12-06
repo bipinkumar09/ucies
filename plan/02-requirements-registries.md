@@ -8,11 +8,13 @@ ucies/
 ├── plan/                       # this planning suite (exists)
 ├── registry/                   # machine-readable registries (doc §3) — the source of truth
 │   ├── requirements/           # one YAML per REQ, named REQ-###.yaml
-│   ├── capabilities/           # CAP-001..035
-│   ├── services/               # SVC families
-│   ├── laws/                   # LAW-001..036
-│   ├── gates/                  # CACA G01..G16
-│   ├── ownership.yaml          # single canonical-owner table
+│   ├── capabilities.yaml       # proposed CAP-001..035 catalogue
+│   ├── services.yaml           # proposed 12 service families
+│   ├── cross-cutting-controls.yaml # proposed 22 controls
+│   ├── laws.yaml               # LAW-001..036; adoption/evidence state explicit
+│   ├── gates.yaml              # CACA G01..G16
+│   ├── ownership.yaml          # role/identity classes; actual assignments may be pending
+│   ├── external-agreements.csv # agreement register; empty until parties are identified
 │   └── interfaces/             # API/event contracts
 ├── docs/
 │   ├── specs/                  # per-capability specification files (template §4)
@@ -27,7 +29,7 @@ every change is a commit — satisfying Law-008 (traceability) without inventing
 runtime service before the pilot needs one. Runtime registry *services* are a P4 decision,
 not a P0 dependency.
 
-## 2. Identifier scheme (namespaced, collision-free — per spec §"identifiers")
+## 2. Identifier scheme (namespaced, collision-resistant — per spec §"identifiers")
 
 | Namespace | Example | Registry file |
 |---|---|---|
@@ -42,9 +44,14 @@ not a P0 dependency.
 | `UCIES-IF-###` | interface contracts | interfaces/ |
 | `UCIES-DEC-###` | decisions/ADRs | docs/decisions/ |
 | `UCIES-ISS-###` | open issues | issues/ |
+| Record IDs | `AIT-<UUIDv4>`, `EV-<UUIDv4>`, `KNO-<UUIDv4>`, `AUD-<UUIDv4>` | runtime records |
 
 Rule: an identifier is never reused, even after retirement; retired entries get
 `status: retired` + superseding ID.
+
+Record UUIDs are collision-resistant provisional identifiers for independent
+processes. A canonical registry service must still enforce uniqueness at persistence
+time; UUIDs alone do not establish ownership or record authenticity.
 
 ## 3. The 18 mandatory registries — initial contents
 
@@ -69,9 +76,15 @@ All 18 are required by the architecture (§24 of index.html). Seed plan:
 17. **Exception Registry** — gate exceptions with expiry date; CI fails on expired exceptions.
 18. **Incident Registry** — failure taxonomy from §28 (14 failure conditions).
 
+Product requirements are stored in `registry/requirements/*.json` with stable IDs,
+product scope, canonical capability/law mappings, acceptance criteria, a verification
+plan/state, owner role, approving authority and evidence references. Draft requirements
+are intentionally not treated as approved or verified. `scripts/validate_registries.py`
+checks JSON shape, reference integrity, unique IDs and evidence/status consistency.
+
 **CI enforcement (doc `ci/`)** — four checks run on every commit:
 1. Every REQ traces to ≥1 CAP or LAW and ≥1 planned test.
-2. Ownership: each CAP/SVC/LAW has exactly one owner; duplicates fail the build.
+2. Ownership: each CAP/SVC/LAW has exactly one verified canonical owner; unassigned entries are reported, not treated as approved.
 3. Interface schema validity (JSON Schema per contract).
 4. Exception expiry + `principle_only` laws are listed in a report (never silently pass).
 

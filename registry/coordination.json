@@ -1,0 +1,1350 @@
+{
+  "schema_version": 1,
+  "policy": "docs/architecture/multi-agent-coordination.md",
+  "agents": [
+    {
+      "id": "agent-codex-primary-2026-12-05",
+      "principal_class": "ai_agent",
+      "status": "active_for_current_pull_request",
+      "authority_scope": [
+        "documentation-preparation",
+        "registry-proposals",
+        "bounded-code-implementation:P14-05A"
+      ],
+      "human_sponsor_role": "repository-maintainer; identity not recorded here",
+      "may_approve": false
+    }
+  ],
+  "requirements": [
+    {
+      "id": "COORD-REQ-001",
+      "statement": "Each active work item has one primary agent and one exclusive path lease.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-002",
+        "COORD-ART-003",
+        "COORD-ART-004"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-002",
+      "statement": "Contributors use isolated branches/worktrees and submit only claimed paths.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-004"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-003",
+      "statement": "Canonical IDs, paths, and exact duplicate content are detected before integration.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-003"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-004",
+      "statement": "Dependencies are explicit, reference valid work items, and contain no cycles.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-003"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-005",
+      "statement": "Every bounded requirement maps to canonical artifact and evidence; partial work cannot pass acceptance.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-003"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "COORD-REQ-006",
+      "statement": "Authority, reviewer independence, and approval state remain explicit and separate.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-002"
+      ],
+      "verification": "Check the mapped canonical artifacts and retain unresolved limitations as blockers."
+    },
+    {
+      "id": "P14-05-REQ-001",
+      "statement": "The initial persistence foundation provides tenant-scoped, encrypted-at-rest-by-injected-provider record storage with PostgreSQL row-security policies and append-only evidence/audit history, while remaining disabled for product traffic until identity, key-management, and live-database controls are verified.",
+      "artifact_ids": [
+        "P14-05-ART-001",
+        "P14-05-ART-002",
+        "P14-05-ART-003",
+        "P14-05-ART-004",
+        "P14-05-ART-005",
+        "P14-05-ART-006",
+        "P14-05-ART-007",
+        "P14-05-ART-008"
+      ],
+      "verification": "Review the storage port, PostgreSQL adapter, reversible migrations, injected payload-protector boundary, and automated tests. Live PostgreSQL RLS, key-provider, export/deletion, and backup/restore verification remain blockers."
+    },
+    {
+      "id": "P14-06-REQ-001",
+      "statement": "Define a provider-neutral UCIES request-boundary contract that accepts only a principal returned by an authenticator and requires explicit tenant membership and action/resource/purpose authorization before yielding an authorized tenant context. This is an interface slice of REQ-UCIES-001 and makes no claim that a real identity provider or membership authority is configured.",
+      "verification": "Automated tests with controlled authenticator and authorizer doubles must show fail-closed behavior for missing, malformed, expired, unauthenticated, cross-tenant, denied, and provider-error cases. Real provider, authority, API, storage-RLS, and production verification remain separate blockers.",
+      "artifact_ids": [
+        "P14-06-ART-001",
+        "P14-06-ART-002",
+        "P14-06-ART-003"
+      ]
+    },
+    {
+      "id": "P14-06-REQ-002",
+      "statement": "Provide a bounded application service that accepts only an authorization-bound tenant context, checks its exact action and record resource for each storage operation, resolves actor identifiers through an injected authority-owned mapper, and delegates to the existing tenant-scoped record store. The service does not authenticate requests, select or configure a real identity provider, or enable product traffic.",
+      "verification": "Automated tests with controlled authorization contexts, actor-mapper and storage doubles must show that scope mismatches, expired contexts, invalid mapper results, and provider failures stop before storage access; valid append/read calls must carry the authorized tenant and mapped actor. Live identity, API, row-level security, key management, and production integration remain blockers.",
+      "artifact_ids": [
+        "P14-06B-ART-001",
+        "P14-06B-ART-002",
+        "P14-06B-ART-003"
+      ]
+    },
+    {
+      "id": "P14-06-REQ-003",
+      "statement": "Provide a transport-neutral record application service that routes credential and tenant lookup inputs through TenantAuthorizationBoundary for exact operation, record resource, and purpose authorization, then passes only the resulting AuthorizedTenantContext to the authorized storage facade. This composes existing interfaces without selecting a provider or exposing an HTTP API.",
+      "verification": "Tests with controlled authenticators, authorizers, actor mapper, and store must show append/read compose through the expected action/resource/purpose, and denied, malformed, expired, or provider-error authorization never reaches storage. Provider configuration, API transport, tenant authority, and production assurance remain blockers.",
+      "artifact_ids": [
+        "P14-06C-ART-001",
+        "P14-06C-ART-002",
+        "P14-06C-ART-003"
+      ]
+    },
+    {
+      "id": "P14-07-REQ-001",
+      "statement": "Add a bounded versioned FastAPI transport adapter for the existing authenticated record application service. The inert app factory requires an injected service and authority-owned purpose resolver; it uses typed request/response/error schemas, bearer credential transport, and never trusts a client-supplied purpose or configures an identity provider by default. This is a transport slice of REQ-UCIES-002, not a complete public API release.",
+      "verification": "API tests must show the OpenAPI contract, request validation, exact purpose resolution, generic authentication/authorization/provider errors, and that invalid or unauthenticated requests do not reach the application service. Full API acceptance still requires idempotency, rate limits, approved user journeys, security/accessibility review, and deployment controls.",
+      "artifact_ids": [
+        "P14-07-ART-001",
+        "P14-07-ART-002",
+        "P14-07-ART-003",
+        "P14-07-ART-004",
+        "P14-07-ART-005"
+      ]
+    },
+    {
+      "id": "ISS-001-SCOPE",
+      "statement": "ISS-001 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-019",
+        "PR-UCIES-025",
+        "PR-UCIES-021",
+        "PR-UCIES-013"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-003-SCOPE",
+      "statement": "ISS-003 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-023",
+        "PR-UCIES-005",
+        "PR-UCIES-006"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-006-SCOPE",
+      "statement": "ISS-006 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-008",
+        "PR-UCIES-006"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-008-SCOPE",
+      "statement": "ISS-008 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-024",
+        "PR-UCIES-002"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-009-SCOPE",
+      "statement": "ISS-009 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-004",
+        "PR-UCIES-014",
+        "PR-UCIES-016"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-011-SCOPE",
+      "statement": "ISS-011 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-017",
+        "PR-UCIES-018"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-012-SCOPE",
+      "statement": "ISS-012 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-022",
+        "PR-UCIES-001",
+        "PR-UCIES-009"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-013-SCOPE",
+      "statement": "ISS-013 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-007"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-021-SCOPE",
+      "statement": "ISS-021 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "PR-UCIES-003",
+        "PR-UCIES-012"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "ISS-022-SCOPE",
+      "statement": "ISS-022 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "PR-UCIES-020",
+        "COORD-ART-003",
+        "COORD-ART-004",
+        "COORD-ART-002",
+        "PR-UCIES-015"
+      ],
+      "verification": "Review mapped artifacts against the issue closure criterion; external evidence remains pending where stated."
+    },
+    {
+      "id": "PR-SCOPE-001",
+      "statement": "Every file changed by this bounded pull request is inventoried, requirement-linked, and assigned a verification disposition.",
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-002",
+        "COORD-ART-003",
+        "COORD-ART-004",
+        "PR-UCIES-001",
+        "PR-UCIES-002",
+        "PR-UCIES-003",
+        "PR-UCIES-004",
+        "PR-UCIES-005",
+        "PR-UCIES-006",
+        "PR-UCIES-007",
+        "PR-UCIES-008",
+        "PR-UCIES-009",
+        "PR-UCIES-010",
+        "PR-UCIES-011",
+        "PR-UCIES-012",
+        "PR-UCIES-013",
+        "PR-UCIES-014",
+        "PR-UCIES-015",
+        "PR-UCIES-016",
+        "PR-UCIES-017",
+        "PR-UCIES-018",
+        "PR-UCIES-019",
+        "PR-UCIES-020",
+        "PR-UCIES-021",
+        "PR-UCIES-022",
+        "PR-UCIES-023",
+        "PR-UCIES-024",
+        "PR-UCIES-025",
+        "PROD-UCIES-001",
+        "PROD-UCIES-002",
+        "PROD-UCIES-003",
+        "PROD-UCIES-004",
+        "PROD-UCIES-005",
+        "PROD-UCIES-006",
+        "PROD-UCIES-007",
+        "PROD-UCIES-008",
+        "PROD-UCIES-009",
+        "PROD-UCIES-010",
+        "PROD-UCIES-011",
+        "PROD-UCIES-012"
+      ],
+      "verification": "Compare the complete branch diff with the artifact ledger; every path must appear once, exist, and map back to at least one requirement."
+    },
+    {
+      "id": "ISS-023-SCOPE",
+      "statement": "ISS-023 production design scope is documented with acceptance criteria and unresolved user/reviewer evidence explicitly tracked.",
+      "artifact_ids": [
+        "PROD-UCIES-001",
+        "PROD-UCIES-002",
+        "PROD-UCIES-003",
+        "PR-UCIES-014",
+        "PROD-UCIES-004"
+      ],
+      "verification": "Review the mapped design and draft requirements; do not promote the issue until user, authority, implementation and independent evidence criteria are met."
+    },
+    {
+      "id": "ISS-024-SCOPE",
+      "statement": "ISS-024 production design scope is documented with acceptance criteria and unresolved user/reviewer evidence explicitly tracked.",
+      "artifact_ids": [
+        "PROD-UCIES-001",
+        "PROD-UCIES-002",
+        "PROD-UCIES-003",
+        "PROD-UCIES-004",
+        "PR-UCIES-015",
+        "PROD-UCIES-011",
+        "PROD-UCIES-012"
+      ],
+      "verification": "Review the mapped design and draft requirements; do not promote the issue until user, authority, implementation and independent evidence criteria are met."
+    },
+    {
+      "id": "ISS-025-SCOPE",
+      "statement": "ISS-025 has a bounded production workstream and current implementation gaps recorded; this mapping does not represent issue closure.",
+      "artifact_ids": [
+        "PR-UCIES-015",
+        "PROD-UCIES-003",
+        "PROD-UCIES-004",
+        "PROD-UCIES-008",
+        "PROD-UCIES-007",
+        "PROD-UCIES-009",
+        "PROD-UCIES-010",
+        "PROD-UCIES-011",
+        "PROD-UCIES-012"
+      ],
+      "verification": "Review the mapped plan and code; keep the issue open until its full production closure criteria and evidence are satisfied."
+    },
+    {
+      "id": "ISS-026-SCOPE",
+      "statement": "ISS-026 has a bounded production workstream and current implementation gaps recorded; this mapping does not represent issue closure.",
+      "artifact_ids": [
+        "PR-UCIES-015",
+        "PROD-UCIES-003",
+        "PROD-UCIES-001",
+        "PROD-UCIES-004"
+      ],
+      "verification": "Review the mapped plan and code; keep the issue open until its full production closure criteria and evidence are satisfied."
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "COORD-ART-001",
+      "path": "docs/architecture/multi-agent-coordination.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "COORD-REQ-001",
+        "COORD-REQ-002",
+        "COORD-REQ-003",
+        "COORD-REQ-004",
+        "COORD-REQ-005",
+        "COORD-REQ-006",
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "COORD-ART-002",
+      "path": "AGENTS.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "COORD-REQ-001",
+        "COORD-REQ-006",
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "COORD-ART-003",
+      "path": "scripts/validate_coordination.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "COORD-REQ-001",
+        "COORD-REQ-003",
+        "COORD-REQ-004",
+        "COORD-REQ-005",
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "COORD-ART-004",
+      "path": ".github/workflows/coordination-check.yml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "COORD-REQ-001",
+        "COORD-REQ-002",
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "P14-05-ART-001",
+      "path": "src/ucies/storage.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-05-ART-002",
+      "path": "src/ucies/postgres.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-05-ART-003",
+      "path": "migrations/0001_persistence.sql",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-05-ART-004",
+      "path": "migrations/0001_persistence.down.sql",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-05-ART-005",
+      "path": "tests/test_storage.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-05-ART-006",
+      "path": "tests/test_postgres.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-05-ART-007",
+      "path": "docs/decisions/ADR-008-persistence-foundation.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-05-ART-008",
+      "path": "pyproject.toml",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-05-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-06-ART-001",
+      "path": "src/ucies/identity.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-06-ART-002",
+      "path": "tests/test_identity.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-06-ART-003",
+      "path": "docs/decisions/ADR-009-identity-boundary.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-06B-ART-001",
+      "path": "src/ucies/authorized_storage.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-002"
+      ]
+    },
+    {
+      "id": "P14-06B-ART-002",
+      "path": "tests/test_authorized_storage.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-002"
+      ]
+    },
+    {
+      "id": "P14-06B-ART-003",
+      "path": "docs/decisions/ADR-010-authorized-storage-service.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-002"
+      ]
+    },
+    {
+      "id": "P14-06C-ART-001",
+      "path": "src/ucies/record_application.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-003"
+      ]
+    },
+    {
+      "id": "P14-06C-ART-002",
+      "path": "tests/test_record_application.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-003"
+      ]
+    },
+    {
+      "id": "P14-06C-ART-003",
+      "path": "docs/decisions/ADR-011-authenticated-record-application.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-06-REQ-003"
+      ]
+    },
+    {
+      "id": "P14-07-ART-001",
+      "path": "src/ucies/http_api.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-07-ART-002",
+      "path": "tests/test_http_api.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-07-ART-003",
+      "path": "docs/decisions/ADR-012-versioned-record-http-api.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-07-ART-004",
+      "path": "requirements-api.txt",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-07-ART-005",
+      "path": "requirements-api-test.txt",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-001",
+      "path": "docs/agreements/README.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-012-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-002",
+      "path": "docs/architecture/identity-and-authority.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-008-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-003",
+      "path": "docs/architecture/ucos-ujis-dependency-status.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-021-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-004",
+      "path": "docs/decisions/ADR-006-hybrid-runtime.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-009-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-005",
+      "path": "docs/laws/21-proposed-law-specifications.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-003-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-006",
+      "path": "docs/laws/specification-audit.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-003-SCOPE",
+        "ISS-006-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-007",
+      "path": "docs/reviews/independent-review-charters.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-013-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-008",
+      "path": "docs/security/review-package.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-006-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-009",
+      "path": "docs/templates/external-agreement-intake.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-012-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-010",
+      "path": "index.html",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-011",
+      "path": "plan/00-README.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-012",
+      "path": "plan/01-vision-scope-constitution.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-021-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-013",
+      "path": "plan/02-requirements-registries.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-001-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-014",
+      "path": "plan/03-implementation-roadmap.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-009-SCOPE",
+        "ISS-023-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-015",
+      "path": "plan/06-gap-analysis.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-022-SCOPE",
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "ISS-026-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-016",
+      "path": "plan/07-timeline-budget.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-009-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-017",
+      "path": "plan/12-prior-art-search.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-011-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-018",
+      "path": "plan/13-patent-counsel-handoff.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-011-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-019",
+      "path": "registry/capabilities.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-001-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-020",
+      "path": "registry/coordination.json",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-022-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-021",
+      "path": "registry/cross-cutting-controls.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-001-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-022",
+      "path": "registry/external-agreements.csv",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-012-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-023",
+      "path": "registry/laws.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-003-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-024",
+      "path": "registry/ownership.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-008-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PR-UCIES-025",
+      "path": "registry/services.yaml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-001-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-001",
+      "path": "docs/architecture/production-product-architecture.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-023-SCOPE",
+        "ISS-024-SCOPE",
+        "ISS-026-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-002",
+      "path": "docs/decisions/ADR-007-two-product-production-architecture.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-023-SCOPE",
+        "ISS-024-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-003",
+      "path": "plan/14-production-delivery-plan.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-023-SCOPE",
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "ISS-026-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-004",
+      "path": "registry/requirements/product-requirements.json",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-023-SCOPE",
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "ISS-026-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-005",
+      "path": "scripts/validate_registries.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-006",
+      "path": ".github/workflows/validate.yml",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-007",
+      "path": "src/ucies/enforce.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-008",
+      "path": "src/ucies/models.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-009",
+      "path": "tests/test_enforcement.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-010",
+      "path": "src/ucies/gates.py",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-011",
+      "path": "plan/09-memory-architecture.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    },
+    {
+      "id": "PROD-UCIES-012",
+      "path": "plan/11-retention-deletion.md",
+      "status": "proposed",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "ISS-024-SCOPE",
+        "ISS-025-SCOPE",
+        "PR-SCOPE-001"
+      ]
+    }
+  ],
+  "work_items": [
+    {
+      "id": "WI-UCIES-ISSUE-RESOLUTION-001",
+      "scope": [
+        "ISS-001",
+        "ISS-003",
+        "ISS-006",
+        "ISS-008",
+        "ISS-009",
+        "ISS-011",
+        "ISS-012",
+        "ISS-013",
+        "ISS-021",
+        "COORD-REQ-001",
+        "COORD-REQ-002",
+        "COORD-REQ-003",
+        "COORD-REQ-004",
+        "COORD-REQ-005",
+        "COORD-REQ-006",
+        "ISS-022",
+        "ISS-023",
+        "ISS-024",
+        "ISS-025",
+        "ISS-026"
+      ],
+      "status": "in_review",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/resolve-ucies-issues",
+      "integration_branch": true,
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "depends_on": [],
+      "owned_paths": [
+        ".github/workflows/coordination-check.yml",
+        ".github/workflows/validate.yml",
+        "AGENTS.md",
+        "docs/agreements/README.md",
+        "docs/architecture/identity-and-authority.md",
+        "docs/architecture/multi-agent-coordination.md",
+        "docs/architecture/production-product-architecture.md",
+        "docs/architecture/ucos-ujis-dependency-status.md",
+        "docs/decisions/ADR-006-hybrid-runtime.md",
+        "docs/decisions/ADR-007-two-product-production-architecture.md",
+        "docs/laws/21-proposed-law-specifications.md",
+        "docs/laws/specification-audit.md",
+        "docs/reviews/independent-review-charters.md",
+        "docs/security/review-package.md",
+        "docs/templates/external-agreement-intake.md",
+        "index.html",
+        "plan/00-README.md",
+        "plan/01-vision-scope-constitution.md",
+        "plan/02-requirements-registries.md",
+        "plan/03-implementation-roadmap.md",
+        "plan/06-gap-analysis.md",
+        "plan/07-timeline-budget.md",
+        "plan/09-memory-architecture.md",
+        "plan/11-retention-deletion.md",
+        "plan/12-prior-art-search.md",
+        "plan/13-patent-counsel-handoff.md",
+        "plan/14-production-delivery-plan.md",
+        "registry/capabilities.yaml",
+        "registry/coordination.json",
+        "registry/cross-cutting-controls.yaml",
+        "registry/external-agreements.csv",
+        "registry/laws.yaml",
+        "registry/ownership.yaml",
+        "registry/requirements/product-requirements.json",
+        "registry/services.yaml",
+        "scripts/validate_coordination.py",
+        "scripts/validate_registries.py",
+        "src/ucies/enforce.py",
+        "src/ucies/gates.py",
+        "src/ucies/models.py",
+        "tests/test_enforcement.py"
+      ],
+      "acceptance": [
+        "Two separate production products have a bounded architecture and staged execution plan.",
+        "The draft production requirement registry is validated for canonical references and fail-closed evidence states.",
+        "The bounded domain-core hardening slice has automated test coverage and passing results.",
+        "All remaining product, authority, jurisdiction, provider, review, capacity, operation, and launch gaps remain explicit; no production readiness is asserted."
+      ],
+      "artifact_ids": [
+        "COORD-ART-001",
+        "COORD-ART-002",
+        "COORD-ART-003",
+        "COORD-ART-004",
+        "PR-UCIES-001",
+        "PR-UCIES-002",
+        "PR-UCIES-003",
+        "PR-UCIES-004",
+        "PR-UCIES-005",
+        "PR-UCIES-006",
+        "PR-UCIES-007",
+        "PR-UCIES-008",
+        "PR-UCIES-009",
+        "PR-UCIES-010",
+        "PR-UCIES-011",
+        "PR-UCIES-012",
+        "PR-UCIES-013",
+        "PR-UCIES-014",
+        "PR-UCIES-015",
+        "PR-UCIES-016",
+        "PR-UCIES-017",
+        "PR-UCIES-018",
+        "PR-UCIES-019",
+        "PR-UCIES-020",
+        "PR-UCIES-021",
+        "PR-UCIES-022",
+        "PR-UCIES-023",
+        "PR-UCIES-024",
+        "PR-UCIES-025",
+        "PROD-UCIES-001",
+        "PROD-UCIES-002",
+        "PROD-UCIES-003",
+        "PROD-UCIES-004",
+        "PROD-UCIES-005",
+        "PROD-UCIES-006",
+        "PROD-UCIES-007",
+        "PROD-UCIES-008",
+        "PROD-UCIES-009",
+        "PROD-UCIES-010",
+        "PROD-UCIES-011",
+        "PROD-UCIES-012"
+      ],
+      "required_review_scopes": [
+        "senior_developer",
+        "solution_architect",
+        "cto_technical_governance"
+      ],
+      "open_blockers": [
+        "Senior developer, solution architect, and CTO technical-governance reviewers are not appointed; independent dispositions and semantic overlap review are pending.",
+        "Product jurisdictions, operating organization, supported locales, user research, launch envelope and authorized owners remain pending.",
+        "Production API, persistence, identity/authorization, tenant isolation, full Jyotish application and operations remain incomplete."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-05A-PERSISTENCE-FOUNDATION-001",
+      "scope": [
+        "P14-05-REQ-001"
+      ],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-05-persistence",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-05-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "9ae57b3c3c0df3efdcdb993e3861ac16b4113fc0",
+      "depends_on": [],
+      "owned_paths": [
+        "src/ucies/storage.py",
+        "src/ucies/postgres.py",
+        "migrations/0001_persistence.sql",
+        "migrations/0001_persistence.down.sql",
+        "tests/test_storage.py",
+        "tests/test_postgres.py",
+        "docs/decisions/ADR-008-persistence-foundation.md",
+        "pyproject.toml"
+      ],
+      "acceptance": [
+        "Provide a tenant-scoped storage port and PostgreSQL adapter that require an explicit tenant context and an injected payload-protection provider; no plaintext persistence fallback exists.",
+        "Provide versioned forward and guarded reverse migrations with tenant row-level security and append-only audit/evidence history.",
+        "Automated tests cover serialization, tenant scoping, revision conflicts, and adapter transaction behavior using controlled test doubles.",
+        "Live PostgreSQL RLS, production key management, principal authentication, export/deletion, and backup/restore remain explicit blockers; this slice makes no production-readiness claim."
+      ],
+      "artifact_ids": [
+        "P14-05-ART-001",
+        "P14-05-ART-002",
+        "P14-05-ART-003",
+        "P14-05-ART-004",
+        "P14-05-ART-005",
+        "P14-05-ART-006",
+        "P14-05-ART-007",
+        "P14-05-ART-008"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "P14-01/02 controller, jurisdiction, data-class, retention, and launch-envelope decisions remain unresolved; this bounded foundation must not be enabled for product traffic.",
+        "P14-06 verified principal/tenant authorization is not implemented; callers must not construct or supply tenant context from untrusted input.",
+        "No live PostgreSQL RLS integration, production key provider, tenant export/deletion behavior, or backup/restore exercise is included in this slice."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-06A-IDENTITY-BOUNDARY-001",
+      "scope": [
+        "P14-06-REQ-001"
+      ],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-06-identity",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-06-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "f0a711450b28575ee102526577c43c492cde4f41",
+      "depends_on": [],
+      "owned_paths": [
+        "src/ucies/identity.py",
+        "tests/test_identity.py",
+        "docs/decisions/ADR-009-identity-boundary.md"
+      ],
+      "acceptance": [
+        "Define immutable, provider-neutral principal and authorized-request contracts for named human, organizational, service, and AI-agent identity classes without inventing identities or credentials.",
+        "Require authentication and an affirmative tenant-membership plus action/resource/purpose decision before an authorized tenant context is returned; raw tenant identifiers alone never authorize access.",
+        "Fail closed on missing or malformed inputs, unauthenticated or expired principal results, denied/missing membership, denied scope, and provider exceptions.",
+        "Use controlled test doubles only and document that no identity provider, organization membership source, API integration, or production authorization is implemented or approved by this slice."
+      ],
+      "artifact_ids": [
+        "P14-06-ART-001",
+        "P14-06-ART-002",
+        "P14-06-ART-003"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "UCOS canonical identity and authority rules, real provider selection, trust roots, and formal provider agreements remain unresolved.",
+        "No named human or organizational owner, tenant membership source, role policy, service identity, or AI-agent identity is assigned or registered.",
+        "Provider-backed token/session verification, recovery, delegation, revocation, API enforcement, storage-context integration, live PostgreSQL RLS, and adversarial end-to-end tests are outside this interface slice.",
+        "No production use or authorization claim is supported; independent review is not requested for this bounded step."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-06B-AUTHORIZED-STORAGE-001",
+      "scope": [
+        "P14-06-REQ-002"
+      ],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-06b-authorized-storage",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-06b-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "1a2179f42daf731789665e6963a01b84f8ce077e",
+      "depends_on": [],
+      "code_dependencies": [
+        {
+          "work_item_id": "WI-UCIES-P14-05A-PERSISTENCE-FOUNDATION-001",
+          "artifact_ids": [
+            "P14-05-ART-001"
+          ]
+        },
+        {
+          "work_item_id": "WI-UCIES-P14-06A-IDENTITY-BOUNDARY-001",
+          "artifact_ids": [
+            "P14-06-ART-001"
+          ]
+        }
+      ],
+      "owned_paths": [
+        "src/ucies/authorized_storage.py",
+        "tests/test_authorized_storage.py",
+        "docs/decisions/ADR-010-authorized-storage-service.md"
+      ],
+      "acceptance": [
+        "Expose append and latest-read service operations only through an AuthorizedTenantContext; derive tenant identity exclusively from that context and check unexpired action, resource, and purpose scope before storage access.",
+        "Require an injected actor-reference mapper that returns a validated non-empty storage actor ID; do not invent an identity-to-actor namespace or persist credentials and raw claims.",
+        "Fail closed before the store is called for scope mismatch, expired context, mapper error or invalid result, and invalid record identity/payload; valid calls use the existing RecordStore port.",
+        "Use controlled test doubles only and document that provider-backed authentication, identity governance, HTTP/API integration, PostgreSQL RLS verification, production keys, and product traffic remain out of scope."
+      ],
+      "artifact_ids": [
+        "P14-06B-ART-001",
+        "P14-06B-ART-002",
+        "P14-06B-ART-003"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "Identity provider, trust roots, tenant membership authority, purpose policy, actor-reference namespace/authority, and formal provider agreements are not configured.",
+        "No live PostgreSQL row-level security, production key management, authenticated HTTP/API wiring, or end-to-end authorization verification is included.",
+        "Export/deletion, backup/restore, operational monitoring, and product-specific retention decisions remain open; do not enable product traffic from this interface slice."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-06C-RECORD-APPLICATION-001",
+      "scope": [
+        "P14-06-REQ-003"
+      ],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-06c-record-application",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-06c-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "833f7e6fc030b2a05c93aaea56b100e3b316fbcb",
+      "depends_on": [],
+      "code_dependencies": [
+        {
+          "work_item_id": "WI-UCIES-P14-06A-IDENTITY-BOUNDARY-001",
+          "artifact_ids": [
+            "P14-06-ART-001"
+          ]
+        },
+        {
+          "work_item_id": "WI-UCIES-P14-06B-AUTHORIZED-STORAGE-001",
+          "artifact_ids": [
+            "P14-06B-ART-001"
+          ]
+        }
+      ],
+      "owned_paths": [
+        "src/ucies/record_application.py",
+        "tests/test_record_application.py",
+        "docs/decisions/ADR-011-authenticated-record-application.md"
+      ],
+      "acceptance": [
+        "Expose append and latest-read operations that derive exact action/resource values from the requested record operation and pass credential, tenant lookup input, action, resource, and explicit purpose through TenantAuthorizationBoundary.",
+        "Pass only the returned AuthorizedTenantContext to AuthorizedRecordStore; do not construct TenantContext or perform storage calls when authorization denies or is unavailable.",
+        "Validate canonical record identity before invoking the authorization provider, preserve generic fail-closed boundary errors, and keep credentials, raw principal claims, and provider error details out of results and persistence.",
+        "Use controlled providers and in-memory storage doubles only; document that no identity provider, membership source, HTTP/API transport, agreement, or production use is configured."
+      ],
+      "artifact_ids": [
+        "P14-06C-ART-001",
+        "P14-06C-ART-002",
+        "P14-06C-ART-003"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "No real credential verifier, identity provider, tenant membership source, trust root, provider agreement, or actor mapping authority is selected.",
+        "No HTTP transport, API contract, rate limiting, idempotency policy, session lifecycle, or product-specific purpose catalog is implemented.",
+        "Live database RLS, production keys, export/deletion, operations, independent security/architecture/legal review, and production authorization remain separate work."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-07-HTTP-API-001",
+      "scope": [
+        "P14-07-REQ-001"
+      ],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-07-http-api",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-07-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "e032d4b1d1486b7c6fe0aebbfcbd40faf214c52b",
+      "depends_on": [],
+      "code_dependencies": [
+        {
+          "work_item_id": "WI-UCIES-P14-06C-RECORD-APPLICATION-001",
+          "artifact_ids": [
+            "P14-06C-ART-001"
+          ]
+        }
+      ],
+      "owned_paths": [
+        "src/ucies/http_api.py",
+        "tests/test_http_api.py",
+        "docs/decisions/ADR-012-versioned-record-http-api.md",
+        "requirements-api.txt",
+        "requirements-api-test.txt"
+      ],
+      "acceptance": [
+        "Create no module-level FastAPI app; create_app requires an injected AuthenticatedRecordApplication and purpose resolver, so no endpoint can start without configured dependencies.",
+        "Expose versioned append/latest-read routes with strict bearer credential extraction, typed bodies and response models, supported record identity validation, and canonical action/resource scope through the existing application service.",
+        "Resolve purpose only through an injected authority-owned resolver; reject missing/malformed resolver output and never accept purpose as a client-controlled API field.",
+        "Return stable generic errors for missing credentials, denied/unavailable authorization, revision conflicts, invalid requests, and storage failures without exposing credentials, provider error text, or tenant payload in errors.",
+        "Pin direct FastAPI and TestClient dependencies in separate API requirements files; test routes, schemas, errors, scope forwarding, and fail-closed behavior with in-memory doubles."
+      ],
+      "artifact_ids": [
+        "P14-07-ART-001",
+        "P14-07-ART-002",
+        "P14-07-ART-003",
+        "P14-07-ART-004",
+        "P14-07-ART-005"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "The API paths and schemas are a proposed bounded record contract; owner-approved user journeys and complete REQ-UCIES-002 acceptance remain pending.",
+        "No identity provider, membership authority, purpose catalog/resolver configuration, actor mapping authority, or formal provider agreement is supplied.",
+        "Idempotency storage/semantics, rate limiting, request-size controls, TLS/proxy policy, operational telemetry, deployment wiring, and public API release are out of scope.",
+        "pyproject.toml remains under a separate active lease; this slice uses separate requirements files pending packaging ownership reconciliation."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    }
+  ],
+  "current_state_note": "Current PR inventory and leases are synchronized to the branch diff. Semantic duplication and external acceptance require human/source-owner evidence; no approval or closure is implied.",
+  "evidence": []
+}

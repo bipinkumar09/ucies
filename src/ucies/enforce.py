@@ -1,12 +1,19 @@
-"""UCIES enforcement engine — every law in registry/laws.yaml checked at runtime.
+"""UCIES pilot enforcement predicates.
 
-Mechanism-backed laws do real checks; principle-only laws return structural
-checks with deferral messaging until ISS-003 (full specification) closes.
-
-All 36 laws (LAW-001 .. LAW-036) are covered.
+The registry currently marks all laws as draft-defined or principle-only and
+the registry itself as adoption-pending. ``predicate_passed`` reports the raw
+local condition; ``candidate_passed`` is exposed only for mapped partial or
+internal controls. ``passed`` requires a verified implementation and adopted
+law plus registry. These checks are not a production authorization.
+The aggregate helpers run the checks implemented for their input type; they do
+not claim complete coverage of every law.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
+from types import MappingProxyType
+from typing import Any, Mapping
 
 from .models import (
     AcquiredItem,
@@ -17,19 +24,65 @@ from .models import (
     VALID_EPISTEMIC_STATUSES,
     VALID_KNOWLEDGE_STATES,
     LEGAL_TRANSITIONS,
+    _freeze_json,
+    _thaw_json,
 )
+from .gates import CACAGate
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Tuple
+
+# Kept in sync with registry/laws.yaml by scripts/validate_registries.py.  The
+# runtime library is installable without repository files, so it cannot safely
+# discover policy state from a checkout-relative path.
+_LAW_REGISTRY_ADOPTION_STATUS = "partially-specified; adoption-pending"
+_INTERNAL_CONTROL_IDS = frozenset({"LAW-006-HASH", "RETENTION"})
+_LAW_REGISTRY_STATUS: Mapping[str, str] = MappingProxyType({
+    "LAW-001": "principle_only", "LAW-002": "principle_only", "LAW-003": "defined",
+    "LAW-004": "principle_only", "LAW-005": "principle_only", "LAW-006": "defined",
+    "LAW-007": "defined", "LAW-008": "principle_only", "LAW-009": "principle_only",
+    "LAW-010": "defined", "LAW-011": "principle_only", "LAW-012": "principle_only",
+    "LAW-013": "principle_only", "LAW-014": "principle_only", "LAW-015": "defined",
+    "LAW-016": "defined", "LAW-017": "principle_only", "LAW-018": "principle_only",
+    "LAW-019": "defined", "LAW-020": "defined", "LAW-021": "defined",
+    "LAW-022": "principle_only", "LAW-023": "principle_only", "LAW-024": "defined",
+    "LAW-025": "principle_only", "LAW-026": "principle_only", "LAW-027": "principle_only",
+    "LAW-028": "principle_only", "LAW-029": "principle_only", "LAW-030": "defined",
+    "LAW-031": "principle_only", "LAW-032": "principle_only", "LAW-033": "defined",
+    "LAW-034": "defined", "LAW-035": "defined", "LAW-036": "defined",
+})
+_LAW_IMPLEMENTATION_STATUS: Mapping[str, str] = MappingProxyType({
+    "LAW-001": "not_implemented", "LAW-002": "not_implemented", "LAW-003": "partial",
+    "LAW-004": "not_implemented", "LAW-005": "not_implemented", "LAW-006": "partial",
+    "LAW-007": "not_implemented", "LAW-008": "not_implemented", "LAW-009": "not_implemented",
+    "LAW-010": "partial", "LAW-011": "not_implemented", "LAW-012": "not_implemented",
+    "LAW-013": "not_implemented", "LAW-014": "not_implemented", "LAW-015": "not_implemented",
+    "LAW-016": "not_implemented", "LAW-017": "not_implemented", "LAW-018": "not_implemented",
+    "LAW-019": "not_implemented", "LAW-020": "not_implemented", "LAW-021": "not_implemented",
+    "LAW-022": "not_implemented", "LAW-023": "not_implemented", "LAW-024": "not_implemented",
+    "LAW-025": "not_implemented", "LAW-026": "not_implemented", "LAW-027": "not_implemented",
+    "LAW-028": "not_implemented", "LAW-029": "not_implemented", "LAW-030": "not_implemented",
+    "LAW-031": "not_implemented", "LAW-032": "not_implemented", "LAW-033": "not_implemented",
+    "LAW-034": "not_implemented", "LAW-035": "not_implemented", "LAW-036": "not_implemented",
+})
 
 # =====================================================================
 # Result type
 # =====================================================================
 
 
+@dataclass(frozen=True, slots=True, init=False)
 class EnforcementResult:
-    """Outcome of a single enforcement check."""
+    """Outcome of a predicate, its implementation coverage, and policy status."""
 
-    __slots__ = ("law_id", "passed", "message", "detail")
+    law_id: str
+    passed: bool
+    predicate_passed: bool
+    candidate_passed: bool
+    registry_status: str
+    implementation_status: str
+    registry_adoption_status: str
+    message: str
+    detail: Mapping[str, Any]
 
     def __init__(
         self,
@@ -37,22 +90,85 @@ class EnforcementResult:
         passed: bool,
         message: str = "",
         detail: Optional[dict] = None,
+        implementation_status: Optional[str] = None,
     ) -> None:
-        self.law_id = law_id
-        self.passed = passed
-        self.message = message
-        self.detail = detail or {}
+        if not isinstance(law_id, str) or not law_id.strip() or law_id != law_id.strip():
+            raise ValueError("law/control ID must be a non-empty string")
+        if not isinstance(passed, bool):
+            raise ValueError("predicate result must be a bool")
+        if not isinstance(message, str):
+            raise ValueError("enforcement message must be a string")
+        if detail is not None and not isinstance(detail, dict):
+            raise ValueError("enforcement detail must be a JSON object")
+        if implementation_status is not None and not isinstance(implementation_status, str):
+            raise ValueError("implementation status must be a string")
+        registered_law = law_id in _LAW_REGISTRY_STATUS
+        known_internal_control = law_id in _INTERNAL_CONTROL_IDS
+        if not registered_law and not known_internal_control:
+            if implementation_status not in (None, "not_implemented"):
+                raise ValueError("unregistered law/control IDs cannot be promoted to an implemented status")
+            implementation = "not_implemented"
+        else:
+            implementation = implementation_status if implementation_status is not None else _LAW_IMPLEMENTATION_STATUS.get(
+                law_id, "internal_control"
+            )
+        if not isinstance(implementation, str) or implementation not in {
+            "not_implemented", "partial", "verified", "internal_control"
+        }:
+            raise ValueError(f"invalid implementation status: {implementation}")
+        if registered_law:
+            baseline = _LAW_IMPLEMENTATION_STATUS[law_id]
+            status_rank = {"not_implemented": 0, "partial": 1, "verified": 2}
+            if implementation not in status_rank or status_rank[implementation] > status_rank[baseline]:
+                raise ValueError(
+                    f"implementation status for {law_id} cannot exceed the registered baseline {baseline}"
+                )
+        elif known_internal_control and implementation != "internal_control":
+            raise ValueError("internal-control status is fixed by the runtime registry")
+        registry_status = _LAW_REGISTRY_STATUS.get(law_id, "not_a_registry_law")
+        # A raw predicate for an unimplemented control is not a candidate pass.
+        candidate_passed = (registered_law or known_internal_control) and passed and implementation in {
+            "partial", "verified", "internal_control"
+        }
+        # A law passes only after registry adoption and control verification.
+        operative_passed = (
+            candidate_passed
+            and implementation == "verified"
+            and registry_status == "adopted"
+            and _LAW_REGISTRY_ADOPTION_STATUS == "adopted"
+        )
+        object.__setattr__(self, "law_id", law_id)
+        object.__setattr__(self, "passed", operative_passed)
+        object.__setattr__(self, "predicate_passed", passed)
+        object.__setattr__(self, "candidate_passed", candidate_passed)
+        object.__setattr__(self, "registry_status", registry_status)
+        object.__setattr__(self, "implementation_status", implementation)
+        object.__setattr__(self, "registry_adoption_status", _LAW_REGISTRY_ADOPTION_STATUS)
+        object.__setattr__(self, "message", message)
+        object.__setattr__(self, "detail", _freeze_json(detail or {}))
 
     def to_dict(self) -> dict:
         return {
             "law": self.law_id,
             "passed": self.passed,
+            "predicate_passed": self.predicate_passed,
+            "candidate_passed": self.candidate_passed,
+            "registry_status": self.registry_status,
+            "implementation_status": self.implementation_status,
+            "registry_adoption_status": self.registry_adoption_status,
             "message": self.message,
-            "detail": self.detail,
+            "detail": _thaw_json(self.detail),
         }
 
     def __repr__(self) -> str:
-        status = "PASS" if self.passed else "FAIL"
+        if self.passed:
+            status = "PASS"
+        elif self.candidate_passed:
+            status = "CANDIDATE_PASS"
+        elif self.predicate_passed and self.implementation_status == "not_implemented":
+            status = "NOT_IMPLEMENTED"
+        else:
+            status = "FAIL"
         return f"EnforcementResult({self.law_id}: {status})"
 
 
@@ -83,7 +199,10 @@ def enforce_epistemic_status(item: AcquiredItem) -> List[EnforcementResult]:
     """
     results: List[EnforcementResult] = []
 
-    status_ok = item.epistemic_status in VALID_EPISTEMIC_STATUSES
+    status_ok = (
+        isinstance(item.epistemic_status, str)
+        and item.epistemic_status in VALID_EPISTEMIC_STATUSES
+    )
     results.append(EnforcementResult(
         "LAW-003",
         status_ok,
@@ -93,7 +212,7 @@ def enforce_epistemic_status(item: AcquiredItem) -> List[EnforcementResult]:
     # LAW-004: check if status is being changed without audit
     # (at acquisition time, status is set — immutable after that)
     results.append(EnforcementResult(
-        "LAW-004",
+        "CONTROL-STATUS-IMMUTABILITY",
         True,
         "Status immutable after acquisition (architecture enforced)",
     ))
@@ -112,38 +231,40 @@ def enforce_evidence_integrity(record: EvidenceRecord) -> List[EnforcementResult
     """
     results: List[EnforcementResult] = []
 
-    has_source = bool(record.source)
-    has_method = bool(record.acquisition_method)
-    has_timestamp = record.timestamp is not None
-    has_hash = bool(record.integrity_hash)
+    has_source = isinstance(record.source, str) and bool(record.source.strip())
+    has_method = isinstance(record.acquisition_method, str) and bool(record.acquisition_method.strip())
+    has_timestamp = (
+        isinstance(record.timestamp, datetime)
+        and record.timestamp.tzinfo is not None
+        and record.timestamp.utcoffset() is not None
+    )
+    has_hash = isinstance(record.integrity_hash, str) and bool(record.integrity_hash.strip())
+    try:
+        hash_matches = has_hash and record.integrity_hash == record.calculate_integrity_hash()
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        hash_matches = False
+    valid_record, validation_errors = record.validate()
 
     results.append(EnforcementResult(
         "LAW-006",
-        has_source and has_method and has_timestamp and has_hash,
-        "" if (has_source and has_method and has_timestamp and has_hash)
+        valid_record and has_source and has_method and has_timestamp and has_hash and hash_matches,
+        "" if (valid_record and has_source and has_method and has_timestamp and has_hash and hash_matches)
         else f"Evidence incomplete: source={has_source}, method={has_method}, "
-             f"timestamp={has_timestamp}, hash={has_hash}",
+             f"timestamp={has_timestamp}, hash={has_hash}; validation={validation_errors}",
     ))
 
-    # Verify integrity hash
-    if record.integrity_hash:
-        import hashlib
-        expected = hashlib.sha256(
-            f"{record.id}.{record.source}.{record.acquisition_method}."
-            f"{record.timestamp.isoformat()}.{record.epistemic_status}".encode()
-        ).hexdigest()
-        results.append(EnforcementResult(
-            "LAW-006-HASH",
-            record.integrity_hash == expected,
-            "" if record.integrity_hash == expected else "Integrity hash mismatch",
-        ))
+    # Verify every field covered by the versioned canonical evidence digest.
+    results.append(EnforcementResult(
+        "LAW-006-HASH",
+        hash_matches,
+        "" if hash_matches else "Integrity hash mismatch",
+    ))
 
-    # LAW-015: supersession must link, not delete
-    has_links = len(record.supersession_links) >= 0
+    # A record object cannot prove that prior versions are durable/retrievable.
     results.append(EnforcementResult(
         "LAW-015",
-        True,
-        "Supersession recorded (historical preserved)",
+        False,
+        "Append-only historical retention cannot be verified by the in-memory model",
     ))
 
     return results
@@ -160,22 +281,19 @@ def enforce_knowledge_state(claim: KnowledgeClaim) -> List[EnforcementResult]:
     """
     results: List[EnforcementResult] = []
 
-    state_ok = claim.state in VALID_KNOWLEDGE_STATES
+    state_ok = isinstance(claim.state, str) and claim.state in VALID_KNOWLEDGE_STATES
     results.append(EnforcementResult(
         "LAW-014",
         state_ok,
         "" if state_ok else f"Invalid state: {claim.state}",
     ))
 
-    # Check quarantine contamination
-    contaminated = False
-    if claim.state == "QUARANTINED":
-        contaminated = True
-
+    # State alone cannot establish that the linked evidence is free of
+    # quarantined or simulated material. Fail closed until evidence is supplied.
     results.append(EnforcementResult(
         "LAW-016",
-        not contaminated,
-        "" if not contaminated else "Contaminated content detected (quarantined)",
+        False,
+        "Knowledge state alone cannot establish evidence is free of quarantined or simulated content",
     ))
 
     return results
@@ -189,19 +307,19 @@ def enforce_knowledge_state(claim: KnowledgeClaim) -> List[EnforcementResult]:
 def enforce_no_cross_class_access(
     reading_class: MemoryClass, writing_class: MemoryClass
 ) -> List[EnforcementResult]:
-    """LAW-034: No direct cross-class joins at storage layer."""
-    results: List[EnforcementResult] = []
-
-    same = reading_class == writing_class
-    results.append(EnforcementResult(
-        "LAW-034",
-        same,
-        "" if same
-        else f"Cross-class access: {reading_class.value} -> {writing_class.value} "
-             f"(must use governed interface)",
-    ))
-
-    return results
+    """Legacy memory-class comparison; it does not verify LAW-034 storage authorization."""
+    valid_classes = isinstance(reading_class, MemoryClass) and isinstance(writing_class, MemoryClass)
+    same = valid_classes and reading_class == writing_class
+    return [EnforcementResult(
+        "CONTROL-SAME-CLASS-ACCESS",
+        bool(same),
+        "" if same else (
+            f"Cross-class access: {reading_class.value} -> {writing_class.value} "
+            "(must use governed interface)"
+            if valid_classes
+            else "Reading and writing classes must be registered MemoryClass values"
+        ),
+    )]
 
 
 # =====================================================================
@@ -210,14 +328,21 @@ def enforce_no_cross_class_access(
 
 
 def enforce_single_owner(element_id: str, owners: List[str]) -> List[EnforcementResult]:
-    """LAW-033: One canonical owner per element."""
+    """Legacy ownership-count check; canonical law/control mapping is unresolved."""
     results: List[EnforcementResult] = []
-
-    ok = len(owners) == 1
+    valid_owner_list = isinstance(owners, (list, tuple)) and all(
+        isinstance(owner, str) and bool(owner.strip()) for owner in owners
+    )
+    ok = (
+        isinstance(element_id, str)
+        and bool(element_id.strip())
+        and valid_owner_list
+        and len(owners) == 1
+    )
     results.append(EnforcementResult(
-        "LAW-033",
+        "CONTROL-SINGLE-OWNER",
         ok,
-        "" if ok else f"Element {element_id} has {len(owners)} owners (must be 1)",
+        "" if ok else "Element ID and exactly one non-empty owner are required",
     ))
 
     return results
@@ -234,10 +359,17 @@ def enforce_traceability(item: AcquiredItem) -> List[EnforcementResult]:
     """
     results: List[EnforcementResult] = []
 
-    has_source = bool(item.source)
-    has_method = bool(item.acquisition_method)
-    has_context = bool(item.context)
-    has_timestamp = item.timestamp is not None
+    has_source = isinstance(item.source, str) and bool(item.source.strip())
+    has_method = isinstance(item.acquisition_method, str) and bool(item.acquisition_method.strip())
+    has_context = isinstance(item.context, Mapping) and all(
+        isinstance(item.context.get(key), str) and bool(item.context[key].strip())
+        for key in ("domain", "scope", "classification")
+    )
+    has_timestamp = (
+        isinstance(item.timestamp, datetime)
+        and item.timestamp.tzinfo is not None
+        and item.timestamp.utcoffset() is not None
+    )
 
     results.append(EnforcementResult(
         "LAW-010",
@@ -248,31 +380,30 @@ def enforce_traceability(item: AcquiredItem) -> List[EnforcementResult]:
     results.append(EnforcementResult(
         "LAW-020",
         has_method and has_timestamp,
-        "" if (has_method and has_timestamp) else "Missing method or timestamp",
+        "Method and timestamp are present; this does not establish a reproducible pipeline record"
+        if (has_method and has_timestamp) else "Missing method or timestamp",
     ))
 
     return results
 
 
 # =====================================================================
-# 7. Decision / execution separation (LAW-034)
+# 7. Decision / execution separation (canonical law/control mapping pending)
 # =====================================================================
 
 
 def enforce_decision_execution_separation(
     action_type: str, has_authorisation: bool
 ) -> List[EnforcementResult]:
-    """LAW-034: Execution requires explicit authorisation record."""
-    results: List[EnforcementResult] = []
-
-    ok = has_authorisation
-    results.append(EnforcementResult(
-        "LAW-034",
+    """Local execution guard; its canonical law/control mapping is unresolved."""
+    valid_action = isinstance(action_type, str) and bool(action_type.strip())
+    valid_authorisation = isinstance(has_authorisation, bool)
+    ok = valid_action and valid_authorisation and has_authorisation
+    return [EnforcementResult(
+        "CONTROL-DECISION-EXECUTION",
         ok,
-        "" if ok else "Execution without authorisation",
-    ))
-
-    return results
+        "" if ok else "Execution requires a non-empty action type and boolean authorisation; no registered control mapping exists",
+    )]
 
 
 # =====================================================================
@@ -286,13 +417,12 @@ def enforce_supersession(
     """LAW-015: Supersession must link to old record, not delete it."""
     results: List[EnforcementResult] = []
 
-    has_link = current.id in superseding.supersession_links or bool(
-        superseding.supersession_links
-    )
+    has_link = current.id in superseding.supersession_links
     results.append(EnforcementResult(
-        "LAW-015",
+        "CONTROL-SUPERSESSION-LINK",
         has_link,
-        "" if has_link else "Supersession without link",
+        "Exact predecessor link present; durable historical retention is not verified"
+        if has_link else "Supersession without link",
     ))
 
     return results
@@ -307,31 +437,28 @@ def enforce_retention(
     record_type: str, memory_class: MemoryClass, retention_days: int
 ) -> List[EnforcementResult]:
     """Plan 11: Retention rules per memory class."""
-    results: List[EnforcementResult] = []
-
-    expected = _RETENTION_DAYS.get(memory_class, -1)
-    if expected == 0:
-        ok = retention_days <= 0
-        results.append(EnforcementResult(
-            "RETENTION",
-            ok,
-            "" if ok else f"MEM-W item should be session-scoped, not {retention_days} days",
-        ))
-    elif expected == -1:
-        results.append(EnforcementResult(
-            "RETENTION",
-            True,
-            f"Permanent retention for {memory_class.value}",
-        ))
+    valid_input = (
+        isinstance(record_type, str)
+        and bool(record_type.strip())
+        and isinstance(memory_class, MemoryClass)
+        and isinstance(retention_days, int)
+        and not isinstance(retention_days, bool)
+        and retention_days >= -1
+    )
+    expected = _RETENTION_DAYS.get(memory_class) if isinstance(memory_class, MemoryClass) else None
+    ok = valid_input and retention_days == expected
+    if not valid_input:
+        message = "Retention requires a record type, registered memory class, and integer day value"
+    elif ok and expected == -1:
+        message = f"Permanent retention for {memory_class.value}"
+    elif ok and expected == 0:
+        message = f"Session-scoped retention for {memory_class.value}"
     else:
-        ok = retention_days >= expected
-        results.append(EnforcementResult(
-            "RETENTION",
-            ok,
-            f"Retention {retention_days} days vs expected {expected} for {memory_class.value}",
-        ))
-
-    return results
+        message = (
+            f"Retention {retention_days} days does not match configured value "
+            f"{expected} for {memory_class.value}"
+        )
+    return [EnforcementResult("RETENTION", bool(ok), message)]
 
 
 # =====================================================================
@@ -340,14 +467,14 @@ def enforce_retention(
 
 
 def enforce_law_001_sovereign_purpose(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-001 (defined, EC-001): Sovereign purpose — system exists only for defined sovereign purposes.
+    """Legacy owner-presence check; canonical LAW-001 mapping is unresolved.
     
     Structural check: item must be owned (owner is set).
     """
     results: List[EnforcementResult] = []
-    ok = bool(item.owner)
+    ok = isinstance(item.owner, str) and bool(item.owner.strip())
     results.append(EnforcementResult(
-        "LAW-001",
+        "CONTROL-OWNER-PRESENCE",
         ok,
         "" if ok else "No owner — cannot enforce sovereign purpose",
     ))
@@ -355,11 +482,14 @@ def enforce_law_001_sovereign_purpose(item: AcquiredItem) -> List[EnforcementRes
 
 
 def enforce_law_002_identity_continuity(record_id: str, owner: str) -> List[EnforcementResult]:
-    """LAW-002 (defined, EC-002): Identity continuity — ID and owner carried through lifecycle."""
+    """Legacy identity-presence check; canonical LAW-002 mapping is unresolved."""
     results: List[EnforcementResult] = []
-    ok = bool(record_id) and bool(owner)
+    ok = (
+        isinstance(record_id, str) and bool(record_id.strip())
+        and isinstance(owner, str) and bool(owner.strip())
+    )
     results.append(EnforcementResult(
-        "LAW-002",
+        "CONTROL-IDENTITY-PRESENCE",
         ok,
         "" if ok else "Identity or owner missing",
     ))
@@ -367,11 +497,11 @@ def enforce_law_002_identity_continuity(record_id: str, owner: str) -> List[Enfo
 
 
 def enforce_law_005_domain_independence(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-005 (principle_only): Domain independence — no domain-specific logic in core."""
+    """Legacy domain-independence check; canonical LAW-005 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-005",
-        True,
-        "Domain independence enforced by architecture (no domain-specific logic in core)",
+        "CONTROL-DOMAIN-INDEPENDENCE",
+        False,
+        "Cannot verify domain independence from an acquired item; architecture review is required",
     )]
 
 
@@ -381,21 +511,23 @@ def enforce_law_007_simulation_segregation(status: str) -> List[EnforcementResul
     Checks that simulated status is properly marked.
     """
     results: List[EnforcementResult] = []
-    is_simulated = status == "SIMULATED"
     results.append(EnforcementResult(
         "LAW-007",
-        True,  # structural: always passes in pilot
-        "" if is_simulated else "Content marked as non-simulated",
+        False,
+        "Status alone cannot establish whether content is simulated; provenance evidence is required",
     ))
     return results
 
 
 def enforce_law_008_acquisition_governance(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-008 (principle_only): Acquisition governance — every acquisition is recorded."""
+    """Legacy acquisition-metadata check; canonical LAW-008 mapping is unresolved."""
     results: List[EnforcementResult] = []
-    has_record = bool(item.id) and bool(item.source)
+    has_record = (
+        isinstance(item.id, str) and bool(item.id.strip())
+        and isinstance(item.source, str) and bool(item.source.strip())
+    )
     results.append(EnforcementResult(
-        "LAW-008",
+        "CONTROL-ACQUISITION-METADATA",
         has_record,
         "" if has_record else "Acquisition not recorded",
     ))
@@ -403,29 +535,29 @@ def enforce_law_008_acquisition_governance(item: AcquiredItem) -> List[Enforceme
 
 
 def enforce_law_012_unambiguous_expression(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-012 (principle_only): Unambiguous expression — no vagueness."""
+    """Legacy expression check; canonical LAW-012 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-012",
-        True,
-        "Unambiguous expression enforced by structured data model",
+        "CONTROL-UNAMBIGUOUS-EXPRESSION",
+        False,
+        "Cannot verify unambiguous expression from the structured data model alone",
     )]
 
 
 def enforce_law_013_transparency(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-013 (principle_only): Transparency — all processes are visible."""
+    """Legacy transparency check; canonical LAW-013 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-013",
-        True,
-        "Transparency enforced by audit logging",
+        "CONTROL-TRANSPARENCY",
+        False,
+        "Audit visibility cannot be established from this item; audit evidence is required",
     )]
 
 
 def enforce_law_017_express_context(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-017 (principle_only): Express context — context is explicit."""
+    """Legacy context-presence check; canonical LAW-017 mapping is unresolved."""
     results: List[EnforcementResult] = []
     has_context = bool(item.context)
     results.append(EnforcementResult(
-        "LAW-017",
+        "CONTROL-CONTEXT-PRESENCE",
         has_context,
         "" if has_context else "Context not explicit",
     ))
@@ -433,32 +565,31 @@ def enforce_law_017_express_context(item: AcquiredItem) -> List[EnforcementResul
 
 
 def enforce_law_018_context_independence(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-018 (principle_only): Context independence — not tied to one domain."""
+    """Legacy context-independence check; canonical LAW-018 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-018",
-        True,
-        "Context independence enforced by architecture",
+        "CONTROL-CONTEXT-INDEPENDENCE",
+        False,
+        "Cannot verify context independence from an acquired item; architecture review is required",
     )]
 
 
 def enforce_law_019_no_false_completeness(status: str) -> List[EnforcementResult]:
-    """LAW-019 (defined, EC-019): No false completeness — unknown is marked as unknown."""
+    """Legacy completeness-label check; canonical LAW-019 mapping is unresolved."""
     results: List[EnforcementResult] = []
-    is_unknown = status == "UNKNOWN"
     results.append(EnforcementResult(
-        "LAW-019",
-        True,  # structural: always passes in pilot
-        "" if is_unknown else "Status marked as known",
+        "CONTROL-COMPLETENESS-LABEL",
+        False,
+        "A status label alone cannot establish completeness; source and coverage evidence are required",
     ))
     return results
 
 
 def enforce_law_021_no_hidden_assumptions(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-021 (principle_only): No hidden assumptions — all assumptions stated."""
+    """Legacy status-presence check; canonical LAW-021 mapping is unresolved."""
     results: List[EnforcementResult] = []
     has_status = bool(item.epistemic_status)
     results.append(EnforcementResult(
-        "LAW-021",
+        "CONTROL-STATUS-PRESENCE",
         has_status,
         "" if has_status else "Assumption not stated",
     ))
@@ -466,74 +597,73 @@ def enforce_law_021_no_hidden_assumptions(item: AcquiredItem) -> List[Enforcemen
 
 
 def enforce_law_022_data_protection() -> List[EnforcementResult]:
-    """LAW-022 (principle_only): Data protection — no PII in public records."""
+    """Legacy data-protection check; canonical LAW-022 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-022",
-        True,
-        "Data protection enforced by pilot scope (no PII)",
+        "CONTROL-DATA-PROTECTION",
+        False,
+        "No data or processing context was supplied to verify data protection",
     )]
 
 
 def enforce_law_024_accountability(record: AuditRecord) -> List[EnforcementResult]:
-    """LAW-024 (defined, EC-024): Every action has an accountable party."""
-    results: List[EnforcementResult] = []
-    has_caller = bool(record.caller_identity)
-    has_interface = bool(record.authorising_interface)
-    results.append(EnforcementResult(
+    """Check presence only; no verified principal binding is available here."""
+    has_caller = isinstance(record.caller_identity, str) and bool(record.caller_identity.strip())
+    has_interface = isinstance(record.authorising_interface, str) and bool(record.authorising_interface.strip())
+    return [EnforcementResult(
         "LAW-024",
-        has_caller and has_interface,
-        "" if (has_caller and has_interface)
-        else "Accountability breach: missing caller identity or authorising interface",
-    ))
-    return results
+        False,
+        "Caller/interface presence is not verified identity or authority evidence; principal binding is not implemented"
+        if has_caller and has_interface
+        else "Accountability evidence is missing caller identity or authorising interface",
+    )]
 
 
 def enforce_law_026_no_unauthorised_delegation(
     element_id: str, owner: str, delegate: str
 ) -> List[EnforcementResult]:
-    """LAW-026 (principle_only): No unauthorised delegation — delegation recorded and time-limited."""
+    """Legacy delegation check; canonical LAW-026 mapping is unresolved."""
     results: List[EnforcementResult] = []
-    if not owner or not delegate:
-        results.append(EnforcementResult("LAW-026", True, "No delegation to check"))
+    if not isinstance(element_id, str) or not element_id.strip() or not isinstance(owner, str) or not owner.strip() or not isinstance(delegate, str) or not delegate.strip():
+        results.append(EnforcementResult("CONTROL-DELEGATION", False, "Element ID, owner, and delegate are required to verify delegation"))
     elif owner == delegate:
         results.append(EnforcementResult(
-            "LAW-026",
+            "CONTROL-DELEGATION",
             True,
             "Self-delegation (no transfer of responsibility)",
         ))
     else:
         results.append(EnforcementResult(
-            "LAW-026",
-            True,
-            f"Delegation {owner} -> {delegate} for {element_id} (requires audit record)",
+            "CONTROL-DELEGATION",
+            False,
+            f"Delegation {owner} -> {delegate} for {element_id} cannot pass without verifiable authorization and audit evidence",
         ))
     return results
 
 
 def enforce_law_027_autonomous_restraint() -> List[EnforcementResult]:
-    """LAW-027 (principle_only): Autonomous restraint — no autonomous state mutation."""
+    """Legacy autonomous-mutation check; canonical LAW-027 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-027",
-        True,
-        "Autonomous mutation blocked by architecture",
+        "CONTROL-AUTONOMOUS-RESTRAINT",
+        False,
+        "Autonomous mutation controls are not verifiable from this call; runtime control evidence is required",
     )]
 
 
 def enforce_law_028_sovereign_supervision() -> List[EnforcementResult]:
-    """LAW-028 (principle_only): Sovereign supervision — all actions supervised."""
+    """Legacy supervision check; canonical LAW-028 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-028",
-        True,
-        "Sovereign supervision enforced by human-in-the-loop design",
+        "CONTROL-SUPERVISION",
+        False,
+        "Supervision cannot be verified from this call; reviewer and execution evidence are required",
     )]
 
 
 def enforce_law_029_no_hidden_data(item: AcquiredItem) -> List[EnforcementResult]:
-    """LAW-029 (principle_only): No hidden data — all data visible to owner."""
+    """Legacy owner-presence check; canonical LAW-029 mapping is unresolved."""
     results: List[EnforcementResult] = []
-    ok = bool(item.owner)
+    ok = isinstance(item.owner, str) and bool(item.owner.strip())
     results.append(EnforcementResult(
-        "LAW-029",
+        "CONTROL-DATA-OWNER",
         ok,
         "" if ok else "No owner set — cannot enforce data visibility",
     ))
@@ -541,24 +671,31 @@ def enforce_law_029_no_hidden_data(item: AcquiredItem) -> List[EnforcementResult
 
 
 def enforce_law_030_self_containment() -> List[EnforcementResult]:
-    """LAW-030 (defined, EC-030): Self-containment — no external side effects."""
+    """Legacy self-containment check; canonical LAW-030 mapping is unresolved."""
     return [EnforcementResult(
-        "LAW-030",
-        True,
-        "Self-containment enforced by architecture",
+        "CONTROL-SELF-CONTAINMENT",
+        False,
+        "External side effects cannot be assessed without an execution context",
     )]
 
 
 def enforce_law_031_no_cross_domain_leakage(
     src_domain: str, dst_domain: str, has_gate: bool
 ) -> List[EnforcementResult]:
-    """LAW-031 (principle_only): No cross-domain leakage — transfer only through gate."""
+    """Legacy cross-domain gate check; canonical LAW-031 mapping is unresolved."""
     results: List[EnforcementResult] = []
-    if src_domain == dst_domain:
-        results.append(EnforcementResult("LAW-031", True, "Same domain — no cross-domain transfer"))
+    valid_domains = (
+        isinstance(src_domain, str) and bool(src_domain.strip())
+        and isinstance(dst_domain, str) and bool(dst_domain.strip())
+        and type(has_gate) is bool
+    )
+    if not valid_domains:
+        results.append(EnforcementResult("CONTROL-CROSS-DOMAIN-LEAKAGE", False, "Non-empty domains and an exact boolean gate result are required"))
+    elif src_domain == dst_domain:
+        results.append(EnforcementResult("CONTROL-CROSS-DOMAIN-LEAKAGE", True, "Same domain — no cross-domain transfer"))
     else:
         results.append(EnforcementResult(
-            "LAW-031",
+            "CONTROL-CROSS-DOMAIN-LEAKAGE",
             has_gate,
             "" if has_gate else f"Cross-domain transfer {src_domain} -> {dst_domain} without gate",
         ))
@@ -568,13 +705,20 @@ def enforce_law_031_no_cross_domain_leakage(
 def enforce_law_032_no_cross_domain_contamination(
     src_domain: str, dst_domain: str, has_gate: bool
 ) -> List[EnforcementResult]:
-    """LAW-032 (principle_only): No cross-domain contamination — knowledge transfer validated."""
+    """Legacy cross-domain contamination check; canonical LAW-032 mapping is unresolved."""
     results: List[EnforcementResult] = []
-    if src_domain == dst_domain:
-        results.append(EnforcementResult("LAW-032", True, "Same domain — no contamination risk"))
+    valid_domains = (
+        isinstance(src_domain, str) and bool(src_domain.strip())
+        and isinstance(dst_domain, str) and bool(dst_domain.strip())
+        and type(has_gate) is bool
+    )
+    if not valid_domains:
+        results.append(EnforcementResult("CONTROL-CROSS-DOMAIN-CONTAMINATION", False, "Non-empty domains and an exact boolean gate result are required"))
+    elif src_domain == dst_domain:
+        results.append(EnforcementResult("CONTROL-CROSS-DOMAIN-CONTAMINATION", True, "Same domain — no contamination risk"))
     else:
         results.append(EnforcementResult(
-            "LAW-032",
+            "CONTROL-CROSS-DOMAIN-CONTAMINATION",
             has_gate,
             "" if has_gate else f"Cross-domain contamination risk: {src_domain} -> {dst_domain} without validation gate",
         ))
@@ -584,16 +728,18 @@ def enforce_law_032_no_cross_domain_contamination(
 def enforce_law_034_responsibility_separation(
     reader_class: MemoryClass, writer_class: MemoryClass
 ) -> List[EnforcementResult]:
-    """LAW-034 (defined, EC-034): Responsibility separation — each capability responsible for its own data."""
+    """Legacy storage-class comparison; full LAW-034 control remains unimplemented."""
     return enforce_no_cross_class_access(reader_class, writer_class)
 
 
-def enforce_law_036_assessment_supremacy(gate_passed: bool) -> List[EnforcementResult]:
-    """LAW-036 (defined, EC-036): Assessment supremacy — no operation without assessment."""
+def enforce_law_036_assessment_supremacy(gate: CACAGate) -> List[EnforcementResult]:
+    """Local gate-shape check; identities/evidence are not authenticated here."""
+    gate_passed = isinstance(gate, CACAGate) and gate.is_valid()
     return [EnforcementResult(
         "LAW-036",
-        gate_passed,
-        "" if gate_passed else "Operation attempted without passed CACA gate",
+        False,
+        "Gate fields are present but reviewer identities and evidence references are unauthenticated"
+        if gate_passed else "Operation attempted without a validly shaped passed CACA gate",
     )]
 
 
@@ -603,7 +749,12 @@ def enforce_law_036_assessment_supremacy(gate_passed: bool) -> List[EnforcementR
 
 
 def enforce_all(item: AcquiredItem) -> List[EnforcementResult]:
-    """Run ALL applicable law checks on an AcquiredItem."""
+    """Run currently implemented candidate checks for an AcquiredItem.
+
+    This is not complete law coverage; inspect the registry and each result's
+    ``passed`` for policy decisions; ``candidate_passed`` is only a local
+    predicate result and is not an authorization.
+    """
     results: List[EnforcementResult] = []
     results.extend(enforce_law_001_sovereign_purpose(item))
     results.extend(enforce_law_002_identity_continuity(item.id, item.owner))
@@ -627,20 +778,20 @@ def enforce_all(item: AcquiredItem) -> List[EnforcementResult]:
 
 
 def enforce_evidence(record: EvidenceRecord) -> List[EnforcementResult]:
-    """Run ALL applicable law checks on an EvidenceRecord."""
+    """Run implemented candidate checks for an EvidenceRecord."""
     results: List[EnforcementResult] = []
     results.extend(enforce_law_002_identity_continuity(record.id, record.source))
     results.extend(enforce_evidence_integrity(record))
     results.extend(enforce_law_007_simulation_segregation(record.epistemic_status))
-    results.extend(enforce_law_008_acquisition_governance(
-        AcquiredItem(
-            id=record.id,
-            epistemic_status=record.epistemic_status,
-            source=record.source,
-            acquisition_method=record.acquisition_method,
-            timestamp=record.timestamp,
-            owner=record.source,
-        ),
+    has_record = (
+        isinstance(record.id, str) and bool(record.id.strip())
+        and isinstance(record.source, str) and bool(record.source.strip())
+    )
+    results.append(EnforcementResult(
+        "CONTROL-ACQUISITION-METADATA",
+        has_record,
+        "" if has_record else "Acquisition not recorded",
+        detail={"evidence_id": record.id},
     ))
     results.extend(enforce_law_027_autonomous_restraint())
     results.extend(enforce_law_028_sovereign_supervision())
@@ -649,7 +800,7 @@ def enforce_evidence(record: EvidenceRecord) -> List[EnforcementResult]:
 
 
 def enforce_knowledge(claim: KnowledgeClaim) -> List[EnforcementResult]:
-    """Run ALL applicable law checks on a KnowledgeClaim."""
+    """Run implemented candidate checks for a KnowledgeClaim."""
     results: List[EnforcementResult] = []
     results.extend(enforce_law_002_identity_continuity(claim.id, claim.owner))
     results.extend(enforce_knowledge_state(claim))

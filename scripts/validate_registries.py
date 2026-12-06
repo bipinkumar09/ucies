@@ -13,6 +13,7 @@ Checks:
 Exit code 0 = all checks pass. 1 = failures (each printed with its check number).
 Uses only the standard library (no dependencies, per planning Rule 5).
 """
+import json
 import re
 import sys
 from pathlib import Path
@@ -64,6 +65,53 @@ def parse_simple_list(text, key):
     return entries
 
 
+def collect_json_ids(value, source, found):
+    """Collect canonical `id` fields in a JSON document, not reference arrays."""
+    if isinstance(value, list):
+        for item in value:
+            collect_json_ids(item, source, found)
+    elif isinstance(value, dict):
+        identifier = value.get("id")
+        if isinstance(identifier, str) and identifier:
+            found.setdefault(identifier, []).append(source)
+        for key, child in value.items():
+            if key != "id":
+                collect_json_ids(child, source, found)
+
+
+def is_namespaced_registry_id(identifier):
+    """Canonical IDs use uppercase tokens and a numeric sequence or UUID."""
+    return (
+        isinstance(identifier, str)
+        and bool(re.fullmatch(r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*", identifier))
+        and any(character.isdigit() for character in identifier)
+    )
+
+
+def find_duplicate_registry_ids():
+    """Return canonical IDs defined more than once across registry objects."""
+    found = {}
+    for path in REG.rglob("*.yaml"):
+        text = read_yaml_simple(path)
+        for entry in parse_simple_list(text, ""):
+            identifier = entry.get("id")
+            # Ontology terms such as `DISPUTED` are local vocabulary values,
+            # not globally namespaced record IDs.
+            if is_namespaced_registry_id(identifier):
+                found.setdefault(identifier, []).append(path.relative_to(ROOT).as_posix())
+    for path in REG.rglob("*.json"):
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        json_ids = {}
+        collect_json_ids(document, path.relative_to(ROOT).as_posix(), json_ids)
+        for identifier, sources in json_ids.items():
+            if is_namespaced_registry_id(identifier):
+                found.setdefault(identifier, []).extend(sources)
+    return {identifier: sources for identifier, sources in found.items() if len(sources) > 1}
+
+
 def main():
     # --- Check 4: laws are enforced or explicitly principle_only ---
     laws_text = read_yaml_simple(REG / "laws.yaml")
@@ -76,6 +124,40 @@ def main():
                     "explicitly principle_only")
         warn(f"laws: {len(laws)} total, {principle} principle_only, {enforced} enforced "
              "(principle_only items are ISS-003 work, reported not hidden)")
+
+        # Runtime packages cannot rely on a repository-relative YAML file, so
+        # enforce.py carries an installable status snapshot. Fail CI on drift.
+        enforcement_source = (ROOT / "src" / "ucies" / "enforce.py").read_text(encoding="utf-8")
+        adoption_match = re.search(r'^_LAW_REGISTRY_ADOPTION_STATUS = "([^"]+)"$', enforcement_source, re.M)
+        registry_adoption_match = re.search(r"^status:\s*(.+)$", laws_text or "", re.M)
+        if not adoption_match or not registry_adoption_match:
+            fail(4, "could not compare runtime and registry-wide law adoption status")
+        elif adoption_match.group(1) != registry_adoption_match.group(1).strip().strip('"').strip("'"):
+            fail(4, "runtime registry-wide adoption status differs from registry/laws.yaml")
+        runtime_status = dict(re.findall(r'"(LAW-\d{3})": "(defined|principle_only|adopted)"', enforcement_source))
+        registry_status = {law["id"]: law.get("status", "") for law in laws if "id" in law}
+        if runtime_status != registry_status:
+            missing = sorted(set(registry_status) - set(runtime_status))
+            extra = sorted(set(runtime_status) - set(registry_status))
+            changed = sorted(
+                law_id for law_id in set(runtime_status) & set(registry_status)
+                if runtime_status[law_id] != registry_status[law_id]
+            )
+            fail(4, f"runtime law-status snapshot differs from registry: missing={missing}, "
+                    f"extra={extra}, status_mismatch={changed}")
+        runtime_implementation = dict(re.findall(
+            r'"(LAW-\d{3})": "(not_implemented|partial|verified)"',
+            enforcement_source,
+        ))
+        if set(runtime_implementation) != set(registry_status):
+            fail(4, "runtime implementation-status map must cover exactly the registry's laws")
+        if set(runtime_implementation.values()) - {"not_implemented", "partial", "verified"}:
+            fail(4, "runtime implementation-status map contains an unsupported status")
+
+    # --- Check 6: canonical registry IDs are unique across definitions ---
+    duplicates = find_duplicate_registry_ids()
+    for identifier, sources in sorted(duplicates.items()):
+        fail(6, f"canonical ID {identifier} is defined more than once: {sorted(set(sources))}")
 
     # --- Check 2: ownership uniqueness (Rule 4) ---
     own_text = read_yaml_simple(REG / "ownership.yaml")
@@ -90,12 +172,57 @@ def main():
     # --- Check 1: REQ -> capability/NFR/law/interface mapping ---
     req_dir = REG / "requirements"
     if req_dir.exists():
+        req_ids = set()
+        cap_entries = parse_simple_list(read_yaml_simple(REG / "capabilities.yaml"), "capabilities")
+        cap_ids = {c["id"] for c in cap_entries if "id" in c}
+        law_entries = parse_simple_list(laws_text, "laws")
+        law_ids = {law["id"] for law in law_entries if "id" in law}
         for f in req_dir.glob("*.yaml"):
             t = read_yaml_simple(f)
             if t:
                 for field in ("maps_to_capability", "maps_to_law"):
                     if field not in t:
                         fail(1, f"{f.name}: missing {field}")
+        for f in req_dir.glob("*.json"):
+            try:
+                document = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                fail(1, f"{f.name}: invalid JSON ({exc})")
+                continue
+            requirements = document.get("requirements")
+            if not isinstance(requirements, list) or not requirements:
+                fail(1, f"{f.name}: requirements must be a non-empty array")
+                continue
+            for req in requirements:
+                rid = req.get("id")
+                if not rid or rid in req_ids:
+                    fail(1, f"{f.name}: missing or duplicate requirement ID {rid!r}")
+                req_ids.add(rid)
+                for field in ("statement", "product", "owner_role", "approving_authority", "verification_plan"):
+                    if not req.get(field):
+                        fail(1, f"{rid or '?'}: missing {field}")
+                if not req.get("acceptance_criteria"):
+                    fail(1, f"{rid or '?'}: acceptance_criteria must be non-empty")
+                for field, known in (("maps_to_capability", cap_ids), ("maps_to_law", law_ids)):
+                    refs = req.get(field)
+                    if not isinstance(refs, list) or not refs:
+                        fail(1, f"{rid or '?'}: {field} must contain at least one canonical ID")
+                    else:
+                        for ref in refs:
+                            if ref not in known:
+                                fail(1, f"{rid}: {field} references unknown ID {ref}")
+                status = req.get("status")
+                verification = req.get("verification_state")
+                if status not in {"draft", "approved", "implemented", "verified", "retired"}:
+                    fail(1, f"{rid or '?'}: invalid status {status!r}")
+                if verification not in {"planned", "not_run", "passed", "failed", "blocked"}:
+                    fail(1, f"{rid or '?'}: invalid verification_state {verification!r}")
+                if verification == "passed" and not req.get("evidence_refs"):
+                    fail(1, f"{rid}: passed verification requires evidence_refs")
+                if status in {"approved", "implemented", "verified"} and (req.get("owner_role") == "unassigned" or not req.get("test_ids")):
+                    fail(1, f"{rid}: approved/implemented/verified requirement needs an assigned owner role and test IDs")
+                if status == "verified" and (verification != "passed" or not req.get("evidence_refs")):
+                    fail(1, f"{rid}: verified requirement needs passed verification and evidence")
     else:
         warn("no requirements/ directory yet (P2 work)")
 
