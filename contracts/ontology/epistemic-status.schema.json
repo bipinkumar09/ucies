@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ucies.schema/ontology/epistemic-status.schema.json",
+  "title": "UCIES Epistemic Status",
+  "description": "Every acquired item must carry one of the 14 epistemic statuses (LAW-003). Language-independent; any implementation must reject items without a valid status.",
+  "type": "object",
+  "required": ["id", "epistemic_status", "source", "timestamp"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^AIT-[0-9]{4}$",
+      "description": "Unique acquired-item identifier"
+    },
+    "epistemic_status": {
+      "type": "string",
+      "enum": [
+        "OBSERVED",
+        "REPORTED",
+        "RECORDED",
+        "INFERRED",
+        "HYPOTHESISED",
+        "ASSUMED",
+        "SIMULATED",
+        "EXPERIMENTALLY_VALIDATED",
+        "INDEPENDENTLY_VERIFIED",
+        "DISPUTED",
+        "UNKNOWN",
+        "INACCESSIBLE",
+        "UNOBSERVABLE",
+        "INAPPLICABLE"
+      ],
+      "description": "The 14 valid epistemic statuses. Any other value is rejected."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Source of the item (LAW-006 requires non-empty source)"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp when the item was acquired"
+    },
+    "acquisition_method": {
+      "type": "string",
+      "description": "How the item was acquired (LAW-006)"
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Canonical owner (LAW-002 identity continuity)"
+    },
+    "context": {
+      "type": "object",
+      "description": "Domain, scope, classification (LAW-010 context integrity)",
+      "properties": {
+        "domain": { "type": "string" },
+        "scope": { "type": "string" },
+        "classification": { "type": "string" }
+      }
+    }
+  },
+  "additionalProperties": true,
+  "unevaluatedProperties": false
+}

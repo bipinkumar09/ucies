@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ucies.schema/ontology/knowledge-state.schema.json",
+  "title": "UCIES Knowledge State Machine",
+  "description": "12-state knowledge FSM (LAW-015). Any implementation must reject transitions not listed in the legal_transitions map.",
+  "type": "object",
+  "required": ["id", "state", "scope", "owner"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^KNO-[0-9]{4}$"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "NEWLY_ACQUIRED",
+        "UNDER_ASSESSMENT",
+        "VERIFIED",
+        "DISPUTED",
+        "ACCEPTED_WITHIN_SCOPE",
+        "CONTRADICTED",
+        "DEPRECATED",
+        "SUPERSEDED",
+        "EXPIRED",
+        "RETRACTED",
+        "WITHDRAWN",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner": {
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Linked evidence records (LAW-006)"
+    },
+    "supersession_links": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "IDs of superseded records (LAW-015)"
+    }
+  },
+  "legal_transitions": {
+    "NEWLY_ACQUIRED": ["UNDER_ASSESSMENT"],
+    "UNDER_ASSESSMENT": ["VERIFIED", "DISPUTED", "REJECTED"],
+    "VERIFIED": ["ACCEPTED_WITHIN_SCOPE", "DISPUTED", "CONTRADICTED"],
+    "DISPUTED": ["UNDER_ASSESSMENT", "CONTRADICTED"],
+    "ACCEPTED_WITHIN_SCOPE": ["DEPRECATED", "CONTRADICTED"],
+    "CONTRADICTED": ["UNDER_ASSESSMENT"],
+    "DEPRECATED": ["SUPERSEDED", "WITHDRAWN"],
+    "SUPERSEDED": ["RETRACTED"],
+    "EXPIRED": ["RETRACTED"],
+    "RETRACTED": [],
+    "WITHDRAWN": [],
+    "REJECTED": []
+  },
+  "additionalProperties": true
+}

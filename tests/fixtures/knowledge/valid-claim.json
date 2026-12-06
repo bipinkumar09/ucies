@@ -1,0 +1,7 @@
+{
+  "id": "KNO-0001",
+  "state": "NEWLY_ACQUIRED",
+  "scope": "test_scope",
+  "owner": "test-owner",
+  "evidence_ids": ["EV-0001"]
+}
