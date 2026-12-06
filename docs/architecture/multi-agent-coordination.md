@@ -48,13 +48,15 @@ Allowed work states: `unassigned`, `ready`, `claimed`, `in_progress`, `blocked`,
 ## 6. Dependency and integration process
 
 1. Intake and scope the request; define exclusions and source-of-truth revisions.
-2. Decompose into work items; identify dependencies and detect cycles before assignment.
+2. Decompose into work items; identify dependencies and detect cycles before assignment. `depends_on` records an acceptance/order dependency: a live item cannot start until each such work item is accepted, merged, or closed under the configured evidence rules.
 3. Reserve unique paths and primary owners in `registry/coordination.json`.
 4. Execute in isolated worktrees with bounded permissions and evidence capture.
 5. Submit scoped PRs; automated checks verify registry shape, path lease, ID/path/hash uniqueness, dependency integrity, and requirement/artifact coverage.
 6. Coordinator runs semantic overlap review and resolves integration conflicts in a separate integration change.
 7. Independent reviewers assess their separate scopes and record findings.
 8. Close/merge work only after acceptance evidence and authorized disposition; update the ledger atomically.
+
+`code_dependencies` is a separate, non-acceptance relation for implementation that imports or calls an interface owned by another still-open work item. It must identify the source work item and the exact canonical artifact IDs it uses. The validator checks that each artifact belongs to that source owner and that its path exists in the consumer PR's pinned base tree. This proves only that the referenced source is present for integration. It does not mark the source accepted, verified, approved, or production-ready, and it does not replace `depends_on` when acceptance ordering is required.
 
 ## 7. Required measurable indicators
 

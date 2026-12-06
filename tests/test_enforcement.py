@@ -13,11 +13,13 @@ import scripts.validate_coordination as coordination_validation
 from scripts.validate_registries import collect_json_ids, is_namespaced_registry_id
 from scripts.validate_coordination import (
     branch_claim_matches,
+    code_dependency_artifacts_available,
     changed_files,
     integration_validation_scope,
     validate_aggregate_pr_paths,
     validate_coordination_ledger_transition,
     validate_coordination_transition,
+    validate_code_dependencies,
     validate_unique_artifact_ownership,
 )
 
@@ -1055,6 +1057,57 @@ def _coordination_test_item():
 
 def _coordination_test_evidence():
     return [{"id": "EVID-001", "status": "verified", "source": "review-report-ref"}]
+
+
+def test_code_dependencies_reference_exact_owned_interface_artifacts():
+    consumer = {"id": "WI-CONSUMER", "code_dependencies": [{
+        "work_item_id": "WI-SOURCE", "artifact_ids": ["ART-SOURCE"],
+    }]}
+    source = {"id": "WI-SOURCE", "artifact_ids": ["ART-SOURCE"]}
+    artifacts = [{"id": "ART-SOURCE", "path": "src/interface.py"}]
+
+    assert validate_code_dependencies(consumer, [consumer, source], artifacts) == []
+    assert code_dependency_artifacts_available(
+        consumer, [consumer, source], artifacts, lambda path: b"interface" if path == "src/interface.py" else None,
+    ) == []
+
+
+def test_code_dependencies_reject_missing_sources_and_wrong_artifact_owner():
+    consumer = {"id": "WI-CONSUMER", "code_dependencies": [{
+        "work_item_id": "WI-MISSING", "artifact_ids": ["ART-SOURCE", "ART-UNKNOWN"],
+    }]}
+    source = {"id": "WI-SOURCE", "artifact_ids": ["ART-SOURCE"]}
+    artifacts = [{"id": "ART-SOURCE", "path": "src/interface.py"}]
+
+    errors = validate_code_dependencies(consumer, [consumer, source], artifacts)
+
+    assert any("missing work item WI-MISSING" in error for error in errors)
+    assert any("missing artifact ART-UNKNOWN" in error for error in errors)
+
+    consumer["code_dependencies"][0]["work_item_id"] = "WI-SOURCE"
+    errors = validate_code_dependencies(consumer, [consumer, source], artifacts)
+    assert any("ART-UNKNOWN" in error for error in errors)
+
+    consumer["code_dependencies"][0]["artifact_ids"] = ["ART-OTHER"]
+    artifacts.append({"id": "ART-OTHER", "path": "src/other.py"})
+    errors = validate_code_dependencies(consumer, [consumer, source], artifacts)
+    assert any("not owned by WI-SOURCE" in error for error in errors)
+
+
+def test_code_dependency_must_exist_in_the_pinned_base_tree():
+    consumer = {"id": "WI-CONSUMER", "code_dependencies": [{
+        "work_item_id": "WI-SOURCE", "artifact_ids": ["ART-SOURCE"],
+    }]}
+    source = {"id": "WI-SOURCE", "artifact_ids": ["ART-SOURCE"]}
+    artifacts = [{"id": "ART-SOURCE", "path": "src/interface.py"}]
+
+    errors = code_dependency_artifacts_available(
+        consumer, [consumer, source], artifacts, lambda _path: None,
+    )
+
+    assert errors == [
+        "work item WI-CONSUMER code dependency artifact ART-SOURCE is unavailable at pinned base: src/interface.py"
+    ]
 
 
 def test_coordination_update_preserves_registered_claim():

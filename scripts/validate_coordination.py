@@ -161,6 +161,72 @@ def validate_unique_artifact_ownership(work_items):
     return errors
 
 
+def validate_code_dependencies(item, work_items, artifacts):
+    """Validate source-code references without treating them as acceptance dependencies."""
+    errors = []
+    dependencies = item.get("code_dependencies", [])
+    if not isinstance(dependencies, list):
+        return [f"work item {item.get('id')} code_dependencies must be a list"]
+
+    work_by_id = {work.get("id"): work for work in work_items}
+    artifacts_by_id = {artifact.get("id"): artifact for artifact in artifacts}
+    seen_work_items = set()
+    for dependency in dependencies:
+        if not isinstance(dependency, dict):
+            errors.append(f"work item {item.get('id')} has a malformed code dependency")
+            continue
+        dependency_id = dependency.get("work_item_id")
+        refs = dependency.get("artifact_ids")
+        if not isinstance(dependency_id, str) or not dependency_id:
+            errors.append(f"work item {item.get('id')} code dependency requires work_item_id")
+            continue
+        if dependency_id == item.get("id"):
+            errors.append(f"work item {item.get('id')} cannot depend on its own code artifacts")
+        if dependency_id in seen_work_items:
+            errors.append(f"work item {item.get('id')} repeats code dependency {dependency_id}")
+        seen_work_items.add(dependency_id)
+        source = work_by_id.get(dependency_id)
+        if source is None:
+            errors.append(f"work item {item.get('id')} has code dependency on missing work item {dependency_id}")
+        if (
+            not isinstance(refs, list)
+            or not refs
+            or any(not isinstance(ref, str) or not ref for ref in refs)
+        ):
+            errors.append(f"work item {item.get('id')} code dependency {dependency_id} requires artifact_ids")
+            continue
+        if len(refs) != len(set(refs)):
+            errors.append(f"work item {item.get('id')} repeats artifact IDs in code dependency {dependency_id}")
+        for artifact_id in refs:
+            artifact = artifacts_by_id.get(artifact_id)
+            if artifact is None:
+                errors.append(f"work item {item.get('id')} code dependency references missing artifact {artifact_id}")
+            elif source is not None and artifact_id not in source.get("artifact_ids", []):
+                errors.append(
+                    f"work item {item.get('id')} code dependency artifact {artifact_id} is not owned by {dependency_id}"
+                )
+    return errors
+
+
+def code_dependency_artifacts_available(item, work_items, artifacts, content_reader):
+    """Require every referenced source artifact to exist at the caller's pinned tree."""
+    errors = []
+    artifacts_by_id = {artifact.get("id"): artifact for artifact in artifacts}
+    for dependency in item.get("code_dependencies", []):
+        if not isinstance(dependency, dict):
+            continue  # Shape validation reports this separately.
+        for artifact_id in dependency.get("artifact_ids", []):
+            artifact = artifacts_by_id.get(artifact_id)
+            if artifact is None:
+                continue  # Reference validation reports this separately.
+            path = normalize(artifact.get("path"))
+            if not path or content_reader(path) is None:
+                errors.append(
+                    f"work item {item.get('id')} code dependency artifact {artifact_id} is unavailable at pinned base: {artifact.get('path')}"
+                )
+    return errors
+
+
 def integration_validation_scope(item, head_data, base_data):
     """Use only base-registered integration claims once a ledger is established."""
     if base_data is None:
@@ -390,6 +456,8 @@ def main():
     branch_names = set()
     lease_owner = []
     for item in work_items:
+        for error in validate_code_dependencies(item, work_items, artifacts):
+            fail(error)
         state = item.get("status")
         if not AUTHENTICATED_EVIDENCE_VERIFICATION_ENABLED:
             for review in item.get("review_dispositions", []):
@@ -584,6 +652,12 @@ def main():
                     if unclaimed_artifacts:
                         fail("PR changes artifacts absent from work-item artifact_ids: " + ", ".join(unclaimed_artifacts))
                     NOTES.append(f"PR path lease checked: {len(files)} changed path(s), {item.get('id')}")
+            if args.base_ref:
+                for error in code_dependency_artifacts_available(
+                    item, work_items, artifacts,
+                    lambda path: read_git_bytes(args.base_ref, path),
+                ):
+                    fail(error)
     elif args.base_ref or args.head_ref:
         fail("both --base-ref and --head-ref are required with PR path checking")
 
