@@ -5,6 +5,7 @@ from uuid import uuid4
 import pytest
 
 from ucies.identity import (
+    AuthenticationDenied,
     AuthorizationDecision,
     AuthorizationDenied,
     AuthorizationRejected,
@@ -158,7 +159,7 @@ def test_missing_credential_and_zero_tenant_fail_closed():
 def test_invalid_or_revoked_credential_is_denied_without_leaking_provider_detail():
     boundary, _, authorizer = make_boundary(auth_error=AuthenticationRejected("token secret detail"))
 
-    with pytest.raises(AuthorizationDenied) as error:
+    with pytest.raises(AuthenticationDenied) as error:
         request(boundary)
 
     assert "token secret detail" not in str(error.value)

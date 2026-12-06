@@ -31,6 +31,14 @@ class AuthorizationDenied(IdentityBoundaryError):
     """The request did not establish an authenticated, authorized scope."""
 
 
+class AuthenticationDenied(AuthorizationDenied):
+    """Credentials are missing, malformed, rejected, or expired.
+
+    The exception category is available to transport adapters while the
+    message remains generic so provider details and account state stay hidden.
+    """
+
+
 class AuthorizationUnavailable(IdentityBoundaryError):
     """A trusted authentication or authorization provider failed closed."""
 
@@ -204,7 +212,7 @@ class TenantAuthorizationBoundary:
         purpose: str,
     ) -> AuthorizedTenantContext:
         if not isinstance(credential, str) or not credential.strip() or credential != credential.strip():
-            raise AuthorizationDenied("request authentication or authorization failed")
+            raise AuthenticationDenied("request authentication or authorization failed")
         try:
             tenant_id = _tenant_uuid(tenant_id)
             action = _required_text(action, "action")
@@ -216,14 +224,14 @@ class TenantAuthorizationBoundary:
         try:
             principal = self._authenticator.authenticate(credential)
         except AuthenticationRejected:
-            raise AuthorizationDenied("request authentication or authorization failed") from None
+            raise AuthenticationDenied("request authentication or authorization failed") from None
         except Exception:
             raise AuthorizationUnavailable("identity provider is unavailable") from None
         if not isinstance(principal, VerifiedPrincipal):
             raise AuthorizationUnavailable("identity provider returned an invalid principal result")
         now = self._now()
         if principal.authenticated_at > now or principal.expires_at <= now:
-            raise AuthorizationDenied("request authentication or authorization failed")
+            raise AuthenticationDenied("request authentication or authorization failed")
 
         try:
             decision = self._authorizer.authorize(
@@ -254,6 +262,8 @@ class TenantAuthorizationBoundary:
             or decision.purpose != purpose
             or decision.valid_until <= now
         ):
+            if principal.authenticated_at > now or principal.expires_at <= now:
+                raise AuthenticationDenied("request authentication or authorization failed")
             raise AuthorizationDenied("request authentication or authorization failed")
 
         return AuthorizedTenantContext(
