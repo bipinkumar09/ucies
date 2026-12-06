@@ -831,10 +831,12 @@
         "PROD-UCIES-012"
       ],
       "required_review_scopes": [
-        "architecture"
+        "senior_developer",
+        "solution_architect",
+        "cto_technical_governance"
       ],
       "open_blockers": [
-        "Independent architecture review and semantic overlap disposition pending.",
+        "Senior developer, solution architect, and CTO technical-governance reviewers are not appointed; independent dispositions and semantic overlap review are pending.",
         "Product jurisdictions, operating organization, supported locales, user research, launch envelope and authorized owners remain pending.",
         "Production API, persistence, identity/authorization, tenant isolation, full Jyotish application and operations remain incomplete."
       ],

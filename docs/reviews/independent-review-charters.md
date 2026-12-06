@@ -2,6 +2,31 @@
 
 **Appointment state:** No reviewer is named, appointed, contracted, or represented as having completed work. Security, architecture, and legal scopes are separate engagements; one review does not substitute for another. Each requires an agreement and verified independence/competence record.
 
+## Required independent technical reviewers (PR #1)
+
+The project owner has requested three separate technical review scopes: (1) the most senior qualified developer available for implementation and test review, (2) the most senior qualified solution architect available for architecture and scalability review, and (3) a qualified CTO for independent technical governance review. These are requested role criteria, not appointments. Each role must be filled by a verified person who did not author or implement the reviewed work, passes the conflict check, and is authorized by the organization to review it. One person may not cover multiple scopes unless the organization documents why independence and competence remain adequate; the default is three distinct reviewers.
+
+### Senior developer reviewer
+
+- **Objective:** Review code correctness, validation boundaries, failure handling, test coverage, maintainability, dependency/supply-chain implications, and whether implementation claims match measured evidence.
+- **Required expertise:** The organization's most senior available developer with relevant production engineering experience, verified by the organization.
+- **Independence/conflicts:** Must not have authored or implemented the reviewed changes and must declare reporting-line, delivery, financial, and other material conflicts.
+- **Deliverable:** Commit/revision and files reviewed; methods; findings with severity; tests/evidence examined; exclusions; remediation and disposition; signed/date-stamped report.
+
+### Solution architect reviewer
+
+- **Objective:** Review product boundaries, domain separation, interfaces, data flows, runtime placement, scaling/extension/configuration design, resilience, and requirement traceability.
+- **Required expertise:** The organization's most senior available solution architect with relevant production architecture experience, verified by the organization.
+- **Independence/conflicts:** Must be separate from the author and implementation owner, with an organizational conflict disposition.
+- **Deliverable:** Architecture revision and diagrams reviewed; tradeoffs and assumptions; gaps and overlaps; scalability/operability findings; decisions required; signed/date-stamped report.
+
+### CTO technical governance reviewer
+
+- **Objective:** Independently assess production feasibility, technical operating model, capacity and cost assumptions, technical risk ownership, and whether required engineering evidence supports the proposed release profile.
+- **Required expertise:** A verified CTO or equivalent executive technical authority with relevant production accountability.
+- **Independence/conflicts:** Must be separate from the authors and implementation owners for the reviewed work; disclose executive, financial, and delivery conflicts. This review does not itself authorize deployment or replace the product owner's go/no-go.
+- **Deliverable:** Scope/revision reviewed; production-readiness findings; unresolved technical risks and accountable owners; decisions required; explicit recommendation; signed/date-stamped report.
+
 ## Security reviewer charter
 
 - **Objective:** Assess the bounded pilot threat model, architecture/data flows, identities, controls, test evidence, residual risks, incident/recovery posture, and G12 evidence.

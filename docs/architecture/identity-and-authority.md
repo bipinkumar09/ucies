@@ -24,6 +24,9 @@
 | Security authority | Human/organization | Unassigned | Security policy and residual-risk acceptance. |
 | Independent security reviewer | External human/organization | Not appointed | Independent security assessment under separate agreement. |
 | Independent architecture reviewer | External human/organization | Not appointed | Independent architecture assessment under separate agreement. |
+| Senior developer reviewer | Human independent from authors/implementers | Requested; not appointed | Independent code, test, and implementation-evidence review; seniority and conflicts verified by organization. |
+| Solution architect reviewer | Human independent from authors/implementers | Requested; not appointed | Independent architecture, scalability, and operability review; seniority and conflicts verified by organization. |
+| CTO technical governance reviewer | Human executive independent from authors/implementers | Requested; not appointed | Independent production-feasibility and technical-risk review; does not itself authorize release. |
 | Independent legal reviewer / patent counsel | External human/organization | Not appointed | Legal scope and advice under separate agreement. |
 | Service principals | Service | None registered | Workload-specific scopes only after implementation design. |
 | AI-agent principals | AI agent | None registered | Task-specific, delegated scope only after model and tool controls are approved. |
