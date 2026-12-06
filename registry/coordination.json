@@ -118,6 +118,18 @@
       ]
     },
     {
+      "id": "P14-07-REQ-001",
+      "statement": "Add a bounded versioned FastAPI transport adapter for the existing authenticated record application service. The inert app factory requires an injected service and authority-owned purpose resolver; it uses typed request/response/error schemas, bearer credential transport, and never trusts a client-supplied purpose or configures an identity provider by default. This is a transport slice of REQ-UCIES-002, not a complete public API release.",
+      "verification": "API tests must show the OpenAPI contract, request validation, exact purpose resolution, generic authentication/authorization/provider errors, and that invalid or unauthenticated requests do not reach the application service. Full API acceptance still requires idempotency, rate limits, approved user journeys, security/accessibility review, and deployment controls.",
+      "artifact_ids": [
+        "P14-07-ART-001",
+        "P14-07-ART-002",
+        "P14-07-ART-003",
+        "P14-07-ART-004",
+        "P14-07-ART-005"
+      ]
+    },
+    {
       "id": "ISS-001-SCOPE",
       "statement": "ISS-001 bounded scope has explicit evidence-backed resolution artifacts and limitations recorded.",
       "artifact_ids": [
@@ -523,6 +535,51 @@
       "semantic_dedup_review": "pending",
       "requirement_ids": [
         "P14-06-REQ-003"
+      ]
+    },
+    {
+      "id": "P14-07-ART-001",
+      "path": "src/ucies/http_api.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-07-ART-002",
+      "path": "tests/test_http_api.py",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-07-ART-003",
+      "path": "docs/decisions/ADR-012-versioned-record-http-api.md",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-07-ART-004",
+      "path": "requirements-api.txt",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
+      ]
+    },
+    {
+      "id": "P14-07-ART-005",
+      "path": "requirements-api-test.txt",
+      "status": "planned",
+      "semantic_dedup_review": "pending",
+      "requirement_ids": [
+        "P14-07-REQ-001"
       ]
     },
     {
@@ -1231,6 +1288,58 @@
         "No real credential verifier, identity provider, tenant membership source, trust root, provider agreement, or actor mapping authority is selected.",
         "No HTTP transport, API contract, rate limiting, idempotency policy, session lifecycle, or product-specific purpose catalog is implemented.",
         "Live database RLS, production keys, export/deletion, operations, independent security/architecture/legal review, and production authorization remain separate work."
+      ],
+      "acceptance_results": [],
+      "review_dispositions": []
+    },
+    {
+      "id": "WI-UCIES-P14-07-HTTP-API-001",
+      "scope": [
+        "P14-07-REQ-001"
+      ],
+      "status": "claimed",
+      "primary_agent": "agent-codex-primary-2026-12-05",
+      "branch": "codex/p14-07-http-api",
+      "branch_repository_full_name": "bipinkumar09/ucies",
+      "allocation_pr_branch": "codex/p14-07-allocation",
+      "allocation_pr_branch_repository_full_name": "bipinkumar09/ucies",
+      "base_sha": "e032d4b1d1486b7c6fe0aebbfcbd40faf214c52b",
+      "depends_on": [],
+      "code_dependencies": [
+        {
+          "work_item_id": "WI-UCIES-P14-06C-RECORD-APPLICATION-001",
+          "artifact_ids": [
+            "P14-06C-ART-001"
+          ]
+        }
+      ],
+      "owned_paths": [
+        "src/ucies/http_api.py",
+        "tests/test_http_api.py",
+        "docs/decisions/ADR-012-versioned-record-http-api.md",
+        "requirements-api.txt",
+        "requirements-api-test.txt"
+      ],
+      "acceptance": [
+        "Create no module-level FastAPI app; create_app requires an injected AuthenticatedRecordApplication and purpose resolver, so no endpoint can start without configured dependencies.",
+        "Expose versioned append/latest-read routes with strict bearer credential extraction, typed bodies and response models, supported record identity validation, and canonical action/resource scope through the existing application service.",
+        "Resolve purpose only through an injected authority-owned resolver; reject missing/malformed resolver output and never accept purpose as a client-controlled API field.",
+        "Return stable generic errors for missing credentials, denied/unavailable authorization, revision conflicts, invalid requests, and storage failures without exposing credentials, provider error text, or tenant payload in errors.",
+        "Pin direct FastAPI and TestClient dependencies in separate API requirements files; test routes, schemas, errors, scope forwarding, and fail-closed behavior with in-memory doubles."
+      ],
+      "artifact_ids": [
+        "P14-07-ART-001",
+        "P14-07-ART-002",
+        "P14-07-ART-003",
+        "P14-07-ART-004",
+        "P14-07-ART-005"
+      ],
+      "required_review_scopes": [],
+      "open_blockers": [
+        "The API paths and schemas are a proposed bounded record contract; owner-approved user journeys and complete REQ-UCIES-002 acceptance remain pending.",
+        "No identity provider, membership authority, purpose catalog/resolver configuration, actor mapping authority, or formal provider agreement is supplied.",
+        "Idempotency storage/semantics, rate limiting, request-size controls, TLS/proxy policy, operational telemetry, deployment wiring, and public API release are out of scope.",
+        "pyproject.toml remains under a separate active lease; this slice uses separate requirements files pending packaging ownership reconciliation."
       ],
       "acceptance_results": [],
       "review_dispositions": []
