@@ -3,18 +3,22 @@
 from copy import deepcopy
 from pathlib import Path
 import re
+import subprocess
 from datetime import datetime, timezone, timedelta
 from typing import List
 from uuid import UUID
 
 import pytest
+import scripts.validate_coordination as coordination_validation
 from scripts.validate_registries import collect_json_ids, is_namespaced_registry_id
 from scripts.validate_coordination import (
     branch_claim_matches,
+    changed_files,
     integration_validation_scope,
     validate_aggregate_pr_paths,
     validate_coordination_ledger_transition,
     validate_coordination_transition,
+    validate_unique_artifact_ownership,
 )
 
 from ucies.models import (
@@ -1263,6 +1267,36 @@ def test_integration_mode_requires_base_registration_and_immutable_ledger():
     registered, _, errors = integration_validation_scope(base_item, changed_ledger, base)
     assert registered is True
     assert any("cannot add or change coordination claims" in error for error in errors)
+
+
+def test_changed_files_includes_both_sides_of_a_rename(tmp_path, monkeypatch):
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True)
+
+    git("init", "-q")
+    git("config", "user.name", "Test")
+    git("config", "user.email", "test@example.invalid")
+    (tmp_path / "unclaimed.txt").write_text("content\n")
+    git("add", "unclaimed.txt")
+    git("commit", "-m", "base")
+    git("branch", "-m", "base")
+    git("checkout", "-b", "head")
+    git("mv", "unclaimed.txt", "planned-artifact.txt")
+    git("commit", "-m", "rename")
+    monkeypatch.setattr(coordination_validation, "ROOT", tmp_path)
+
+    assert set(changed_files("base", "head")) == {"unclaimed.txt", "planned-artifact.txt"}
+
+
+def test_canonical_artifact_id_has_only_one_work_item_owner():
+    claims = [
+        {"id": "WI-ONE", "artifact_ids": ["ART-001", "ART-002"]},
+        {"id": "WI-TWO", "artifact_ids": ["ART-002"]},
+    ]
+
+    errors = validate_unique_artifact_ownership(claims)
+
+    assert errors == ["artifact ART-002 has multiple work-item owners: WI-ONE and WI-TWO"]
 
 
 def test_branch_claim_is_bound_to_registered_repository_identity():

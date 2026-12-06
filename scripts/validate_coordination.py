@@ -104,7 +104,7 @@ def read_git_bytes(revision, path):
 
 def changed_files(base_ref, head_ref):
     proc = subprocess.run(
-        ["git", "diff", "--name-only", f"{base_ref}...{head_ref}"],
+        ["git", "diff", "--no-renames", "--name-only", f"{base_ref}...{head_ref}"],
         cwd=ROOT, text=True, capture_output=True, check=False,
     )
     if proc.returncode:
@@ -134,6 +134,30 @@ def validate_aggregate_pr_paths(files, work_items, artifacts):
             errors.append(
                 f"integration PR artifact {artifact.get('id')} for {path} is not declared by its lease owner {owner.get('id')}"
             )
+    return errors
+
+
+def validate_unique_artifact_ownership(work_items):
+    """Require each canonical artifact ID to have one work-item owner."""
+    errors = []
+    owners = {}
+    for item in work_items:
+        item_id = item.get("id")
+        seen = set()
+        for artifact_id in item.get("artifact_ids", []):
+            if not isinstance(artifact_id, str) or not artifact_id:
+                continue
+            if artifact_id in seen:
+                errors.append(f"work item {item_id} lists artifact {artifact_id} more than once")
+                continue
+            seen.add(artifact_id)
+            previous_owner = owners.get(artifact_id)
+            if previous_owner is not None and previous_owner != item_id:
+                errors.append(
+                    f"artifact {artifact_id} has multiple work-item owners: {previous_owner} and {item_id}"
+                )
+            else:
+                owners[artifact_id] = item_id
     return errors
 
 
@@ -283,6 +307,8 @@ def main():
             fail(f"evidence {record.get('id')} cannot be marked verified before authenticated evidence verification is implemented")
     work_ids = unique_ids(work_items, "work_items")
     del work_ids
+    for error in validate_unique_artifact_ownership(work_items):
+        fail(error)
 
     agents_by_id = {a.get("id"): a for a in agents}
     artifacts_by_id = {a.get("id"): a for a in artifacts}
