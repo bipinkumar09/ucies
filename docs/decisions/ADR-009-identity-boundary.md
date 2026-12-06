@@ -28,6 +28,7 @@ This slice defines an adapter boundary that can be connected after those decisio
 - No provider, issuer, audience, key, trust root, organizational owner, person, tenant membership, role policy, agreement, service identity, or AI-agent identity is selected or registered here.
 - Account creation/recovery, MFA or step-up authentication, sessions, service credentials, AI delegation, revocation, lifecycle events, and API middleware are not implemented.
 - The result is not yet integrated with P14-05A's `TenantContext` or PostgreSQL adapter. No actual API or storage operation is authorized by this module alone.
+- Authentication rejection and authorization denial use distinct exception subclasses with the same generic message, so a transport may apply the appropriate 401/403 semantics without learning provider details or account state.
 - Provider-backed tests, cross-tenant API tests, live PostgreSQL RLS tests, key lifecycle, threat review, privacy/jurisdiction decisions, and independent review remain separate gates.
 
 ## Verification and open work
