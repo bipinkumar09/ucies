@@ -1,11 +1,12 @@
 name: Coordination integrity
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   coordination:
@@ -13,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
@@ -21,9 +22,10 @@ jobs:
       - name: Validate coordination registry and exclusive path lease
         env:
           BASE_BRANCH: ${{ github.base_ref }}
-          HEAD_REF: HEAD
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_BRANCH: ${{ github.head_ref }}
+          PR_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          git fetch origin "refs/heads/$BASE_BRANCH:refs/remotes/origin/$BASE_BRANCH"
-          BASE_REF="origin/$BASE_BRANCH"
-          python scripts/validate_coordination.py --pr-branch "$PR_BRANCH" --base-ref "$BASE_REF" --head-ref "$HEAD_REF"
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head:refs/remotes/pull/$PR_NUMBER/head"
+          python scripts/validate_coordination.py --pr-branch "$PR_BRANCH" --pr-repository "$PR_REPOSITORY" --base-ref "$BASE_SHA" --head-ref "refs/remotes/pull/$PR_NUMBER/head"

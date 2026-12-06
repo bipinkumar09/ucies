@@ -78,6 +78,7 @@ def _set_once(instance: object, name: str, value: Any, message: str) -> None:
 
 
 IdProvider = Callable[[str], str]
+_ID_UNSET = object()
 
 
 def _generate_id(prefix: str, provider: IdProvider | None = None) -> str:
@@ -152,7 +153,7 @@ def _thaw_json(value: Any) -> Any:
 class AcquiredItem:
     """Any item entering the system — must carry an epistemic status (LAW-003)."""
 
-    id: str = ""
+    id: str = field(default=_ID_UNSET)  # type: ignore[assignment]
     id_provider: InitVar[IdProvider | None] = None
     name: str = ""
     epistemic_status: str = ""
@@ -168,7 +169,7 @@ class AcquiredItem:
         _set_once(self, name, value, f"{name} is immutable on an acquired-item snapshot")
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
-        if not isinstance(self.id, str) or not self.id.strip():
+        if self.id is _ID_UNSET:
             object.__setattr__(self, "id", _generate_id("AIT", id_provider))
         _validate_id(self.id, "AIT")
         if not isinstance(self.epistemic_status, str) or self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
@@ -219,7 +220,7 @@ class AcquiredItem:
 class EvidenceRecord:
     """Provenance record — LAW-006 enforcement (source, method, timestamp, status)."""
 
-    id: str = ""
+    id: str = field(default=_ID_UNSET)  # type: ignore[assignment]
     id_provider: InitVar[IdProvider | None] = None
     source: str = ""
     acquisition_method: str = ""
@@ -233,7 +234,7 @@ class EvidenceRecord:
         _set_once(self, name, value, f"{name} is immutable on an evidence snapshot")
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
-        if not isinstance(self.id, str) or not self.id.strip():
+        if self.id is _ID_UNSET:
             object.__setattr__(self, "id", _generate_id("EV", id_provider))
         _validate_id(self.id, "EV")
         if not isinstance(self.epistemic_status, str) or self.epistemic_status not in VALID_EPISTEMIC_STATUSES:
@@ -342,7 +343,7 @@ class KnowledgeClaim:
     LAW-024: every transition carries owner + authorising interface.
     """
 
-    id: str = ""
+    id: str = field(default=_ID_UNSET)  # type: ignore[assignment]
     id_provider: InitVar[IdProvider | None] = None
     state: str = "NEWLY_ACQUIRED"
     scope: str = ""
@@ -363,7 +364,7 @@ class KnowledgeClaim:
         )
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
-        if not self.id:
+        if self.id is _ID_UNSET:
             object.__setattr__(self, "id", _generate_id("KNO", id_provider))
         _validate_id(self.id, "KNO")
         if not isinstance(self.state, str) or self.state not in VALID_KNOWLEDGE_STATES:
@@ -508,7 +509,7 @@ class KnowledgeClaim:
 class AuditRecord:
     """Immutable audit-entry for every write / transition / authorisation."""
 
-    id: str = ""
+    id: str = field(default=_ID_UNSET)  # type: ignore[assignment]
     id_provider: InitVar[IdProvider | None] = None
     record_type: str = ""
     record_id: str = ""
@@ -519,7 +520,7 @@ class AuditRecord:
     details: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self, id_provider: IdProvider | None) -> None:
-        if not isinstance(self.id, str) or not self.id.strip():
+        if self.id is _ID_UNSET:
             object.__setattr__(self, "id", _generate_id("AUD", id_provider))
         _validate_id(self.id, "AUD")
         if not isinstance(self.timestamp, datetime) or self.timestamp.tzinfo is None or self.timestamp.utcoffset() is None:

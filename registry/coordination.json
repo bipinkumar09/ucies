@@ -737,6 +737,7 @@
       "status": "in_review",
       "primary_agent": "agent-codex-primary-2026-12-05",
       "branch": "codex/resolve-ucies-issues",
+      "branch_repository_full_name": "bipinkumar09/ucies",
       "depends_on": [],
       "owned_paths": [
         ".github/workflows/coordination-check.yml",

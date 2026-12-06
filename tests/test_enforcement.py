@@ -1,5 +1,6 @@
 """Tests for currently implemented UCIES pilot models and predicates."""
 
+from copy import deepcopy
 from pathlib import Path
 import re
 from datetime import datetime, timezone, timedelta
@@ -8,6 +9,11 @@ from uuid import UUID
 
 import pytest
 from scripts.validate_registries import collect_json_ids, is_namespaced_registry_id
+from scripts.validate_coordination import (
+    branch_claim_matches,
+    validate_coordination_ledger_transition,
+    validate_coordination_transition,
+)
 
 from ucies.models import (
     AcquiredItem,
@@ -1009,6 +1015,189 @@ def test_id_provider_output_is_validated_and_explicit_ids_bypass_provider():
 def test_imported_non_uuidv4_record_ids_are_rejected(factory):
     with pytest.raises(ValueError, match="canonical UUIDv4"):
         factory()
+
+
+@pytest.mark.parametrize("bad_id", [None, 0, "", "  "])
+@pytest.mark.parametrize("factory", [
+    lambda value: AcquiredItem(id=value, epistemic_status="UNKNOWN"),
+    lambda value: EvidenceRecord(id=value, epistemic_status="UNKNOWN"),
+    lambda value: KnowledgeClaim(id=value),
+    lambda value: AuditRecord(id=value),
+])
+def test_explicit_malformed_record_ids_are_not_replaced(factory, bad_id):
+    with pytest.raises(ValueError, match="id must"):
+        factory(bad_id)
+
+
+def _coordination_test_item():
+    return {
+        "id": "WI-TEST-001",
+        "status": "in_review",
+        "scope": ["REQ-001"],
+        "primary_agent": "agent-1",
+        "branch": "codex/test-001",
+        "depends_on": [],
+        "owned_paths": ["src/example.py"],
+        "acceptance": ["implementation is complete"],
+        "artifact_ids": ["ART-001"],
+        "required_review_scopes": ["architecture"],
+        "open_blockers": ["independent review pending"],
+        "acceptance_results": [],
+        "review_dispositions": [],
+    }
+
+
+def _coordination_test_evidence():
+    return [{"id": "EVID-001", "status": "verified", "source": "review-report-ref"}]
+
+
+def test_coordination_update_preserves_registered_claim():
+    base = _coordination_test_item()
+    head = deepcopy(base)
+    head["status"] = "in_progress"
+    assert validate_coordination_transition(base, head, [], []) == []
+
+
+def test_coordination_update_cannot_weaken_immutable_claim_fields():
+    base = _coordination_test_item()
+    for field, weakened in (
+        ("scope", []),
+        ("acceptance", []),
+        ("artifact_ids", []),
+        ("required_review_scopes", []),
+        ("owned_paths", []),
+    ):
+        head = deepcopy(base)
+        head[field] = weakened
+        errors = validate_coordination_transition(base, head, [], [])
+        assert errors, field
+
+
+def test_coordination_update_cannot_remove_blocker_without_existing_evidence():
+    base = _coordination_test_item()
+    head = deepcopy(base)
+    head["open_blockers"] = []
+    assert any("cannot resolve blocker until authenticated evidence verification" in error
+               for error in validate_coordination_transition(base, head, [], []))
+
+    evidence = _coordination_test_evidence()
+    head["blocker_dispositions"] = [{
+        "blocker": base["open_blockers"][0],
+        "result": "resolved",
+        "evidence_ref": "EVID-001",
+    }]
+    errors = validate_coordination_transition(base, head, evidence, evidence)
+    assert any("cannot resolve blocker until authenticated evidence verification" in error for error in errors)
+
+
+def test_coordination_update_cannot_rewrite_existing_evidence():
+    base = _coordination_test_item()
+    head = deepcopy(base)
+    original = _coordination_test_evidence()
+    changed = [{"id": "EVID-001", "status": "verified", "source": "rewritten"}]
+    assert any("changed or removed existing evidence" in error
+               for error in validate_coordination_transition(base, head, original, changed))
+
+
+def test_terminal_transition_cannot_use_evidence_added_in_same_update():
+    base = _coordination_test_item()
+    head = deepcopy(base)
+    head["status"] = "accepted"
+    head["open_blockers"] = []
+    head["acceptance_results"] = [{
+        "criterion": "implementation is complete",
+        "result": "pass",
+        "evidence_ref": "EVID-001",
+    }]
+    newly_added = _coordination_test_evidence()
+    errors = validate_coordination_transition(base, head, [], newly_added)
+    assert any("pre-existing verified acceptance evidence" in error for error in errors)
+
+
+def test_terminal_transition_stays_blocked_without_authenticated_evidence_verifier():
+    base = _coordination_test_item()
+    head = deepcopy(base)
+    head["status"] = "accepted"
+    head["open_blockers"] = []
+    head["acceptance_results"] = [{
+        "criterion": "implementation is complete",
+        "result": "pass",
+        "evidence_ref": "EVID-001",
+    }]
+    head["review_dispositions"] = [{
+        "scope": "architecture",
+        "status": "approved",
+        "independent": True,
+        "author_conflict": False,
+        "reviewer_id": "reviewer-1",
+        "evidence_ref": "EVID-001",
+    }]
+    head["blocker_dispositions"] = [{
+        "blocker": base["open_blockers"][0],
+        "result": "resolved",
+        "evidence_ref": "EVID-001",
+    }]
+    evidence = _coordination_test_evidence()
+    errors = validate_coordination_transition(base, head, evidence, evidence)
+    assert any("authenticated evidence verification is implemented" in error for error in errors)
+
+
+def test_live_item_cannot_record_self_attested_approved_review():
+    base = _coordination_test_item()
+    head = deepcopy(base)
+    head["review_dispositions"] = [{
+        "scope": "architecture",
+        "status": "approved",
+        "independent": True,
+        "author_conflict": False,
+        "reviewer_id": "made-up-reviewer",
+    }]
+
+    errors = validate_coordination_transition(base, head, [], [])
+    assert any("cannot be marked approved before authenticated reviewer verification" in error for error in errors)
+
+
+def test_live_claim_cannot_release_lease_as_blocked_without_handoff_verifier():
+    base = _coordination_test_item()
+    head = deepcopy(base)
+    head["status"] = "blocked"
+
+    errors = validate_coordination_transition(base, head, [], [])
+    assert any("lease cannot be released until authenticated handoff verification" in error for error in errors)
+
+
+def test_coordination_update_cannot_release_an_unrelated_work_item_lease():
+    selected = _coordination_test_item()
+    unrelated = _coordination_test_item()
+    unrelated["id"] = "WI-TEST-002"
+    unrelated["branch"] = "codex/test-002"
+    base = {"schema_version": 1, "requirements": [], "work_items": [selected, unrelated], "evidence": []}
+    head = deepcopy(base)
+    head["work_items"][0]["status"] = "in_progress"
+    head["work_items"][1]["status"] = "blocked"
+
+    errors = validate_coordination_ledger_transition(base, head, selected["id"])
+    assert any("changed unrelated work item WI-TEST-002" in error for error in errors)
+
+
+def test_coordination_update_cannot_mutate_unrelated_ledger_sections():
+    selected = _coordination_test_item()
+    base = {"schema_version": 1, "requirements": [{"id": "REQ-001"}], "work_items": [selected], "evidence": []}
+    head = deepcopy(base)
+    head["work_items"][0]["status"] = "in_progress"
+    head["requirements"][0]["id"] = "REQ-ALTERED"
+
+    errors = validate_coordination_ledger_transition(base, head, selected["id"])
+    assert any("changed unrelated ledger field requirements" in error for error in errors)
+
+
+def test_branch_claim_is_bound_to_registered_repository_identity():
+    claim = {
+        "branch": "codex/worker-7",
+        "branch_repository_full_name": "bipinkumar09/ucies",
+    }
+    assert branch_claim_matches(claim, "branch", "codex/worker-7", "bipinkumar09/ucies")
+    assert not branch_claim_matches(claim, "branch", "codex/worker-7", "fork-owner/ucies")
 
 
 def test_all_runtime_record_types_use_their_uuidv4_namespace():

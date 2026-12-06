@@ -14,6 +14,16 @@ KNOWN_STATES = {"unassigned", "ready", "claimed", "in_progress", "blocked", "in_
 ARTIFACT_STATES = {"planned", "draft", "proposed", "source_reconciled", "reviewed", "approved", "registered", "implemented", "verified", "partial", "not_run", "not_assessed", "blocked", "unverified"}
 EVIDENCE_REQUIRED_ARTIFACT_STATES = {"reviewed", "approved", "registered", "implemented", "verified"}
 TERMINAL_WORK_STATES = {"accepted", "merged", "closed"}
+# No authenticated evidence-source adapter is wired into this validator yet.
+# Keep terminal transitions disabled until a trusted verifier is implemented.
+AUTHENTICATED_EVIDENCE_VERIFICATION_ENABLED = False
+COORDINATION_MUTABLE_FIELDS = {
+    "status", "acceptance_results", "review_dispositions", "open_blockers",
+    "blocker_dispositions", "closure_evidence_ref", "closure_authority",
+}
+COORDINATION_REQUIRED_FIELDS = (
+    "scope", "owned_paths", "acceptance", "artifact_ids", "required_review_scopes",
+)
 ERRORS = []
 NOTES = []
 
@@ -66,6 +76,16 @@ def has_scope(file_path, scopes):
     return False
 
 
+BRANCH_FIELDS = ("branch", "allocation_pr_branch", "coordination_pr_branch")
+
+
+def branch_claim_matches(item, branch_field, branch_name, repository_full_name):
+    return (
+        item.get(branch_field) == branch_name
+        and item.get(f"{branch_field}_repository_full_name") == repository_full_name
+    )
+
+
 def read_git_json(revision, path):
     proc = subprocess.run(["git", "show", f"{revision}:{path}"], cwd=ROOT, text=True, capture_output=True, check=False)
     if proc.returncode:
@@ -75,6 +95,11 @@ def read_git_json(revision, path):
     except json.JSONDecodeError:
         fail(f"{revision}:{path} is not valid JSON")
         return None
+
+
+def read_git_bytes(revision, path):
+    proc = subprocess.run(["git", "show", f"{revision}:{path}"], cwd=ROOT, capture_output=True, check=False)
+    return proc.stdout if proc.returncode == 0 else None
 
 
 def changed_files(base_ref, head_ref):
@@ -88,18 +113,118 @@ def changed_files(base_ref, head_ref):
     return sorted({line.strip() for line in proc.stdout.splitlines() if line.strip()})
 
 
+def validate_coordination_transition(base_item, head_item, base_evidence, head_evidence):
+    """Prevent a ledger-only update from weakening its registered work claim."""
+    errors = []
+    for field in COORDINATION_REQUIRED_FIELDS:
+        if not base_item.get(field):
+            errors.append(f"base work item is missing required immutable field {field}")
+        if not head_item.get(field):
+            errors.append(f"coordination update cannot remove required field {field}")
+
+    base_static = {key: value for key, value in base_item.items() if key not in COORDINATION_MUTABLE_FIELDS}
+    head_static = {key: value for key, value in head_item.items() if key not in COORDINATION_MUTABLE_FIELDS}
+    if base_static != head_static:
+        errors.append("coordination update changed immutable work-item scope, ownership, acceptance, artifact, or review fields")
+
+    base_evidence_by_id = {record.get("id"): record for record in base_evidence}
+    head_evidence_by_id = {record.get("id"): record for record in head_evidence}
+    for evidence_id, base_record in base_evidence_by_id.items():
+        if head_evidence_by_id.get(evidence_id) != base_record:
+            errors.append(f"coordination update changed or removed existing evidence {evidence_id}")
+
+    removed_blockers = set(base_item.get("open_blockers", [])) - set(head_item.get("open_blockers", []))
+    blocker_dispositions = head_item.get("blocker_dispositions", [])
+    for blocker in removed_blockers:
+        if not AUTHENTICATED_EVIDENCE_VERIFICATION_ENABLED:
+            errors.append(f"coordination update cannot resolve blocker until authenticated evidence verification is implemented: {blocker}")
+            continue
+        resolved = any(
+            disposition.get("blocker") == blocker
+            and disposition.get("result") == "resolved"
+            and disposition.get("evidence_ref") in base_evidence_by_id
+            and base_evidence_by_id[disposition.get("evidence_ref")].get("status") == "verified"
+            for disposition in blocker_dispositions
+        )
+        if not resolved:
+            errors.append(f"coordination update removed blocker without pre-existing verified evidence: {blocker}")
+
+    if base_item.get("status") in LIVE and head_item.get("status") not in LIVE | TERMINAL_WORK_STATES:
+        errors.append("a live path lease cannot be released until authenticated handoff verification is implemented")
+
+    if head_item.get("status") in TERMINAL_WORK_STATES:
+        if not AUTHENTICATED_EVIDENCE_VERIFICATION_ENABLED:
+            errors.append("terminal work-item transitions are blocked until authenticated evidence verification is implemented")
+        for result in head_item.get("acceptance_results", []):
+            if result.get("result") == "pass":
+                ref = result.get("evidence_ref")
+                if ref not in base_evidence_by_id or base_evidence_by_id[ref].get("status") != "verified":
+                    errors.append(f"terminal transition must use pre-existing verified acceptance evidence: {result.get('criterion')}")
+        for review in head_item.get("review_dispositions", []):
+            if review.get("status") == "approved":
+                ref = review.get("evidence_ref")
+                if ref not in base_evidence_by_id or base_evidence_by_id[ref].get("status") != "verified":
+                    errors.append(f"terminal transition must use pre-existing verified review evidence: {review.get('scope')}")
+    if not AUTHENTICATED_EVIDENCE_VERIFICATION_ENABLED:
+        for review in head_item.get("review_dispositions", []):
+            if review.get("status") == "approved":
+                errors.append(f"review disposition cannot be marked approved before authenticated reviewer verification: {review.get('scope')}")
+    return errors
+
+
+def validate_coordination_ledger_transition(base_data, head_data, work_item_id):
+    """Allow one claimed work item to change; preserve every other ledger record."""
+    errors = []
+    if set(base_data) != set(head_data):
+        errors.append("coordination update changed the ledger's top-level fields")
+    for key in set(base_data) | set(head_data):
+        if key not in {"work_items", "evidence"} and base_data.get(key) != head_data.get(key):
+            errors.append(f"coordination update changed unrelated ledger field {key}")
+
+    base_items = base_data.get("work_items", [])
+    head_items = head_data.get("work_items", [])
+    base_ids = [item.get("id") for item in base_items]
+    head_ids = [item.get("id") for item in head_items]
+    if base_ids != head_ids:
+        errors.append("coordination update added, removed, or reordered work items")
+    if base_ids.count(work_item_id) != 1 or head_ids.count(work_item_id) != 1:
+        errors.append(f"coordination update must preserve exactly one claim for {work_item_id}")
+    else:
+        for base_item, head_item in zip(base_items, head_items):
+            if base_item.get("id") == work_item_id:
+                errors.extend(validate_coordination_transition(
+                    base_item, head_item,
+                    base_data.get("evidence", []), head_data.get("evidence", []),
+                ))
+            elif base_item != head_item:
+                errors.append(f"coordination update changed unrelated work item {base_item.get('id')}")
+
+    base_evidence = base_data.get("evidence", [])
+    head_evidence = head_data.get("evidence", [])
+    if head_evidence[:len(base_evidence)] != base_evidence:
+        errors.append("coordination update changed, removed, or reordered existing evidence")
+    return errors
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--pr-branch", help="Require a live work-item claim for this branch")
+    parser.add_argument("--pr-repository", help="Repository full name containing the PR head branch")
     parser.add_argument("--base-ref", help="Base ref for changed-path validation")
     parser.add_argument("--head-ref", help="Head ref for changed-path validation")
     args = parser.parse_args()
 
-    try:
-        data = json.loads(REGISTRY.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"coordination registry error: {exc}", file=sys.stderr)
-        return 2
+    if args.head_ref:
+        data = read_git_json(args.head_ref, "registry/coordination.json")
+        if data is None:
+            print(f"coordination registry error: {args.head_ref}:registry/coordination.json is unavailable", file=sys.stderr)
+            return 2
+    else:
+        try:
+            data = json.loads(REGISTRY.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"coordination registry error: {exc}", file=sys.stderr)
+            return 2
 
     agents = data.get("agents", [])
     requirements = data.get("requirements", [])
@@ -114,6 +239,8 @@ def main():
     for record in evidence:
         if not record.get("source") or record.get("status") not in {"observed", "verified", "unverified"}:
             fail(f"evidence {record.get('id')} needs a source and valid status")
+        if record.get("status") == "verified" and not AUTHENTICATED_EVIDENCE_VERIFICATION_ENABLED:
+            fail(f"evidence {record.get('id')} cannot be marked verified before authenticated evidence verification is implemented")
     work_ids = unique_ids(work_items, "work_items")
     del work_ids
 
@@ -149,6 +276,8 @@ def main():
         status = artifact.get("status")
         if status not in ARTIFACT_STATES:
             fail(f"artifact {artifact.get('id')} has invalid status {status!r}")
+        if status in EVIDENCE_REQUIRED_ARTIFACT_STATES and not AUTHENTICATED_EVIDENCE_VERIFICATION_ENABLED:
+            fail(f"artifact {artifact.get('id')} cannot be {status} before authenticated evidence verification is implemented")
         refs = artifact.get("evidence_refs", [])
         if status in EVIDENCE_REQUIRED_ARTIFACT_STATES and not refs:
             fail(f"artifact {artifact.get('id')} status {status} requires evidence_refs")
@@ -171,13 +300,16 @@ def main():
         if path in paths:
             fail(f"duplicate canonical artifact path {path}: {paths[path]} and {artifact.get('id')}")
         paths[path] = artifact.get("id")
+        candidate_content = read_git_bytes(args.head_ref, path) if args.head_ref else None
         full = ROOT / path
-        if not full.is_file():
+        exists = candidate_content is not None if args.head_ref else full.is_file()
+        if not exists:
             if status == "planned" and any(w.get("status") in LIVE and has_scope(path, w.get("owned_paths", [])) for w in work_items):
                 continue
             fail(f"artifact {artifact.get('id')} path does not exist: {path}")
             continue
-        digest = hashlib.sha256(full.read_bytes()).hexdigest()
+        content = candidate_content if args.head_ref else full.read_bytes()
+        digest = hashlib.sha256(content).hexdigest()
         if digest in hashes:
             other = hashes[digest]
             if not (artifact.get("duplicate_exception") and other.get("duplicate_exception")):
@@ -193,6 +325,10 @@ def main():
     lease_owner = []
     for item in work_items:
         state = item.get("status")
+        if not AUTHENTICATED_EVIDENCE_VERIFICATION_ENABLED:
+            for review in item.get("review_dispositions", []):
+                if review.get("status") == "approved":
+                    fail(f"work item {item.get('id')} cannot record an approved review disposition before authenticated reviewer verification")
         if state not in KNOWN_STATES:
             fail(f"work item {item.get('id')} has invalid status {state!r}")
         for dep in item.get("depends_on", []):
@@ -201,6 +337,8 @@ def main():
             elif state in LIVE and work_by_id[dep].get("status") not in TERMINAL_WORK_STATES:
                 fail(f"live work item {item.get('id')} started before dependency {dep} was accepted/merged/closed")
         if state in TERMINAL_WORK_STATES:
+            if not AUTHENTICATED_EVIDENCE_VERIFICATION_ENABLED:
+                fail(f"terminal work item {item.get('id')} is blocked until authenticated evidence verification is implemented")
             criteria = item.get("acceptance", [])
             results = item.get("acceptance_results", [])
             passed = set()
@@ -236,9 +374,15 @@ def main():
             branch = item.get("branch")
             if not branch:
                 fail(f"live work item {item.get('id')} has no branch")
+            elif not item.get("branch_repository_full_name"):
+                fail(f"live work item {item.get('id')} has no branch repository identity")
             elif branch in branch_names:
                 fail(f"duplicate live branch claim: {branch}")
             branch_names.add(branch)
+        for field in BRANCH_FIELDS:
+            if item.get(field) and not item.get(f"{field}_repository_full_name"):
+                fail(f"work item {item.get('id')} has {field} without its repository identity")
+        if state in LIVE:
             owned = item.get("owned_paths", [])
             if not owned:
                 fail(f"live work item {item.get('id')} has no exclusive path lease")
@@ -286,9 +430,14 @@ def main():
         visit(item_id)
 
     if args.pr_branch:
-        execution_matches = [w for w in live_items if w.get("branch") == args.pr_branch]
-        allocation_matches = [w for w in live_items if w.get("allocation_pr_branch") == args.pr_branch]
-        coordination_matches = [w for w in work_items if w.get("coordination_pr_branch") == args.pr_branch]
+        if not args.pr_repository:
+            fail("PR repository identity is required to verify branch ownership")
+        execution_matches = [w for w in live_items if branch_claim_matches(w, "branch", args.pr_branch, args.pr_repository)]
+        allocation_matches = [w for w in live_items if branch_claim_matches(w, "allocation_pr_branch", args.pr_branch, args.pr_repository)]
+        coordination_matches = [w for w in work_items if branch_claim_matches(w, "coordination_pr_branch", args.pr_branch, args.pr_repository)]
+        same_name_claims = [w for w in work_items if any(w.get(field) == args.pr_branch for field in BRANCH_FIELDS)]
+        if args.pr_repository and same_name_claims and not (execution_matches or allocation_matches or coordination_matches):
+            fail(f"PR head repository {args.pr_repository!r} does not match the repository registered for branch {args.pr_branch!r}")
         claim_matches = execution_matches + allocation_matches + coordination_matches
         if len(claim_matches) != 1:
             fail(f"PR branch {args.pr_branch!r} must match exactly one execution, allocation, or coordination-update claim; found {len(claim_matches)}")
@@ -299,8 +448,12 @@ def main():
             if coordination_matches:
                 if files != ["registry/coordination.json"]:
                     fail("coordination status PR may change only registry/coordination.json")
-                if base_data is None or not any(w.get("id") == item.get("id") and w.get("status") in LIVE for w in base_data.get("work_items", [])):
+                base_item = next((w for w in (base_data or {}).get("work_items", []) if w.get("id") == item.get("id") and w.get("status") in LIVE), None)
+                if base_data is None or base_item is None:
                     fail(f"coordination status PR requires a live base claim for {item.get('id')}")
+                else:
+                    for error in validate_coordination_ledger_transition(base_data, data, item.get("id")):
+                        fail(error)
                 NOTES.append(f"Coordination status transition checked: {item.get('id')} -> {item.get('status')}")
             elif allocation_matches:
                 if base_data is None:
@@ -330,6 +483,8 @@ def main():
                 base_claims = [w for w in base_data.get("work_items", []) if w.get("id") == item.get("id") and w.get("branch") == args.pr_branch and w.get("status") in LIVE]
                 if len(base_claims) != 1:
                     fail(f"execution PR lacks exactly one live, pre-registered base claim for {item.get('id')}; create and merge an allocation claim first")
+                elif base_claims[0].get("branch_repository_full_name") != item.get("branch_repository_full_name"):
+                    fail(f"execution PR changed the registered repository identity for {item.get('id')}")
                 elif set(base_claims[0].get("owned_paths", [])) != set(item.get("owned_paths", [])):
                     fail(f"execution PR changed the pre-registered path lease for {item.get('id')}")
                 head_by_id = {w.get("id"): w for w in work_items}
