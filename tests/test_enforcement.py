@@ -11,6 +11,7 @@ import pytest
 from scripts.validate_registries import collect_json_ids, is_namespaced_registry_id
 from scripts.validate_coordination import (
     branch_claim_matches,
+    validate_aggregate_pr_paths,
     validate_coordination_ledger_transition,
     validate_coordination_transition,
 )
@@ -1189,6 +1190,53 @@ def test_coordination_update_cannot_mutate_unrelated_ledger_sections():
 
     errors = validate_coordination_ledger_transition(base, head, selected["id"])
     assert any("changed unrelated ledger field requirements" in error for error in errors)
+
+
+def test_aggregate_integration_paths_map_to_exactly_one_registered_lease_and_artifact():
+    work_items = [
+        {
+            "id": "WI-INTEGRATION-001",
+            "status": "in_review",
+            "owned_paths": ["docs/root.md"],
+            "artifact_ids": ["ART-ROOT"],
+        },
+        {
+            "id": "WI-CHILD-001",
+            "status": "claimed",
+            "owned_paths": ["src/child.py"],
+            "artifact_ids": ["ART-CHILD"],
+        },
+    ]
+    artifacts = [
+        {"id": "ART-ROOT", "path": "docs/root.md"},
+        {"id": "ART-CHILD", "path": "src/child.py"},
+    ]
+
+    assert validate_aggregate_pr_paths(["docs/root.md", "src/child.py"], work_items, artifacts) == []
+
+
+def test_aggregate_integration_rejects_unleased_unindexed_and_duplicate_ownership():
+    work_items = [
+        {"id": "WI-ONE", "status": "in_review", "owned_paths": ["src/child.py"], "artifact_ids": ["ART-ONE"]},
+        {"id": "WI-TWO", "status": "claimed", "owned_paths": ["src/child.py"], "artifact_ids": ["ART-TWO"]},
+    ]
+    artifacts = [{"id": "ART-ONE", "path": "src/child.py"}]
+
+    errors = validate_aggregate_pr_paths(["src/child.py", "missing.py"], work_items, artifacts)
+
+    assert any("exactly one active lease; found 2" in error for error in errors)
+    assert any("missing from the artifact ledger" in error for error in errors)
+
+
+def test_aggregate_integration_requires_artifact_to_be_declared_by_its_lease_owner():
+    work_items = [
+        {"id": "WI-ONE", "status": "claimed", "owned_paths": ["src/child.py"], "artifact_ids": []},
+    ]
+    artifacts = [{"id": "ART-CHILD", "path": "src/child.py"}]
+
+    errors = validate_aggregate_pr_paths(["src/child.py"], work_items, artifacts)
+
+    assert any("not declared by its lease owner WI-ONE" in error for error in errors)
 
 
 def test_branch_claim_is_bound_to_registered_repository_identity():

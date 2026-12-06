@@ -113,6 +113,30 @@ def changed_files(base_ref, head_ref):
     return sorted({line.strip() for line in proc.stdout.splitlines() if line.strip()})
 
 
+def validate_aggregate_pr_paths(files, work_items, artifacts):
+    """Validate an integration branch against one active lease per changed file."""
+    errors = []
+    artifacts_by_path = {artifact.get("path"): artifact for artifact in artifacts}
+    active_items = [item for item in work_items if item.get("status") in LIVE]
+    for path in files:
+        artifact = artifacts_by_path.get(path)
+        if artifact is None:
+            errors.append(f"integration PR changes a path missing from the artifact ledger: {path}")
+            continue
+        owners = [item for item in active_items if has_scope(path, item.get("owned_paths", []))]
+        if len(owners) != 1:
+            errors.append(
+                f"integration PR path {path} must be covered by exactly one active lease; found {len(owners)}"
+            )
+            continue
+        owner = owners[0]
+        if artifact.get("id") not in owner.get("artifact_ids", []):
+            errors.append(
+                f"integration PR artifact {artifact.get('id')} for {path} is not declared by its lease owner {owner.get('id')}"
+            )
+    return errors
+
+
 def validate_coordination_transition(base_item, head_item, base_evidence, head_evidence):
     """Prevent a ledger-only update from weakening its registered work claim."""
     errors = []
@@ -445,6 +469,18 @@ def main():
             files = changed_files(args.base_ref, args.head_ref)
             item = claim_matches[0]
             base_data = read_git_json(args.base_ref, "registry/coordination.json")
+            aggregate_integration = item.get("integration_branch") is True
+            coverage_data = data
+            if base_data is not None:
+                base_item = next((w for w in base_data.get("work_items", []) if w.get("id") == item.get("id")), None)
+                base_integration = bool(base_item and base_item.get("integration_branch") is True)
+                if aggregate_integration != base_integration:
+                    fail("integration-branch designation must already exist on the PR base")
+                if base_integration:
+                    if base_data != data:
+                        fail("integration PR cannot add or change coordination claims; use an allocation or coordination PR")
+                    aggregate_integration = True
+                    coverage_data = base_data
             if coordination_matches:
                 if files != ["registry/coordination.json"]:
                     fail("coordination status PR may change only registry/coordination.json")
@@ -494,18 +530,27 @@ def main():
                         if not current or current.get("status") not in LIVE | TERMINAL_WORK_STATES:
                             fail(f"execution PR dropped active base claim {prior.get('id')}")
             if not allocation_matches and not coordination_matches:
-                scopes = item.get("owned_paths", [])
-                outside = [f for f in files if not has_scope(f, scopes)]
-                if outside:
-                    fail("PR changes files outside its lease: " + ", ".join(outside))
-                declared_artifacts = set(item.get("artifact_ids", []))
-                unindexed = [f for f in files if f not in paths]
-                if unindexed:
-                    fail("PR changes files missing from canonical artifact ledger: " + ", ".join(unindexed))
-                unclaimed_artifacts = [paths[f] for f in files if f in paths and paths[f] not in declared_artifacts]
-                if unclaimed_artifacts:
-                    fail("PR changes artifacts absent from work-item artifact_ids: " + ", ".join(unclaimed_artifacts))
-                NOTES.append(f"PR path lease checked: {len(files)} changed path(s), {item.get('id')}")
+                if aggregate_integration:
+                    for error in validate_aggregate_pr_paths(
+                        files,
+                        coverage_data.get("work_items", []),
+                        coverage_data.get("artifacts", []),
+                    ):
+                        fail(error)
+                    NOTES.append(f"Integration PR path coverage checked: {len(files)} changed path(s), {item.get('id')}")
+                else:
+                    scopes = item.get("owned_paths", [])
+                    outside = [f for f in files if not has_scope(f, scopes)]
+                    if outside:
+                        fail("PR changes files outside its lease: " + ", ".join(outside))
+                    declared_artifacts = set(item.get("artifact_ids", []))
+                    unindexed = [f for f in files if f not in paths]
+                    if unindexed:
+                        fail("PR changes files missing from canonical artifact ledger: " + ", ".join(unindexed))
+                    unclaimed_artifacts = [paths[f] for f in files if f in paths and paths[f] not in declared_artifacts]
+                    if unclaimed_artifacts:
+                        fail("PR changes artifacts absent from work-item artifact_ids: " + ", ".join(unclaimed_artifacts))
+                    NOTES.append(f"PR path lease checked: {len(files)} changed path(s), {item.get('id')}")
     elif args.base_ref or args.head_ref:
         fail("both --base-ref and --head-ref are required with PR path checking")
 
