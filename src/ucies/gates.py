@@ -161,7 +161,7 @@ class CACAGate:
         return False
     
     def is_valid(self) -> bool:
-        """Check if gate is currently valid (passed and not expired)."""
+        """Check local structure and time only; approval evidence is not authenticated."""
         valid, _ = self.validate()
         if not valid:
             return False
@@ -214,6 +214,8 @@ class CACAGate:
                 or self.passed_at.utcoffset() is None
             ):
                 errors.append("PASSED gate timestamp must be timezone-aware")
+            elif self.passed_at is not None and self.passed_at > datetime.now(timezone.utc):
+                errors.append("PASSED gate timestamp cannot be in the future")
             if self.expires_at is not None and (
                 not isinstance(self.expires_at, datetime)
                 or self.expires_at.tzinfo is None
@@ -296,7 +298,7 @@ class CACAGateTracker:
         gate.mark_in_progress()
     
     def all_passed(self) -> bool:
-        """Check if all 16 gates have passed."""
+        """Check all gates are locally marked PASSED; not production authorization."""
         return all(gate.is_valid() for gate in self._gates.values())
     
     def passed_count(self) -> int:

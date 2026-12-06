@@ -667,6 +667,16 @@ def test_gate_rejects_future_assessment_timestamp():
         )
 
 
+def test_directly_constructed_passed_gate_rejects_future_assessment():
+    with pytest.raises(ValueError, match="cannot be in the future"):
+        CACAGate(
+            "G01", "Constitutional alignment", status=GateStatus.PASSED,
+            passed_at=datetime.now(timezone.utc) + timedelta(days=1),
+            evidence_refs=["REPORT-001"], assessed_by="assessor",
+            independent_reviewer_id="reviewer",
+        )
+
+
 def test_gate_pass_requires_separate_assessor_and_reviewer():
     gate = CACAGate("G01", "Constitutional alignment")
     with pytest.raises(ValueError, match="evidence references"):
