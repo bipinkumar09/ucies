@@ -698,7 +698,7 @@
           "id": "P4-17",
           "title": "Complete P4 module test coverage",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 10,
           "dependencies": [
@@ -715,7 +715,8 @@
           ],
           "acceptance": "Coverage \u226590%; all tests fail on naive build, pass on governed",
           "law_ref": "LAW-020",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-07T16:41:06.766524+00:00"
         }
       ]
     },
