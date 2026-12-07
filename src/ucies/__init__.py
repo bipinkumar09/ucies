@@ -3,6 +3,12 @@
 All core enforcement logic lives here.
 """
 
+from ucies.caca_gates import (
+    GATE_CHECKERS,
+    GateEnforcementResult,
+    check_all_gates,
+    check_gate,
+)
 from ucies.interface import (
     GovernedInterface,
     InterfaceResult,
@@ -42,6 +48,7 @@ from ucies.stores import (
 )
 
 __all__ = [
+    "GATE_CHECKERS",
     "LEGAL_TRANSITIONS",
     "VALID_EPISTEMIC_STATUSES",
     "VALID_KNOWLEDGE_STATES",
@@ -55,6 +62,7 @@ __all__ = [
     "EvidenceRecord",
     "EvolutionProposal",
     "EvolutionProposalStatus",
+    "GateEnforcementResult",
     # Interface
     "GovernedInterface",
     "InterfaceResult",
@@ -72,6 +80,8 @@ __all__ = [
     "StoreNotFoundError",
     "StoreRegistry",
     "WorkingMemoryStore",
+    "check_all_gates",
+    "check_gate",
     "get_governed_interface",
     "get_store_registry",
     "set_governed_interface",
