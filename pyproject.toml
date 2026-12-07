@@ -1,22 +1,155 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=68", "setuptools-scm[toml]>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ucies"
 version = "0.1.0"
 description = "UCIES governance enforcement system: laws, models, gates"
+readme = "README.md"
 requires-python = ">=3.12"
+license = {text = "MIT"}
+authors = [
+    {name = "Bipin Kumar", email = "115977077+bipinkumar09@users.noreply.github.com"}
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries",
+]
+urls = { "Repository" = "https://github.com/echelonx-ventures/ucies", "Issues" = "https://github.com/echelonx-ventures/ucies/issues" }
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=4",
+    "ruff>=0.5",
+    "mypy>=1.10",
+    "pre-commit>=3.6",
+]
+test = ["pytest>=8", "pytest-cov>=4"]
+lint = ["ruff>=0.5"]
+typecheck = ["mypy>=1.10"]
+
+[project.scripts]
+ucies = "ucies.cli:main"
+check-conformance = "scripts.check_conformance:main"
+validate-registries = "scripts.validate_registries:main"
+task-tracker = "scripts.task_tracker:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["ucies*"]
+
+[tool.setuptools_scm]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-# Disable auto-loading so the environment's pytest-asyncio plugin (which emits
-# Python 3.15 deprecation warnings) is not loaded; this suite is fully synchronous.
-addopts = "-p no:asyncio"
+addopts = "-p no:asyncio --strict-markers --strict-config -ra"
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests",
+    "conformance: Conformance checker tests",
+    "enforcement: Enforcement engine tests",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+indent-width = 4
+preview = true
+exclude = [".venv", "build", "dist", "*.egg-info", ".pytest_cache", ".mypy_cache", ".ruff_cache", "htmlcov"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "F",   # pyflakes
+    "I",   # isort
+    "W",   # pycodestyle warnings
+    "C4",  # flake8-comprehensions
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+    "T20", # flake8-print
+    "ARG", # flake8-unused-arguments
+    "PTH", # flake8-use-pathlib
+    "ERA", # eradicate
+    "TRY", # tryceratops
+    "TCH", # type-checking imports
+    "RUF", # ruff-specific
+    "LOG", # logging
+    "PL",  # pylint
+]
+ignore = []
+fixable = ["ALL"]
+unfixable = []
+per-file-ignores = {
+    "tests/fixtures/**" = ["T20"],
+    "tests/**" = ["magic-value-comparison", "no-self-use", "float-equality-comparison", "import-outside-top-level", "missing-whitespace-around-arithmetic-operator", "commented-out-code", "line-too-long"],
+    "src/ucies/models.py" = ["raise-vanilla-args"],
+    "src/ucies/gates.py" = ["raise-vanilla-args"],
+    "src/ucies/ujis_stub.py" = ["raise-vanilla-args", "no-self-use", "unused-method-argument", "no-explicit-stacklevel", "global-statement", "ambiguous-unicode-character-docstring", "literal-membership"],
+    "src/ucies/stores.py" = ["raise-vanilla-args", "global-statement", "no-self-use", "magic-value-comparison", "unused-variable"],
+}
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "lf"
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+strict_equality = true
+show_error_codes = true
+pretty = true
+namespace_packages = true
+explicit_package_bases = true
+enable_error_code = ["ignore-without-code"]
+exclude = [
+    ".venv",
+    "build",
+    "dist",
+    "\\.egg-info",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "htmlcov",
+    "scripts/check_conformance.py",  # imports from src at runtime
+]
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+strict = true
+ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["src/ucies"]
+omit = ["tests/*", "scripts/*", "*/conftest.py"]
+branch = true
+parallel = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+show_missing = true
+skip_covered = true
+precision = 2
+
+[tool.pre-commit-hooks]
+# Configured via .pre-commit-config.yaml

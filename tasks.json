@@ -1,0 +1,1354 @@
+{
+  "version": "1.0",
+  "updated": "2026-12-07",
+  "project": "UCIES \u03a9\u221e",
+  "methodology": "Phase-gated (P0-P9), CACA-governed (16 gates), Law-enforced (36 laws)",
+  "critical_path_blockers": [
+    {
+      "id": "ISS-008",
+      "description": "Stakeholder identities (UCOS, UJIS, CACA bodies)",
+      "owner": "Founder",
+      "blocks": [
+        "P0",
+        "P1",
+        "G05",
+        "G16"
+      ],
+      "status": "BLOCKED-EXTERNAL"
+    },
+    {
+      "id": "ISS-009",
+      "description": "Runtime/language choice (ADR-001)",
+      "owner": "Founder + Engineer",
+      "blocks": [
+        "P4"
+      ],
+      "status": "BLOCKED-EXTERNAL"
+    },
+    {
+      "id": "ISS-010",
+      "description": "UJIS real APIs vs stub (ADR-002)",
+      "owner": "Founder",
+      "blocks": [
+        "G02",
+        "P6"
+      ],
+      "status": "BLOCKED-EXTERNAL"
+    },
+    {
+      "id": "ISS-012",
+      "description": "Inventorship/assignment agreements",
+      "owner": "Founder + Counsel",
+      "blocks": [
+        "Patent filings"
+      ],
+      "status": "BLOCKED-EXTERNAL"
+    },
+    {
+      "id": "ISS-013",
+      "description": "Independent CACA reviewer named",
+      "owner": "Founder",
+      "blocks": [
+        "G16",
+        "P7"
+      ],
+      "status": "BLOCKED-EXTERNAL"
+    },
+    {
+      "id": "ISS-021",
+      "description": "UCOS/UJIS repositories supplied",
+      "owner": "Founder",
+      "blocks": [
+        "G02",
+        "P6"
+      ],
+      "status": "BLOCKED-EXTERNAL"
+    }
+  ],
+  "phases": [
+    {
+      "id": "P0",
+      "name": "Context Assimilation",
+      "exit_criterion": "Context baseline committed; ADR-001/002 recorded",
+      "tasks": [
+        {
+          "id": "P0-01",
+          "title": "Supply stakeholder identities",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "Founder",
+          "effort_days": 1,
+          "dependencies": [],
+          "acceptance": "registry/ownership.yaml populated with real names",
+          "iss_ref": "ISS-008",
+          "law_ref": "LAW-001, LAW-033",
+          "gate_ref": "G01, G05"
+        },
+        {
+          "id": "P0-02",
+          "title": "Record runtime/language decision (ADR-001)",
+          "priority": "P0",
+          "status": "DONE",
+          "owner": "Founder + Eng",
+          "effort_days": 0.5,
+          "dependencies": [
+            "P0-01"
+          ],
+          "acceptance": "docs/decisions/ADR-001-runtime.md ACCEPTED",
+          "iss_ref": "ISS-009",
+          "updated": "2026-12-07T04:46:06.253790+00:00"
+        },
+        {
+          "id": "P0-03",
+          "title": "Record UJIS integration decision (ADR-002)",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "Founder",
+          "effort_days": 0.5,
+          "dependencies": [
+            "P0-01"
+          ],
+          "acceptance": "ADR-002 ACCEPTED; Exception Registry entry if stubbed",
+          "iss_ref": "ISS-010",
+          "law_ref": "LAW-031, LAW-032",
+          "gate_ref": "G02"
+        },
+        {
+          "id": "P0-04",
+          "title": "Import UCOS/UJIS repositories",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "Founder",
+          "effort_days": 2,
+          "dependencies": [
+            "P0-01",
+            "P0-03"
+          ],
+          "acceptance": "Repos in context baseline; Dependency Registry entries created",
+          "iss_ref": "ISS-021",
+          "law_ref": "LAW-008",
+          "gate_ref": "G02, G08"
+        },
+        {
+          "id": "P0-05",
+          "title": "Populate Ontology Registry glossary",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 3,
+          "dependencies": [
+            "P0-04"
+          ],
+          "acceptance": "Zero unresolved term collisions (G03 criterion)",
+          "iss_ref": "ISS-001",
+          "law_ref": "LAW-003",
+          "gate_ref": "G03"
+        },
+        {
+          "id": "P0-06",
+          "title": "Validate context baseline",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 1,
+          "dependencies": [
+            "P0-01",
+            "P0-02",
+            "P0-03",
+            "P0-04",
+            "P0-05"
+          ],
+          "acceptance": "scripts/validate_registries.py \u2192 0 failures",
+          "gate_ref": "G01"
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "name": "Ownership & Boundaries",
+      "exit_criterion": "CACA G05 passed",
+      "tasks": [
+        {
+          "id": "P1-01",
+          "title": "Finalize ownership registry",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 3,
+          "dependencies": [
+            "P0-06"
+          ],
+          "acceptance": "registry/ownership.yaml complete; CI uniqueness check passes",
+          "iss_ref": "ISS-001, ISS-002",
+          "law_ref": "LAW-033",
+          "gate_ref": "G05"
+        },
+        {
+          "id": "P1-02",
+          "title": "Enumerate 35 capabilities (CAP-001..035)",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 10,
+          "dependencies": [
+            "P0-01"
+          ],
+          "acceptance": "registry/capabilities.yaml has 35 entries; all template fields filled",
+          "iss_ref": "ISS-001",
+          "law_ref": "LAW-001..036",
+          "gate_ref": "G04"
+        },
+        {
+          "id": "P1-03",
+          "title": "Enumerate 12 service families (SVC-001..012)",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 5,
+          "dependencies": [
+            "P0-01"
+          ],
+          "acceptance": "registry/services.yaml has 12 entries",
+          "iss_ref": "ISS-002",
+          "gate_ref": "G09"
+        },
+        {
+          "id": "P1-04",
+          "title": "Enumerate 22 cross-cutting controls (XCTL-001..022)",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 5,
+          "dependencies": [
+            "P1-02"
+          ],
+          "acceptance": "registry/cross-cutting.yaml has 22 entries",
+          "iss_ref": "ISS-002",
+          "law_ref": "LAW-022, LAW-023, LAW-027",
+          "gate_ref": "G12, G13"
+        },
+        {
+          "id": "P1-05",
+          "title": "Define Authority Registry (A0\u2013A7 levels)",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 3,
+          "dependencies": [
+            "P1-01"
+          ],
+          "acceptance": "registry/authority.yaml complete",
+          "law_ref": "LAW-001, LAW-002",
+          "gate_ref": "G01, G09"
+        },
+        {
+          "id": "P1-06",
+          "title": "Define Policy Registry",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Security Reviewer",
+          "effort_days": 3,
+          "dependencies": [
+            "P1-04"
+          ],
+          "acceptance": "registry/policy.yaml complete",
+          "law_ref": "LAW-009, LAW-022, LAW-023",
+          "gate_ref": "G12, G13"
+        },
+        {
+          "id": "P1-07",
+          "title": "CACA G05 assessment",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "CACA Reviewer",
+          "effort_days": 2,
+          "dependencies": [
+            "P1-01"
+          ],
+          "acceptance": "G05 = PASSED in registry/gates.yaml",
+          "law_ref": "LAW-033",
+          "gate_ref": "G05"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Requirements, Layers, Interfaces",
+      "exit_criterion": "G04/G08/G09 passed",
+      "tasks": [
+        {
+          "id": "P2-01",
+          "title": "Create REQ baseline v1",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 10,
+          "dependencies": [
+            "P1-02",
+            "P1-03"
+          ],
+          "acceptance": "registry/requirements/*.yaml complete; 0 REQs missing fields",
+          "iss_ref": "ISS-001, ISS-002",
+          "law_ref": "LAW-001..036",
+          "gate_ref": "G04"
+        },
+        {
+          "id": "P2-02",
+          "title": "Map 35 CAPs to 20 layers (L0\u2013L19)",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 5,
+          "dependencies": [
+            "P1-02"
+          ],
+          "acceptance": "registry/layer-mapping.yaml complete",
+          "iss_ref": "ISS-001",
+          "gate_ref": "G08"
+        },
+        {
+          "id": "P2-03",
+          "title": "Create IF contracts for 12 SVC families",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 15,
+          "dependencies": [
+            "P1-03",
+            "P2-01"
+          ],
+          "acceptance": "contracts/interfaces/IF-*.schema.json (12 files); all validated",
+          "iss_ref": "ISS-004",
+          "law_ref": "LAW-010, LAW-024",
+          "gate_ref": "G09"
+        },
+        {
+          "id": "P2-04",
+          "title": "Create Dependency Registry",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 3,
+          "dependencies": [
+            "P0-04",
+            "P1-03"
+          ],
+          "acceptance": "registry/dependencies.yaml complete; cycle check passes",
+          "iss_ref": "ISS-002",
+          "law_ref": "LAW-008",
+          "gate_ref": "G08"
+        },
+        {
+          "id": "P2-05",
+          "title": "Create Exception Registry",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 2,
+          "dependencies": [
+            "P1-07"
+          ],
+          "acceptance": "registry/exceptions.yaml created; CI integration",
+          "law_ref": "LAW-030",
+          "gate_ref": "G01..G16"
+        },
+        {
+          "id": "P2-06",
+          "title": "Create Decision Registry (ADRs)",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Architect",
+          "effort_days": 2,
+          "dependencies": [
+            "P0-02",
+            "P0-03"
+          ],
+          "acceptance": "docs/decisions/ has ADR-001..ADR-XXX; registry index",
+          "law_ref": "LAW-008",
+          "gate_ref": "G07"
+        },
+        {
+          "id": "P2-07",
+          "title": "CACA G04/G08/G09 assessment",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "CACA Reviewer",
+          "effort_days": 3,
+          "dependencies": [
+            "P2-01",
+            "P2-02",
+            "P2-03",
+            "P2-04",
+            "P2-05",
+            "P2-06"
+          ],
+          "acceptance": "G04, G08, G09 = PASSED",
+          "gate_ref": "G04, G08, G09"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Security/Privacy/Safety Design",
+      "exit_criterion": "G12/G13 passed",
+      "tasks": [
+        {
+          "id": "P3-01",
+          "title": "Complete threat model (external review)",
+          "priority": "P0",
+          "status": "IN_PROGRESS",
+          "owner": "Security Reviewer",
+          "effort_days": 5,
+          "dependencies": [
+            "P1-04",
+            "P1-06"
+          ],
+          "acceptance": "docs/security/threat-model.md APPROVED by external reviewer",
+          "iss_ref": "ISS-006",
+          "law_ref": "LAW-022, LAW-023, LAW-027",
+          "gate_ref": "G12"
+        },
+        {
+          "id": "P3-02",
+          "title": "Draft pilot-scope safety cases",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Safety Engineer",
+          "effort_days": 5,
+          "dependencies": [
+            "P3-01"
+          ],
+          "acceptance": "Safety case documents in docs/safety/",
+          "iss_ref": "ISS-006",
+          "law_ref": "LAW-027",
+          "gate_ref": "G13"
+        },
+        {
+          "id": "P3-03",
+          "title": "Define data protection / privacy controls",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Counsel + Eng",
+          "effort_days": 5,
+          "dependencies": [
+            "P1-06"
+          ],
+          "acceptance": "Privacy control docs; retention matrix implemented",
+          "iss_ref": "ISS-017",
+          "law_ref": "LAW-009, LAW-022, LAW-023",
+          "gate_ref": "G12, G13"
+        },
+        {
+          "id": "P3-04",
+          "title": "CACA G12/G13 assessment",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "CACA Reviewer",
+          "effort_days": 3,
+          "dependencies": [
+            "P3-01",
+            "P3-02",
+            "P3-03"
+          ],
+          "acceptance": "G12, G13 = PASSED",
+          "gate_ref": "G12, G13"
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "Foundational Services (First Code)",
+      "exit_criterion": "All P4 module tests pass",
+      "tasks": [
+        {
+          "id": "P4-01",
+          "title": "Set up project infrastructure",
+          "priority": "P0",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 3,
+          "dependencies": [
+            "P0-02"
+          ],
+          "acceptance": "pyproject.toml complete; CI green; mypy --strict passes",
+          "updated": "2026-12-07T05:04:17.498019+00:00"
+        },
+        {
+          "id": "P4-02",
+          "title": "Implement file-backed stores (SQLite)",
+          "priority": "P0",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 10,
+          "dependencies": [
+            "P4-01"
+          ],
+          "acceptance": "7 separate stores; no cross-class joins; append-only where required",
+          "law_ref": "LAW-034",
+          "gate_ref": "G05, G10",
+          "updated": "2026-12-07T05:28:03.756717+00:00"
+        },
+        {
+          "id": "P4-03",
+          "title": "Implement AcquiredItem + EvidenceRecord persistence",
+          "priority": "P0",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 5,
+          "dependencies": [
+            "P4-02"
+          ],
+          "acceptance": "T1 passes: invalid items rejected with audit record",
+          "law_ref": "LAW-003, LAW-006, LAW-008",
+          "gate_ref": "G10",
+          "updated": "2026-12-07T05:28:27.694548+00:00"
+        },
+        {
+          "id": "P4-04",
+          "title": "Implement KnowledgeClaim state machine (12 states)",
+          "priority": "P0",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 8,
+          "dependencies": [
+            "P4-02"
+          ],
+          "acceptance": "T3 passes: legal transitions recorded; illegal rejected; superseded retrievable",
+          "law_ref": "LAW-014, LAW-015, LAW-016",
+          "gate_ref": "G10, G11",
+          "updated": "2026-12-07T05:28:30.912147+00:00"
+        },
+        {
+          "id": "P4-05",
+          "title": "Implement AuditRecord append-only log",
+          "priority": "P0",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 5,
+          "dependencies": [
+            "P4-02"
+          ],
+          "acceptance": "T5/T9 pass: audit trail complete; canonical uniqueness enforced",
+          "law_ref": "LAW-024, LAW-033",
+          "gate_ref": "G05, G10",
+          "updated": "2026-12-07T05:28:39.254916+00:00"
+        },
+        {
+          "id": "P4-06",
+          "title": "Implement Recommendation + EvolutionProposal models",
+          "priority": "P1",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 3,
+          "dependencies": [
+            "P4-02"
+          ],
+          "acceptance": "Models validated; no direct state mutation from recommendations",
+          "law_ref": "LAW-006 (Rule 6)",
+          "gate_ref": "G10",
+          "updated": "2026-12-07T05:35:38.132874+00:00"
+        },
+        {
+          "id": "P4-07",
+          "title": "Implement governed interface layer",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 8,
+          "dependencies": [
+            "P4-02",
+            "P4-05"
+          ],
+          "acceptance": "T4 passes: unauthorised execution rejected; authorised recorded",
+          "law_ref": "LAW-024, LAW-034",
+          "gate_ref": "G09, G10"
+        },
+        {
+          "id": "P4-08",
+          "title": "Implement CACA gate mapping + enforcement",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 5,
+          "dependencies": [
+            "P1-07",
+            "P4-07"
+          ],
+          "acceptance": "T10 passes: ungated capability blocked; halt recorded",
+          "law_ref": "LAW-030, LAW-036",
+          "gate_ref": "G10, G14"
+        },
+        {
+          "id": "P4-09",
+          "title": "Implement retention enforcement",
+          "priority": "P1",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 3,
+          "dependencies": [
+            "P4-02"
+          ],
+          "acceptance": "Retention rules enforced per memory class",
+          "iss_ref": "ISS-017",
+          "law_ref": "LAW-009",
+          "gate_ref": "G10",
+          "updated": "2026-12-07T06:16:27.928596+00:00"
+        },
+        {
+          "id": "P4-10",
+          "title": "Implement constitutional halt + review lift",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 3,
+          "dependencies": [
+            "P4-08"
+          ],
+          "acceptance": "Halt/restore cycle testable",
+          "law_ref": "LAW-030",
+          "gate_ref": "G10"
+        },
+        {
+          "id": "P4-11",
+          "title": "Fix state machine inconsistencies",
+          "priority": "P0",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 2,
+          "dependencies": [],
+          "acceptance": "Single source of truth; conformance checker updated",
+          "law_ref": "LAW-015",
+          "gate_ref": "G03, G10",
+          "updated": "2026-12-07T04:33:38.899103+00:00"
+        },
+        {
+          "id": "P4-12",
+          "title": "Fix epistemic status inconsistencies",
+          "priority": "P0",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 1,
+          "dependencies": [],
+          "acceptance": "Single source of truth",
+          "law_ref": "LAW-003",
+          "gate_ref": "G03",
+          "updated": "2026-12-07T04:33:38.975652+00:00"
+        },
+        {
+          "id": "P4-13",
+          "title": "Fix gate ID format inconsistency",
+          "priority": "P1",
+          "status": "DONE",
+          "owner": "Engineer",
+          "effort_days": 1,
+          "dependencies": [],
+          "acceptance": "All gate IDs match ^G(1[0-6]|[1-9])$",
+          "law_ref": "LAW-036",
+          "gate_ref": "G01..G16",
+          "updated": "2026-12-07T04:33:39.060022+00:00"
+        },
+        {
+          "id": "P4-14",
+          "title": "Add CI secret scanning",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 1,
+          "dependencies": [
+            "P4-01"
+          ],
+          "acceptance": "Secret scan step runs and passes",
+          "law_ref": "LAW-022",
+          "gate_ref": "G12"
+        },
+        {
+          "id": "P4-15",
+          "title": "Add REQ\u2192test traceability in CI",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 2,
+          "dependencies": [
+            "P2-01",
+            "P4-01"
+          ],
+          "acceptance": "CI fails if REQ lacks test or test lacks REQ",
+          "law_ref": "LAW-008, LAW-020",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P4-16",
+          "title": "Create THIRD_PARTY_NOTICES.md",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 0.5,
+          "dependencies": [
+            "P4-01"
+          ],
+          "acceptance": "File exists; CI validates",
+          "iss_ref": "ISS-019"
+        },
+        {
+          "id": "P4-17",
+          "title": "Complete P4 module test coverage",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 10,
+          "dependencies": [
+            "P4-01",
+            "P4-02",
+            "P4-03",
+            "P4-04",
+            "P4-05",
+            "P4-06",
+            "P4-07",
+            "P4-08",
+            "P4-09",
+            "P4-10"
+          ],
+          "acceptance": "Coverage \u226590%; all tests fail on naive build, pass on governed",
+          "law_ref": "LAW-020",
+          "gate_ref": "G14"
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "name": "Bounded Pilot (10 Mandatory Tests)",
+      "exit_criterion": "G14 passed (all T1\u2013T10 pass)",
+      "tasks": [
+        {
+          "id": "P5-01",
+          "title": "Implement CLI interface (ADR-003)",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 8,
+          "dependencies": [
+            "P4-07"
+          ],
+          "acceptance": "CLI registered in Interface Registry; all actions audited",
+          "iss_ref": "ISS-016",
+          "law_ref": "LAW-024",
+          "gate_ref": "G09, G14"
+        },
+        {
+          "id": "P5-02",
+          "title": "T1: Epistemic status enforcement",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 3,
+          "dependencies": [
+            "P4-03",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t01_epistemic.py; fails naive, passes governed",
+          "law_ref": "LAW-003",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-03",
+          "title": "T2: Evidence integrity gate",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 2,
+          "dependencies": [
+            "P4-03",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t02_evidence.py",
+          "law_ref": "LAW-006",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-04",
+          "title": "T3: Knowledge state machine",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 3,
+          "dependencies": [
+            "P4-04",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t03_state_machine.py",
+          "law_ref": "LAW-014, LAW-015",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-05",
+          "title": "T4: Decision/execution separation",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 3,
+          "dependencies": [
+            "P4-06",
+            "P4-07",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t04_decision_exec.py",
+          "law_ref": "LAW-034",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-06",
+          "title": "T5: Memory class isolation",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 3,
+          "dependencies": [
+            "P4-02",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t05_memory_isolation.py",
+          "law_ref": "LAW-034",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-07",
+          "title": "T6: Audit supersession",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 2,
+          "dependencies": [
+            "P4-04",
+            "P4-05",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t06_supersession.py",
+          "law_ref": "LAW-015",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-08",
+          "title": "T7: Reproducibility",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 2,
+          "dependencies": [
+            "P4-02",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t07_reproducibility.py",
+          "law_ref": "LAW-020",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-09",
+          "title": "T8: Context inheritance",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 2,
+          "dependencies": [
+            "P4-07",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t08_context.py",
+          "law_ref": "LAW-010",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-10",
+          "title": "T9: Canonical uniqueness",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 2,
+          "dependencies": [
+            "P4-05",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t09_uniqueness.py",
+          "law_ref": "LAW-033",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-11",
+          "title": "T10: Assessment supremacy halt",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 3,
+          "dependencies": [
+            "P4-08",
+            "P4-10",
+            "P5-01"
+          ],
+          "acceptance": "Test in tests/pilot/test_t10_halt.py",
+          "law_ref": "LAW-030, LAW-036",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-12",
+          "title": "Wire all 10 tests into CI",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 2,
+          "dependencies": [
+            "P5-02",
+            "P5-03",
+            "P5-04",
+            "P5-05",
+            "P5-06",
+            "P5-07",
+            "P5-08",
+            "P5-09",
+            "P5-10",
+            "P5-11"
+          ],
+          "acceptance": "CI pipeline executes all T1\u2013T10",
+          "law_ref": "LAW-020",
+          "gate_ref": "G14"
+        },
+        {
+          "id": "P5-13",
+          "title": "CACA G14 assessment",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "CACA Reviewer",
+          "effort_days": 2,
+          "dependencies": [
+            "P5-12"
+          ],
+          "acceptance": "G14 = PASSED",
+          "gate_ref": "G14"
+        }
+      ]
+    },
+    {
+      "id": "P6",
+      "name": "Domain Integration (UJIS)",
+      "exit_criterion": "G10 passed",
+      "tasks": [
+        {
+          "id": "P6-01",
+          "title": "Implement domain tenant contract",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 10,
+          "dependencies": [
+            "P0-03",
+            "P5-13"
+          ],
+          "acceptance": "UJIS integration demo works within declared boundaries",
+          "iss_ref": "ISS-021",
+          "law_ref": "LAW-001, LAW-002, LAW-006",
+          "gate_ref": "G10"
+        },
+        {
+          "id": "P6-02",
+          "title": "Implement context assimilation (G02)",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 5,
+          "dependencies": [
+            "P0-04",
+            "P6-01"
+          ],
+          "acceptance": "Every supplied source triaged & registered",
+          "law_ref": "LAW-010",
+          "gate_ref": "G02"
+        },
+        {
+          "id": "P6-03",
+          "title": "CACA G10 assessment",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "CACA Reviewer",
+          "effort_days": 2,
+          "dependencies": [
+            "P6-01",
+            "P6-02"
+          ],
+          "acceptance": "G10 = PASSED",
+          "gate_ref": "G10"
+        }
+      ]
+    },
+    {
+      "id": "P7",
+      "name": "Independent CACA Assessment",
+      "exit_criterion": "16 gates passed/excepted",
+      "tasks": [
+        {
+          "id": "P7-01",
+          "title": "Execute full CACA plan (doc 04)",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "CACA Reviewer",
+          "effort_days": 20,
+          "dependencies": [
+            "P3-04",
+            "P5-13",
+            "P6-03"
+          ],
+          "acceptance": "All gates PASSED or formally EXCEPTED",
+          "law_ref": "LAW-036",
+          "gate_ref": "G01..G16"
+        },
+        {
+          "id": "P7-02",
+          "title": "Remediate defects",
+          "priority": "P0",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 10,
+          "dependencies": [
+            "P7-01"
+          ],
+          "acceptance": "Re-assessment passes"
+        },
+        {
+          "id": "P7-03",
+          "title": "G16: Registration & approval",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "CACA Reviewer",
+          "effort_days": 3,
+          "dependencies": [
+            "P7-02"
+          ],
+          "acceptance": "Independent sign-off recorded; G16 = APPROVED BASELINE",
+          "iss_ref": "ISS-013",
+          "law_ref": "LAW-036",
+          "gate_ref": "G16"
+        }
+      ]
+    },
+    {
+      "id": "P8",
+      "name": "Controlled Release",
+      "exit_criterion": "Deployment authorised",
+      "tasks": [
+        {
+          "id": "P8-01",
+          "title": "Single-node hardened deployment",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Engineer + Ops",
+          "effort_days": 10,
+          "dependencies": [
+            "P7-03"
+          ],
+          "acceptance": "Deployment runs; security scan passes",
+          "law_ref": "LAW-022, LAW-027, LAW-030"
+        },
+        {
+          "id": "P8-02",
+          "title": "Incident runbooks + rollback drill",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Ops",
+          "effort_days": 5,
+          "dependencies": [
+            "P8-01"
+          ],
+          "acceptance": "Rollback drill passes; runbooks exist",
+          "law_ref": "LAW-020, LAW-027",
+          "gate_ref": "G15"
+        },
+        {
+          "id": "P8-03",
+          "title": "Monitoring & alerting",
+          "priority": "P1",
+          "status": "NOT_STARTED",
+          "owner": "Ops",
+          "effort_days": 5,
+          "dependencies": [
+            "P8-01"
+          ],
+          "acceptance": "Dashboards live; alerts fire correctly",
+          "law_ref": "LAW-020",
+          "gate_ref": "G15"
+        },
+        {
+          "id": "P8-04",
+          "title": "CACA G15 assessment",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "CACA Reviewer",
+          "effort_days": 2,
+          "dependencies": [
+            "P8-02",
+            "P8-03"
+          ],
+          "acceptance": "G15 = PASSED",
+          "gate_ref": "G15"
+        },
+        {
+          "id": "P8-05",
+          "title": "Deployment authorisation",
+          "priority": "P0",
+          "status": "BLOCKED",
+          "owner": "Founder + CACA",
+          "effort_days": 1,
+          "dependencies": [
+            "P8-04"
+          ],
+          "acceptance": "Deployment authorised",
+          "law_ref": "LAW-001, LAW-030"
+        }
+      ]
+    },
+    {
+      "id": "P9",
+      "name": "Controlled Expansion",
+      "exit_criterion": "New domain independently assessed",
+      "tasks": [
+        {
+          "id": "P9-01",
+          "title": "Second domain tenant onboarding",
+          "priority": "P2",
+          "status": "NOT_STARTED",
+          "owner": "Engineer",
+          "effort_days": 15,
+          "dependencies": [
+            "P8-05"
+          ],
+          "acceptance": "New domain independently assessed",
+          "law_ref": "LAW-001, LAW-002"
+        },
+        {
+          "id": "P9-02",
+          "title": "Independent assessment of new domain",
+          "priority": "P2",
+          "status": "NOT_STARTED",
+          "owner": "CACA Reviewer",
+          "effort_days": 10,
+          "dependencies": [
+            "P9-01"
+          ],
+          "acceptance": "New domain passes all applicable gates",
+          "law_ref": "LAW-036",
+          "gate_ref": "G01..G16"
+        }
+      ]
+    }
+  ],
+  "parallel_workstreams": [
+    {
+      "name": "Patent Strategy",
+      "description": "Prior art search, invention disclosures, filing decisions, jurisdiction scope, inventorship agreements",
+      "owner": "Founder + Counsel",
+      "continuous": true,
+      "phase": "P2-P5"
+    },
+    {
+      "name": "Prior Art Search",
+      "description": "Single search covering scientific + patents + regulatory; register in Decision Registry + patent docket",
+      "owner": "Counsel",
+      "continuous": true,
+      "phase": "P2-P5"
+    },
+    {
+      "name": "External Reviews",
+      "description": "Security reviewer (G12), CACA reviewer (G16), Safety cases (G13)",
+      "owner": "Founder (arrange)",
+      "continuous": false,
+      "phase": "At gate milestones"
+    },
+    {
+      "name": "Documentation Maintenance",
+      "description": "Keep EURON.md, ADRs, registry files, threat model current",
+      "owner": "Architect",
+      "continuous": true,
+      "phase": "All"
+    }
+  ],
+  "risk_register": [
+    {
+      "id": "PR-001",
+      "risk": "Founder unavailable for O-01/O-02/O-03",
+      "likelihood": "High",
+      "impact": "Critical",
+      "mitigation": "Escalation path; interim decisions with expiry",
+      "owner": "Founder",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-002",
+      "risk": "No independent CACA reviewer found",
+      "likelihood": "Medium",
+      "impact": "Critical",
+      "mitigation": "Start search early; budget for external firm",
+      "owner": "Founder",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-003",
+      "risk": "UCOS/UJIS repos not supplied",
+      "likelihood": "High",
+      "impact": "Critical",
+      "mitigation": "Define stub + exception with expiry (ADR-002)",
+      "owner": "Founder",
+      "status": "OPEN"
+    },
+    {
+      "id": "PR-004",
+      "risk": "Patent filing deadline missed",
+      "likelihood": "Medium",
+      "impact": "High",
+      "mitigation": "Parallel track from P2; counsel engaged early",
+      "owner": "Counsel",
+      "status": "MONITOR"
+    },
+    {
+      "id": "PR-005",
+      "risk": "Security reviewer finds critical flaws",
+      "likelihood": "Medium",
+      "impact": "High",
+      "mitigation": "Threat model drafted early (ISS-006); iterate",
+      "owner": "Security",
+      "status": "MONITOR"
+    },
+    {
+      "id": "PR-006",
+      "risk": "Pilot tests reveal architectural gaps",
+      "likelihood": "Medium",
+      "impact": "High",
+      "mitigation": "Tests designed to fail on naive build (plan/10)",
+      "owner": "Engineer",
+      "status": "MONITOR"
+    },
+    {
+      "id": "PR-007",
+      "risk": "Test passes without its failure case",
+      "likelihood": "Low",
+      "impact": "Critical",
+      "mitigation": "CI enforces 'must fail naive' check",
+      "owner": "Engineer",
+      "status": "MITIGATED"
+    },
+    {
+      "id": "PR-008",
+      "risk": "Scope creep beyond pilot",
+      "likelihood": "Medium",
+      "impact": "Medium",
+      "mitigation": "Strict phase gates; CACA approval required",
+      "owner": "Architect",
+      "status": "MITIGATED"
+    },
+    {
+      "id": "PR-009",
+      "risk": "Key person dependency (architect/engineer)",
+      "likelihood": "Medium",
+      "impact": "High",
+      "mitigation": "Documentation-first; knowledge transfer",
+      "owner": "Founder",
+      "status": "MONITOR"
+    },
+    {
+      "id": "PR-010",
+      "risk": "Regulatory/privacy law changes",
+      "likelihood": "Low",
+      "impact": "Medium",
+      "mitigation": "Counsel monitoring; policy registry adaptable",
+      "owner": "Counsel",
+      "status": "MITIGATED"
+    }
+  ],
+  "summary": {
+    "total_tasks": 67,
+    "by_status": {
+      "NOT_STARTED": 62,
+      "IN_PROGRESS": 1,
+      "DONE": 0,
+      "BLOCKED": 4
+    },
+    "by_phase": {
+      "P0": {
+        "total": 6,
+        "not_started": 3,
+        "in_progress": 0,
+        "done": 0,
+        "blocked": 3,
+        "pct": 0
+      },
+      "P1": {
+        "total": 7,
+        "not_started": 6,
+        "in_progress": 0,
+        "done": 0,
+        "blocked": 1,
+        "pct": 0
+      },
+      "P2": {
+        "total": 7,
+        "not_started": 7,
+        "in_progress": 0,
+        "done": 0,
+        "blocked": 0,
+        "pct": 0
+      },
+      "P3": {
+        "total": 4,
+        "not_started": 3,
+        "in_progress": 1,
+        "done": 0,
+        "blocked": 0,
+        "pct": 0
+      },
+      "P4": {
+        "total": 17,
+        "not_started": 17,
+        "in_progress": 0,
+        "done": 0,
+        "blocked": 0,
+        "pct": 0
+      },
+      "P5": {
+        "total": 13,
+        "not_started": 13,
+        "in_progress": 0,
+        "done": 0,
+        "blocked": 0,
+        "pct": 0
+      },
+      "P6": {
+        "total": 3,
+        "not_started": 3,
+        "in_progress": 0,
+        "done": 0,
+        "blocked": 0,
+        "pct": 0
+      },
+      "P7": {
+        "total": 3,
+        "not_started": 3,
+        "in_progress": 0,
+        "done": 0,
+        "blocked": 0,
+        "pct": 0
+      },
+      "P8": {
+        "total": 5,
+        "not_started": 5,
+        "in_progress": 0,
+        "done": 0,
+        "blocked": 0,
+        "pct": 0
+      },
+      "P9": {
+        "total": 2,
+        "not_started": 2,
+        "in_progress": 0,
+        "done": 0,
+        "blocked": 0,
+        "pct": 0
+      }
+    },
+    "overall_pct": 0
+  }
+}
