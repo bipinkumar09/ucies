@@ -471,7 +471,7 @@
             "P0-02"
           ],
           "acceptance": "pyproject.toml complete; CI green; mypy --strict passes",
-          "updated": "2026-12-07T05:04:17.498019+00:00"
+          "updated": "2026-12-07T16:36:20.181408+00:00"
         },
         {
           "id": "P4-02",
