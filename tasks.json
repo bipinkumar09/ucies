@@ -651,7 +651,7 @@
           "id": "P4-14",
           "title": "Add CI secret scanning",
           "priority": "P1",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 1,
           "dependencies": [
@@ -659,7 +659,8 @@
           ],
           "acceptance": "Secret scan step runs and passes",
           "law_ref": "LAW-022",
-          "gate_ref": "G12"
+          "gate_ref": "G12",
+          "updated": "2026-12-07T06:33:17.124725+00:00"
         },
         {
           "id": "P4-15",
@@ -680,14 +681,15 @@
           "id": "P4-16",
           "title": "Create THIRD_PARTY_NOTICES.md",
           "priority": "P1",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 0.5,
           "dependencies": [
             "P4-01"
           ],
           "acceptance": "File exists; CI validates",
-          "iss_ref": "ISS-019"
+          "iss_ref": "ISS-019",
+          "updated": "2026-12-07T06:38:57.375893+00:00"
         },
         {
           "id": "P4-17",
