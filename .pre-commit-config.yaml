@@ -1,0 +1,63 @@
+# Pre-commit hooks for UCIES
+# Run: pre-commit install && pre-commit run --all-files
+# CI runs: pre-commit run --all-files (in validate.yml)
+
+repos:
+  # Ruff: fast Python linter/formatter (replaces flake8, isort, black, etc.)
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.5.7
+    hooks:
+      - id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+        name: ruff-lint
+      - id: ruff-format
+        name: ruff-format
+
+  # MyPy: static type checking
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.11.2
+    hooks:
+      - id: mypy
+        additional_dependencies: [types-setuptools]
+        args: [--strict, --show-error-codes, --pretty]
+        name: mypy
+
+  # Generic hooks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      # Basic file checks
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      # Prevent secrets
+      - id: detect-private-key
+      - id: detect-aws-credentials
+        args: ["--allow-missing-credentials"]
+
+  # Secret scanning (truffleHog)
+  - repo: https://github.com/trufflesecurity/truffleHog
+    rev: v3.99.9
+    hooks:
+      - id: trufflehog
+        name: trufflehog-secret-scan
+
+  # Conventional commits (optional, for structured history)
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.0.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [--types, "feat,fix,docs,style,refactor,test,chore,build,ci,perf"]
+
+# Configuration for tools that need it
+ci:
+  autofix_commit_msg: "chore: pre-commit autofixes"
+  autofix_prs: true
+  skip: []

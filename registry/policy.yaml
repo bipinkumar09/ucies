@@ -1,0 +1,109 @@
+# Policy Registry (doc 02 §3.7, spec §17/§18)
+# Legal, privacy, security constraints per capability/service.
+# A capability cannot activate without applicable policies approved.
+
+version: 1
+updated: 2026-12-07
+status: template
+blocked_by: ISS-001, ISS-002, ISS-006
+
+policies:
+  # Legal constraints
+  - id: POL-LEGAL-001
+    name: Data Protection Compliance
+    type: legal
+    scope: all
+    description: "GDPR/CCPA/PDPA compliance for any personal data in registries"
+    status: draft
+    owner: "[PENDING: counsel]"
+    applies_to: [all capabilities, all services]
+    exception_expiry: null
+
+  - id: POL-LEGAL-002
+    name: Export Control
+    type: legal
+    scope: all
+    description: "ITAR/EAR compliance for cryptographic/military-relevant capabilities"
+    status: draft
+    owner: "[PENDING: counsel]"
+    applies_to: [CAP-XXX (cryptographic)]
+    exception_expiry: null
+
+  - id: POL-LEGAL-003
+    name: Sector-Specific Regulation
+    type: legal
+    scope: domain
+    description: "Healthcare (HIPAA), Finance (SOX/PCI), Government (FedRAMP) per domain tenant"
+    status: draft
+    owner: "[PENDING: domain owner]"
+    applies_to: [domain-specific capabilities]
+    exception_expiry: null
+
+  # Privacy constraints
+  - id: POL-PRIV-001
+    name: PII Minimisation
+    type: privacy
+    scope: all
+    description: "No PII in evidence/knowledge registries; pseudonymisation required"
+    status: draft
+    owner: "[PENDING: privacy officer]"
+    applies_to: [all capabilities]
+    exception_expiry: null
+
+  - id: POL-PRIV-002
+    name: Consent Management
+    type: privacy
+    scope: domain
+    description: "Domain-owned consent records; UCIES holds governed views only"
+    status: draft
+    owner: "[PENDING: domain owner]"
+    applies_to: [domain integration capabilities]
+    exception_expiry: null
+
+  # Security constraints
+  - id: POL-SEC-001
+    name: Encryption at Rest
+    type: security
+    scope: all
+    description: "AES-256 for all registry stores (MEM-E, MEM-K, MEM-D, MEM-M, MEM-P)"
+    status: draft
+    owner: "[PENDING: security reviewer]"
+    applies_to: [all stores]
+    exception_expiry: null
+
+  - id: POL-SEC-002
+    name: TLS in Transit
+    type: security
+    scope: all
+    description: "TLS 1.3 for all inter-service and CLI communication"
+    status: draft
+    owner: "[PENDING: security reviewer]"
+    applies_to: [all interfaces]
+    exception_expiry: null
+
+  - id: POL-SEC-003
+    name: Secrets Management
+    type: security
+    scope: all
+    description: "No secrets in code/registries; Vault/keyring for API keys, tokens"
+    status: draft
+    owner: "[PENDING: security reviewer]"
+    applies_to: [all deployments]
+    exception_expiry: null
+
+  - id: POL-SEC-004
+    name: Audit Log Integrity
+    type: security
+    scope: all
+    description: "Append-only audit log (MEM-D, MEM-P); tamper-evident via hash chaining"
+    status: draft
+    owner: "[PENDING: security reviewer]"
+    applies_to: [audit subsystem]
+    exception_expiry: null
+
+# Capability → Policy mapping (populated when capabilities defined ISS-001)
+capability_policies: []
+# Example:
+# - capability: CAP-001
+#   required_policies: [POL-LEGAL-001, POL-PRIV-001, POL-SEC-001, POL-SEC-004]
+#   approved: false

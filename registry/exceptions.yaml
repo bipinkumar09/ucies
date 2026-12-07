@@ -1,0 +1,47 @@
+# Exception Registry (doc 02 §3.9, CACA plan §10-11)
+# Gate exceptions with expiry dates — CI fails build on expiry.
+# Every exception must have: gate, reason, mitigation, owner, expiry.
+
+version: 1
+updated: 2026-12-07
+status: template
+blocked_by: ISS-001, ISS-010
+
+exceptions:
+  # Example template (remove when real exceptions added)
+  # - id: EXC-001
+  #   gate: G2
+  #   name: UJIS Real APIs Unavailable — Using Stub
+  #   reason: "UCOS/UJIS repositories not yet supplied (ISS-021); interim stub per ADR-002"
+  #   mitigation: "UJISClient stub with warnings; Exception Registry entry EXC-001 with expiry"
+  #   owner: "[PENDING ISS-008: Founder]"
+  #   created: "2026-12-07"
+  #   expiry: "2027-03-01"  # CI will fail after this date
+  #   status: active
+  #   review_required: true
+  #   linked_adr: "ADR-002-ujis.md"
+  #   linked_iss: "ISS-010, ISS-021"
+
+  # Example template for security gate exception
+  # - id: EXC-002
+  #   gate: G12
+  #   name: External Security Review Pending
+  #   reason: "Independent security reviewer not yet engaged (ISS-006)"
+  #   mitigation: "Internal threat model drafted; external review scheduled for YYYY-MM-DD"
+  #   owner: "[PENDING: Founder]"
+  #   created: "2026-12-07"
+  #   expiry: "2027-06-01"
+  #   status: active
+  #   review_required: true
+  #   linked_adr: null
+  #   linked_iss: "ISS-006, ISS-013"
+
+# Validation rules (enforced by CI):
+# 1. Every exception must have expiry date (ISO 8601)
+# 2. Expiry must be in future
+# 3. Owner must be real identity (no [PENDING] at baseline)
+# 4. Linked ISS/ADR must exist
+# 5. CI fails if any active exception has expired
+# 6. Exception status transitions: active -> expired -> closed (no reopen without new exception)
+
+# Run: python scripts/validate_exceptions.py registry/exceptions.yaml

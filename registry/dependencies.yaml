@@ -1,0 +1,91 @@
+# Dependency Registry (doc 02 §3.8, G08 criterion)
+# UCOS, domains, services, external systems — no cycles, no undocumented deps.
+
+version: 1
+updated: 2026-12-07
+status: template
+blocked_by: ISS-001, ISS-002, ISS-008, ISS-021
+
+dependencies:
+  # UCOS dependencies (constitutional)
+  - id: DEP-UCOS-001
+    name: UCOS Constitution & Laws
+    type: constitutional
+    source: "UCOS"
+    target: "UCIES"
+    description: "UCIES operates within UCOS constitutional boundaries (Rule 2)"
+    criticality: mandatory
+    version: "constitution-v1"
+    status: pending
+    owner: "[PENDING ISS-008: UCOS identity]"
+
+  - id: DEP-UCOS-002
+    name: UCOS Identity & Authorisation
+    type: infrastructure
+    source: "UCOS"
+    target: "UCIES"
+    description: "A0–A7 authority layer; identity tokens, authorisation decisions"
+    criticality: mandatory
+    version: "auth-v1"
+    status: pending
+    owner: "[PENDING ISS-008: UCOS identity]"
+
+  # UJIS domain dependency
+  - id: DEP-UJIS-001
+    name: UJIS Domain Knowledge & Logic
+    type: domain
+    source: "UJIS"
+    target: "UCIES"
+    description: "Domain-owned knowledge store; UCIES holds governed views (Rule 3)"
+    criticality: mandatory
+    version: "ujis-v1"
+    status: pending
+    owner: "[PENDING ISS-008/021: UJIS identity/repo]"
+
+  - id: DEP-UJIS-002
+    name: UJIS Authorisation API
+    type: interface
+    source: "UJIS"
+    target: "UCIES"
+    description: "Real-time authorisation for domain operations (per ADR-002)"
+    criticality: mandatory
+    version: "auth-v1"
+    status: pending
+    owner: "[PENDING ISS-010: ADR-002 decision]"
+
+  # Service family dependencies (populated when SVC defined ISS-002)
+  # Example:
+  # - id: DEP-SVC-001
+  #   name: Evidence Service → Knowledge Service
+  #   type: service
+  #   source: "SVC-EVIDENCE"
+  #   target: "SVC-KNOWLEDGE"
+  #   description: "Evidence records feed knowledge assessment"
+  #   criticality: mandatory
+  #   version: "IF-SVC-001-v1"
+  #   status: pending
+
+  # Cross-cutting control dependencies (populated when XCTL defined ISS-002)
+  # Example:
+  # - id: DEP-XCTL-001
+  #   name: Security Control → All Services
+  #   type: cross-cutting
+  #   source: "XCTL-SECURITY"
+  #   target: "all services"
+  #   description: "Security policy enforcement point"
+  #   criticality: mandatory
+
+  # External system dependencies
+  - id: DEP-EXT-001
+    name: Patent Office APIs
+    type: external
+    source: "USPTO/EPO/WIPO"
+    target: "UCIES Patent Workstream"
+    description: "Prior art search, filing status, publication monitoring"
+    criticality: optional
+    version: "v1"
+    status: planned
+    owner: "[PENDING: patent counsel]"
+
+# Cycle detection: CI validates no cycles in dependency graph
+# Run: python scripts/check_cycles.py registry/dependencies.yaml

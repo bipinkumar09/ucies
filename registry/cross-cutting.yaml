@@ -1,0 +1,302 @@
+# Cross-Cutting Controls Registry (doc 02 §3.10, spec §17)
+# 22 XCTL controls — security, privacy, safety, observability, governance.
+# Each must have owner, exclusions, acceptance criteria per doc 02 §4 template.
+
+version: 1
+updated: 2026-12-07
+status: template
+blocked_by: ISS-002
+
+cross_cutting_controls:
+  # Security controls (§17.1–17.4)
+  - id: XCTL-001
+    name: Authentication & Identity
+    category: security
+    description: "Caller identity verification for every interface call (LAW-024)"
+    owner: "[PENDING ISS-008/002]"
+    exclusions: "Internal stub calls during pilot (documented)"
+    primary_layer: L3
+    supporting_layers: [L4, L5]
+    inputs: ["caller_token", "request_context"]
+    outputs: ["verified_identity", "authority_level"]
+    acceptance_criteria: "All interface calls reject unverified callers; audit record created"
+    status: draft
+
+  - id: XCTL-002
+    name: Authorisation & Access Control
+    category: security
+    description: "Authority-level enforcement (A0–A7) per capability/service (LAW-001, LAW-034)"
+    owner: "[PENDING ISS-008/002]"
+    exclusions: "Pilot ceiling A4 (recommendation only)"
+    primary_layer: L3
+    supporting_layers: [L4, L5]
+    inputs: ["identity", "resource", "action"]
+    outputs: ["authorisation_decision", "conditions"]
+    acceptance_criteria: "All execution requests require A5+ authorisation; A4 limited to advisory"
+    status: draft
+
+  - id: XCTL-003
+    name: Encryption & Key Management
+    category: security
+    description: "AES-256 at rest, TLS 1.3 in transit, Vault for secrets (LAW-022)"
+    owner: "[PENDING ISS-006: security reviewer]"
+    exclusions: "Development/local stores may use file-based encryption"
+    primary_layer: L2
+    supporting_layers: [L1, L3]
+    inputs: ["plaintext", "key_id"]
+    outputs: ["ciphertext", "key_metadata"]
+    acceptance_criteria: "All registry stores encrypted; CI validates no plaintext secrets"
+    status: draft
+
+  - id: XCTL-004
+    name: Audit & Accountability
+    category: security
+    description: "Append-only audit log for every write/transition/authorisation (LAW-024, LAW-008)"
+    owner: "[PENDING ISS-006: security reviewer]"
+    exclusions: "Read-only queries exempt"
+    primary_layer: L3
+    supporting_layers: [L4, L5]
+    inputs: ["action", "caller", "resource", "before_state", "after_state"]
+    outputs: ["audit_record"]
+    acceptance_criteria: "100% of mutating operations audited; hash chain verified on read"
+    status: draft
+
+  - id: XCTL-005
+    name: Threat Detection & Response
+    category: security
+    description: "Anomaly detection on audit log; incident response per §27"
+    owner: "[PENDING ISS-006: security reviewer]"
+    exclusions: "Pilot scope: logging only, no automated response"
+    primary_layer: L4
+    supporting_layers: [L3, L5]
+    inputs: ["audit_events", "baseline_patterns"]
+    outputs: ["alerts", "incident_tickets"]
+    acceptance_criteria: "TH-01..12, AI-01..04 detectable; response time < 15 min for critical"
+    status: draft
+
+  # Privacy controls (§18)
+  - id: XCTL-006
+    name: Data Minimisation & Pseudonymisation
+    category: privacy
+    description: "No PII in registries; pseudonymisation at ingestion (LAW-023)"
+    owner: "[PENDING: privacy officer]"
+    exclusions: "Domain-owned PII stays in domain store (UJIS)"
+    primary_layer: L3
+    supporting_layers: [L4]
+    inputs: ["raw_data"]
+    outputs: ["pseudonymised_data", "linkage_token"]
+    acceptance_criteria: "Zero PII in MEM-E, MEM-K, MEM-D, MEM-M, MEM-P; CI scan passes"
+    status: draft
+
+  - id: XCTL-007
+    name: Consent & Lawful Basis
+    category: privacy
+    description: "Every acquisition records lawful basis & consent reference (LAW-006, LAW-009)"
+    owner: "[PENDING: domain owner]"
+    exclusions: "Public domain / openly licensed data"
+    primary_layer: L3
+    supporting_layers: [L4]
+    inputs: ["acquisition_request", "consent_record"]
+    outputs: ["validated_acquisition"]
+    acceptance_criteria: "All AcquiredItems have consent_ref or lawful_basis; rejected otherwise"
+    status: draft
+
+  - id: XCTL-008
+    name: Retention & Deletion
+    category: privacy
+    description: "Retention matrix per plan/11; lawful deletion with tombstones (LAW-009, LAW-015)"
+    owner: "[PENDING: counsel + engineer]"
+    exclusions: "MEM-E, MEM-K, MEM-D, MEM-M, MEM-P permanent per plan/09"
+    primary_layer: L3
+    supporting_layers: [L4, L5]
+    inputs: ["retention_policy", "record_id"]
+    outputs: ["deletion_record", "tombstone"]
+    acceptance_criteria: "Automated retention enforcement; deletion audit trail complete"
+    status: draft
+
+  # Safety controls (§17 AI-specific)
+  - id: XCTL-009
+    name: Simulation Separation
+    category: safety
+    description: "SIMULATED content isolated in MEM-M; excluded from knowledge retrieval (LAW-007, LAW-019)"
+    owner: "[PENDING: architect]"
+    exclusions: "None"
+    primary_layer: L3
+    supporting_layers: [L4]
+    inputs: ["content", "epistemic_status"]
+    outputs: ["routed_content"]
+    acceptance_criteria: "Zero SIMULATED items reach ACCEPTED_WITHIN_SCOPE; T1/T3 pass"
+    status: draft
+
+  - id: XCTL-010
+    name: Confidence Integrity
+    category: safety
+    description: "Confidence carried immutably; no stage may raise without validation record"
+    owner: "[PENDING: engineer]"
+    exclusions: "None"
+    primary_layer: L3
+    supporting_layers: [L4]
+    inputs: ["evidence_confidence", "validation_record"]
+    outputs: ["propagated_confidence"]
+    acceptance_criteria: "Confidence never increases without validation; T3 verifies"
+    status: draft
+
+  - id: XCTL-011
+    name: Autonomous Restraint
+    category: safety
+    description: "No autonomous state mutation; execution requires authorisation (LAW-028, LAW-034)"
+    owner: "[PENDING: architect]"
+    exclusions: "None"
+    primary_layer: L3
+    supporting_layers: [L4, L5]
+    inputs: ["recommendation", "authorisation"]
+    outputs: ["execution_decision"]
+    acceptance_criteria: "Zero direct recommendation→execution paths; T4/T10 pass"
+    status: draft
+
+  - id: XCTL-012
+    name: Constitutional Supremacy & Halt
+    category: safety
+    description: "Violation triggers halt; lift requires constitutional review (LAW-030)"
+    owner: "[PENDING: CACA reviewer]"
+    exclusions: "None"
+    primary_layer: L1
+    supporting_layers: [L2, L3]
+    inputs: ["violation_event", "review_record"]
+    outputs: ["halt_order", "restore_order"]
+    acceptance_criteria: "Halt triggers on LAW-036 violation; lift requires review; T10 passes"
+    status: draft
+
+  # Observability controls
+  - id: XCTL-013
+    name: Structured Logging
+    category: observability
+    description: "JSON logs with trace_id, span_id, law_ref, gate_ref"
+    owner: "[PENDING: engineer]"
+    exclusions: "None"
+    primary_layer: L5
+    supporting_layers: []
+    inputs: ["log_event"]
+    outputs: ["structured_log"]
+    acceptance_criteria: "All services emit structured logs; CI validates schema"
+    status: draft
+
+  - id: XCTL-014
+    name: Metrics & SLIs
+    category: observability
+    description: "Latency, error rate, throughput, saturation per service (LAW-020)"
+    owner: "[PENDING: engineer]"
+    exclusions: "Pilot: basic metrics only"
+    primary_layer: L5
+    supporting_layers: []
+    inputs: ["request", "response"]
+    outputs: ["metric_points"]
+    acceptance_criteria: "P50/P95/P99 latency; error rate < 0.1%; SLI dashboard live by P8"
+    status: draft
+
+  - id: XCTL-015
+    name: Distributed Tracing
+    category: observability
+    description: "Trace propagation across governed interfaces (LAW-010, LAW-024)"
+    owner: "[PENDING: engineer]"
+    exclusions: "Pilot: single-node, optional"
+    primary_layer: L5
+    supporting_layers: []
+    inputs: ["trace_context"]
+    outputs: ["trace_spans"]
+    acceptance_criteria: "End-to-end trace for pilot pipeline; 100% span coverage"
+    status: draft
+
+  # Governance controls
+  - id: XCTL-016
+    name: Capability Registration
+    category: governance
+    description: "Element operable only when registered with owner+status (LAW-035)"
+    owner: "[PENDING: architect]"
+    exclusions: "None"
+    primary_layer: L2
+    supporting_layers: [L3]
+    inputs: ["registration_request"]
+    outputs: ["registration_record"]
+    acceptance_criteria: "CI rejects unregistered capabilities; runtime validates registration"
+    status: draft
+
+  - id: XCTL-017
+    name: Canonical Uniqueness
+    category: governance
+    description: "One canonical record per ID across all registries (LAW-033)"
+    owner: "[PENDING: architect]"
+    exclusions: "None"
+    primary_layer: L2
+    supporting_layers: [L3]
+    inputs: ["proposed_id"]
+    outputs: ["uniqueness_verdict"]
+    acceptance_criteria: "CI uniqueness check passes; runtime rejects duplicates"
+    status: draft
+
+  - id: XCTL-018
+    name: Cross-Class Isolation
+    category: governance
+    description: "No cross-class storage joins; governed interfaces only (LAW-034)"
+    owner: "[PENDING: architect]"
+    exclusions: "None"
+    primary_layer: L2
+    supporting_layers: [L3]
+    inputs: ["access_request", "caller_class", "target_class"]
+    outputs: ["access_decision"]
+    acceptance_criteria: "T5 passes; zero direct cross-class queries in codebase"
+    status: draft
+
+  - id: XCTL-019
+    name: Reproducibility Enforcement
+    category: governance
+    description: "Pipeline runs require full reproduction fields (LAW-020)"
+    owner: "[PENDING: engineer]"
+    exclusions: "None"
+    primary_layer: L3
+    supporting_layers: [L4]
+    inputs: ["run_record"]
+    outputs: ["validation_result"]
+    acceptance_criteria: "T7 passes; incomplete runs rejected at write"
+    status: draft
+
+  - id: XCTL-020
+    name: Context Inheritance
+    category: governance
+    description: "Outputs inherit context tag; reuse without context fails (LAW-010)"
+    owner: "[PENDING: engineer]"
+    exclusions: "None"
+    primary_layer: L3
+    supporting_layers: [L4]
+    inputs: ["assessment_output", "context"]
+    outputs: ["tagged_output"]
+    acceptance_criteria: "T8 passes; context detached outputs rejected"
+    status: draft
+
+  - id: XCTL-021
+    name: Knowledge Continuity
+    category: governance
+    description: "Supersession links preserved; no hard deletion (LAW-015)"
+    owner: "[PENDING: engineer]"
+    exclusions: "None"
+    primary_layer: L3
+    supporting_layers: [L4]
+    inputs: ["supersession_request"]
+    outputs: ["supersession_record"]
+    acceptance_criteria: "T6 passes; full lineage retrievable"
+    status: draft
+
+  - id: XCTL-022
+    name: Assessment Supremacy
+    category: governance
+    description: "No operation without passed CACA gate mapping (LAW-036)"
+    owner: "[PENDING: CACA reviewer]"
+    exclusions: "None"
+    primary_layer: L1
+    supporting_layers: [L2, L3]
+    inputs: ["operation_request", "gate_mapping"]
+    outputs: ["permission_verdict"]
+    acceptance_criteria: "T10 passes; ungated capabilities blocked"
+    status: draft
+
+# Validation: CI checks every XCTL has owner (not [PENDING]), acceptance_criteria, status != draft at baseline

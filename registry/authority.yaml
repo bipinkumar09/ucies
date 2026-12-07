@@ -1,0 +1,81 @@
+# Authority Registry (spec §13, doc 02 §3.6)
+# Maps authority levels A0–A7 to capabilities, services, and owners.
+# Versioned with baseline; CI validates no orphaned authority assignments.
+
+version: 1
+updated: 2026-12-07
+status: template
+blocked_by: ISS-001, ISS-008
+
+authority_levels:
+  - level: A0
+    name: Constitutional Authority
+    description: UCOS supreme authority; constitution, laws, precedence rules
+    owner: "[PENDING ISS-008: UCOS identity]"
+    scope: all
+    capabilities: [all]
+    services: [all]
+
+  - level: A1
+    name: Domain Authority
+    description: Domain owner (e.g., UJIS) — domain logic, domain knowledge ownership
+    owner: "[PENDING ISS-008: UJIS identity]"
+    scope: ujis
+    capabilities: [CAP-001..CAP-035 as applicable]
+    services: [SVC-001..SVC-012 as applicable]
+
+  - level: A2
+    name: Capability Authority
+    description: Capability owner — spec, tests, exclusions per capability
+    owner: "[PENDING ISS-001: capability owners]"
+    scope: per-capability
+    capabilities: [one per CAP-xxx]
+    services: []
+
+  - level: A3
+    name: Service Authority
+    description: Service owner — contract, SLI/SLO, retirement
+    owner: "[PENDING ISS-002: service owners]"
+    scope: per-service
+    capabilities: []
+    services: [one per SVC-xxx]
+
+  - level: A4
+    name: Recommendation Authority (Pilot Ceiling)
+    description: Advisory only — recommendation objects typed 'advisory'; never authorisation/execution
+    owner: "capability-owner"
+    scope: per-capability
+    capabilities: [all]
+    services: [all]
+
+  - level: A5
+    name: Authorisation Authority
+    description: Can authorise execution — separate from recommendation
+    owner: "[PENDING: authorisation service owner]"
+    scope: per-authorisation
+    capabilities: []
+    services: [SVC-AUTH]
+
+  - level: A6
+    name: Execution Authority
+    description: Can execute authorised actions — separate from authorisation
+    owner: "[PENDING: execution service owner]"
+    scope: per-execution
+    capabilities: []
+    services: [SVC-EXEC]
+
+  - level: A7
+    name: Evolution Authority
+    description: Can propose evolution — evolution proposals require A7
+    owner: "[PENDING: evolution service owner]"
+    scope: per-proposal
+    capabilities: []
+    services: [SVC-EVOL]
+
+# Authority matrix: which level can invoke which interface
+# Populated when IF contracts (ISS-004) are defined
+authority_matrix: []
+# Example:
+# - interface: IF-SVC-001
+#   allowed_levels: [A3, A5, A6]
+#   required_level: A5
