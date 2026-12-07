@@ -1,2 +1,79 @@
-# UCIES Core Package
-# All core enforcement logic lives here.
+"""UCIES Core Package
+
+All core enforcement logic lives here.
+"""
+
+from ucies.interface import (
+    GovernedInterface,
+    InterfaceResult,
+    get_governed_interface,
+    set_governed_interface,
+)
+from ucies.models import (
+    LEGAL_TRANSITIONS,
+    VALID_EPISTEMIC_STATUSES,
+    VALID_KNOWLEDGE_STATES,
+    AcquiredItem,
+    AuditRecord,
+    EvidenceRecord,
+    EvolutionProposal,
+    EvolutionProposalStatus,
+    KnowledgeClaim,
+    MemoryClass,
+    Recommendation,
+    RecommendationStatus,
+    RecommendationType,
+)
+from ucies.stores import (
+    DecisionMemoryStore,
+    DomainMemoryStore,
+    EvidenceMemoryStore,
+    KnowledgeMemoryStore,
+    ModelMemoryStore,
+    ProcessMemoryStore,
+    StoreConflictError,
+    StoreError,
+    StoreIntegrityError,
+    StoreNotFoundError,
+    StoreRegistry,
+    WorkingMemoryStore,
+    get_store_registry,
+    set_store_registry,
+)
+
+__all__ = [
+    "LEGAL_TRANSITIONS",
+    "VALID_EPISTEMIC_STATUSES",
+    "VALID_KNOWLEDGE_STATES",
+    # Models
+    "AcquiredItem",
+    "AuditRecord",
+    # Stores
+    "DecisionMemoryStore",
+    "DomainMemoryStore",
+    "EvidenceMemoryStore",
+    "EvidenceRecord",
+    "EvolutionProposal",
+    "EvolutionProposalStatus",
+    # Interface
+    "GovernedInterface",
+    "InterfaceResult",
+    "KnowledgeClaim",
+    "KnowledgeMemoryStore",
+    "MemoryClass",
+    "ModelMemoryStore",
+    "ProcessMemoryStore",
+    "Recommendation",
+    "RecommendationStatus",
+    "RecommendationType",
+    "StoreConflictError",
+    "StoreError",
+    "StoreIntegrityError",
+    "StoreNotFoundError",
+    "StoreRegistry",
+    "WorkingMemoryStore",
+    "get_governed_interface",
+    "get_store_registry",
+    "set_governed_interface",
+    "set_store_registry",
+]

@@ -552,7 +552,7 @@
           "id": "P4-07",
           "title": "Implement governed interface layer",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 8,
           "dependencies": [
@@ -561,7 +561,8 @@
           ],
           "acceptance": "T4 passes: unauthorised execution rejected; authorised recorded",
           "law_ref": "LAW-024, LAW-034",
-          "gate_ref": "G09, G10"
+          "gate_ref": "G09, G10",
+          "updated": "2026-12-07T08:39:12.405304+00:00"
         },
         {
           "id": "P4-08",

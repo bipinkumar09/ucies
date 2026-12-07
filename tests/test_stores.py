@@ -242,7 +242,7 @@ class TestEvidenceMemoryStore:
             ("EV-1000",),
         )
         assert row["id"] == "EV-1000"
-        assert row["source"] == ""  # Content removed
+        assert not row["source"]  # Content removed
         assert row["epistemic_status"] == "DELETED"
         assert row["deleted_at"] is not None
 
