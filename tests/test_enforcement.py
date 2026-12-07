@@ -4,52 +4,46 @@ Tests every law, every model, every enforcement function.
 All tests use pytest assert idiom (no return values).
 """
 
-from pathlib import Path
-from datetime import datetime, timezone, timedelta
-from typing import List
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from ucies.models import (
-    AcquiredItem,
-    EvidenceRecord,
-    KnowledgeClaim,
-    AuditRecord,
-    MemoryClass,
-    EnforcementControl,
-    VALID_EPISTEMIC_STATUSES,
-    VALID_KNOWLEDGE_STATES,
-    LEGAL_TRANSITIONS,
-)
 from ucies.enforce import (
+    EnforcementResult,
     enforce_all,
-    enforce_evidence,
-    enforce_knowledge,
     enforce_epistemic_status,
+    enforce_evidence,
     enforce_evidence_integrity,
-    enforce_knowledge_state,
-    enforce_no_cross_class_access,
-    enforce_single_owner,
-    enforce_traceability,
-    enforce_supersession,
-    enforce_retention,
+    enforce_knowledge,
     enforce_law_001_sovereign_purpose,
     enforce_law_002_identity_continuity,
     enforce_law_034_responsibility_separation,
     enforce_law_036_assessment_supremacy,
-    EnforcementResult,
+    enforce_no_cross_class_access,
+    enforce_retention,
+    enforce_single_owner,
+    enforce_supersession,
+    enforce_traceability,
 )
 from ucies.gates import (
-    CACAGate,
     CACAGateTracker,
     GateStatus,
-    check_caca_gates,
 )
-
+from ucies.models import (
+    LEGAL_TRANSITIONS,
+    VALID_EPISTEMIC_STATUSES,
+    VALID_KNOWLEDGE_STATES,
+    AcquiredItem,
+    AuditRecord,
+    EvidenceRecord,
+    KnowledgeClaim,
+    MemoryClass,
+)
 
 # ---------------------------------------------------------------------------
 # Test fixtures
 # ---------------------------------------------------------------------------
+
 
 def create_item(**kwargs) -> AcquiredItem:
     defaults = {
@@ -58,7 +52,7 @@ def create_item(**kwargs) -> AcquiredItem:
         "epistemic_status": "OBSERVED",
         "source": "Test Source",
         "acquisition_method": "test_method",
-        "timestamp": datetime.now(timezone.utc),
+        "timestamp": datetime.now(UTC),
         "owner": "test_owner",
         "context": {"domain": "test", "scope": "test", "classification": "public"},
     }
@@ -71,7 +65,7 @@ def create_evidence(**kwargs) -> EvidenceRecord:
         "id": "EV-0001",
         "source": "Test Source",
         "acquisition_method": "test_method",
-        "timestamp": datetime.now(timezone.utc),
+        "timestamp": datetime.now(UTC),
         "epistemic_status": "OBSERVED",
         "confidence": 0.9,
         "supersession_links": [],
@@ -100,7 +94,7 @@ def create_audit(**kwargs) -> AuditRecord:
         "action": "test_action",
         "caller_identity": "test_caller",
         "authorising_interface": "test_interface",
-        "timestamp": datetime.now(timezone.utc),
+        "timestamp": datetime.now(UTC),
         "details": {},
     }
     defaults.update(kwargs)
@@ -126,9 +120,9 @@ def test_all_14_statuses_are_valid():
     expected = {
         "OBSERVED", "REPORTED", "RECORDED", "INFERRED", "HYPOTHESISED", "ASSUMED",
         "SIMULATED", "EXPERIMENTALLY_VALIDATED", "INDEPENDENTLY_VERIFIED",
-        "DISPUTED", "UNKNOWN", "INACCESSIBLE", "UNOBSERVABLE", "INAPPLICABLE"
+        "DISPUTED", "UNKNOWN", "INACCESSIBLE", "UNOBSERVABLE", "INAPPLICABLE",
     }
-    assert VALID_EPISTEMIC_STATUSES == expected
+    assert expected == VALID_EPISTEMIC_STATUSES
 
 
 # ---------------------------------------------------------------------------
@@ -158,9 +152,15 @@ def test_all_12_states_in_transitions():
 
 
 def test_terminal_states_have_no_outgoing():
-    terminals = {"SUPERSEDED", "EXPIRED", "RETRACTED", "WITHDRAWN"}
+    # Per contracts/ontology/knowledge-state.schema.json, only RETRACTED and WITHDRAWN are truly terminal
+    # SUPERSEDED -> RETRACTED, EXPIRED -> RETRACTED
+    terminals = {"RETRACTED", "WITHDRAWN"}
     for state in terminals:
         assert LEGAL_TRANSITIONS[state] == frozenset(), f"Terminal state {state} should have no outgoing transitions"
+
+    # SUPERSEDED and EXPIRED have one outgoing transition each (to RETRACTED)
+    assert LEGAL_TRANSITIONS["SUPERSEDED"] == frozenset({"RETRACTED"})
+    assert LEGAL_TRANSITIONS["EXPIRED"] == frozenset({"RETRACTED"})
 
 
 # ---------------------------------------------------------------------------
@@ -362,7 +362,7 @@ def test_expired_gate_detected():
     tracker = CACAGateTracker()
     tracker.mark_passed("G1")
     gate = tracker.get_gate("G1")
-    gate.expires_at = datetime.now(timezone.utc) - timedelta(days=1)
+    gate.expires_at = datetime.now(UTC) - timedelta(days=1)
     gate.check_expiry()
     assert gate.status == GateStatus.EXPIRED
 
@@ -524,9 +524,14 @@ def test_knowledge_claim_state_history():
 
 
 def test_supersession_state_transition():
+    # Valid path to SUPERSEDED per canonical schema:
+    # VERIFIED -> ACCEPTED_WITHIN_SCOPE -> DEPRECATED -> SUPERSEDED
     claim = create_knowledge(state="VERIFIED")
+    claim.transition("ACCEPTED_WITHIN_SCOPE", "owner1", "contract-1")
+    claim.transition("DEPRECATED", "owner1", "contract-1")
     claim.transition("SUPERSEDED", "owner1", "contract-1")
     assert claim.state == "SUPERSEDED"
+    assert len(claim.state_history) == 3
 
 
 def test_disputed_can_return_to_assessment():
@@ -596,3 +601,240 @@ def test_enforce_law_007_simulation_segregation():
     from ucies.enforce import enforce_law_007_simulation_segregation
     results = enforce_law_007_simulation_segregation("SIMULATED")
     assert results[0].passed  # structural pass
+
+
+# ---------------------------------------------------------------------------
+# Constitutional Halt tests
+# ---------------------------------------------------------------------------
+
+
+def test_constitutional_halt_initial_state():
+    from ucies.enforce import ConstitutionalHalt
+
+    halt = ConstitutionalHalt()
+    assert halt.is_halted is False
+    assert halt.halt_reason == ""
+    assert halt.halt_gate == ""
+    assert halt.halt_timestamp is None
+    assert halt.get_review_log() == []
+
+
+def test_constitutional_halt_triggers_on_gate_failure():
+    from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, EnforcementResult
+
+    halt = ConstitutionalHalt()
+
+    gate_results = {
+        "G1": GateEnforcementResult(
+            gate_id="G1",
+            gate_name="Constitutional alignment",
+            passed=False,
+            enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+            details={"item_id": "test-001"},
+        ),
+        "G2": GateEnforcementResult(
+            gate_id="G2",
+            gate_name="Context assimilation",
+            passed=True,
+            enforcement_results=[EnforcementResult("LAW-017", True, "OK")],
+            details={},
+        ),
+    }
+
+    try:
+        halt.check_and_halt(gate_results, "test_operation", "test_caller")
+        assert False, "Should have raised ConstitutionalHaltError"
+    except ConstitutionalHaltError as e:
+        assert e.gate_id == "G1"
+        assert "Owner required" in str(e)
+
+    assert halt.is_halted is True
+    assert halt.halt_gate == "G1"
+    assert halt.halt_reason != ""
+    assert halt.halt_timestamp is not None
+
+
+def test_constitutional_halt_passes_when_all_gates_pass():
+    from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHalt, EnforcementResult
+
+    halt = ConstitutionalHalt()
+
+    gate_results = {
+        "G1": GateEnforcementResult(
+            gate_id="G1",
+            gate_name="Constitutional alignment",
+            passed=True,
+            enforcement_results=[EnforcementResult("LAW-001", True, "OK")],
+            details={"item_id": "test-001"},
+        ),
+        "G2": GateEnforcementResult(
+            gate_id="G2",
+            gate_name="Context assimilation",
+            passed=True,
+            enforcement_results=[EnforcementResult("LAW-017", True, "OK")],
+            details={},
+        ),
+    }
+
+    halt.check_and_halt(gate_results, "test_operation", "test_caller")
+    assert halt.is_halted is False
+
+
+def test_constitutional_halt_review_lift_granted():
+    from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, EnforcementResult
+
+    halt = ConstitutionalHalt()
+
+    gate_results = {
+        "G1": GateEnforcementResult(
+            gate_id="G1",
+            gate_name="Constitutional alignment",
+            passed=False,
+            enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+            details={"item_id": "test-001"},
+        ),
+    }
+
+    try:
+        halt.check_and_halt(gate_results, "test_operation", "test_caller")
+    except ConstitutionalHaltError:
+        pass
+    assert halt.is_halted is True
+
+    # Request review lift with valid reviewer and justification
+    granted = halt.request_review_lift("sovereign_reviewer", "Emergency fix approved")
+    assert granted is True
+    assert halt.is_halted is False
+
+    log = halt.get_review_log()
+    assert len(log) == 2  # halt + lift
+    assert log[0]["action"] == "halt"
+    assert log[1]["action"] == "review_lift_granted"
+    assert log[1]["reviewer"] == "sovereign_reviewer"
+
+
+def test_constitutional_halt_review_lift_denied():
+    from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, EnforcementResult
+
+    halt = ConstitutionalHalt()
+
+    gate_results = {
+        "G1": GateEnforcementResult(
+            gate_id="G1",
+            gate_name="Constitutional alignment",
+            passed=False,
+            enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+            details={"item_id": "test-001"},
+        ),
+    }
+
+    try:
+        halt.check_and_halt(gate_results, "test_operation", "test_caller")
+    except ConstitutionalHaltError:
+        pass
+    assert halt.is_halted is True
+
+    # Request review lift without justification
+    granted = halt.request_review_lift("sovereign_reviewer", "")
+    assert granted is False
+    assert halt.is_halted is True
+
+    log = halt.get_review_log()
+    assert len(log) == 2
+    assert log[1]["action"] == "review_lift_denied"
+
+
+def test_constitutional_halt_review_lift_not_needed_when_not_halted():
+    from ucies.enforce import ConstitutionalHalt
+
+    halt = ConstitutionalHalt()
+    granted = halt.request_review_lift("reviewer", "justification")
+    assert granted is True  # Not halted, so lift trivially granted
+
+
+def test_constitutional_halt_reset():
+    from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, EnforcementResult
+
+    halt = ConstitutionalHalt()
+
+    gate_results = {
+        "G1": GateEnforcementResult(
+            gate_id="G1",
+            gate_name="Constitutional alignment",
+            passed=False,
+            enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+            details={"item_id": "test-001"},
+        ),
+    }
+
+    try:
+        halt.check_and_halt(gate_results, "test_operation", "test_caller")
+    except ConstitutionalHaltError:
+        pass
+    assert halt.is_halted is True
+
+    halt.reset()
+    assert halt.is_halted is False
+    assert halt.halt_reason == ""
+    assert halt.halt_gate == ""
+    assert halt.halt_timestamp is None
+    assert halt.get_review_log() == []
+
+
+def test_enforce_constitutional_halt_function():
+    from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, EnforcementResult, enforce_constitutional_halt, set_constitutional_halt
+
+    halt = ConstitutionalHalt()
+    set_constitutional_halt(halt)
+
+    gate_results = {
+        "G1": GateEnforcementResult(
+            gate_id="G1",
+            gate_name="Constitutional alignment",
+            passed=False,
+            enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+            details={"item_id": "test-001"},
+        ),
+    }
+
+    try:
+        enforce_constitutional_halt(gate_results, "test_operation", "test_caller")
+        assert False, "Should have raised ConstitutionalHaltError"
+    except ConstitutionalHaltError:
+        pass
+
+    assert halt.is_halted is True
+
+
+def test_request_review_lift_function():
+    from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, EnforcementResult, request_review_lift, set_constitutional_halt
+
+    halt = ConstitutionalHalt()
+    set_constitutional_halt(halt)
+
+    gate_results = {
+        "G1": GateEnforcementResult(
+            gate_id="G1",
+            gate_name="Constitutional alignment",
+            passed=False,
+            enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+            details={"item_id": "test-001"},
+        ),
+    }
+
+    try:
+        halt.check_and_halt(gate_results, "test_operation", "test_caller")
+    except ConstitutionalHaltError:
+        pass
+    assert halt.is_halted is True
+
+    granted = request_review_lift("sovereign_reviewer", "Emergency fix approved")
+    assert granted is True
+    assert halt.is_halted is False

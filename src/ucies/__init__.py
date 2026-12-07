@@ -9,6 +9,14 @@ from ucies.caca_gates import (
     check_all_gates,
     check_gate,
 )
+from ucies.enforce import (
+    ConstitutionalHalt,
+    ConstitutionalHaltError,
+    enforce_constitutional_halt,
+    get_constitutional_halt,
+    request_review_lift,
+    set_constitutional_halt,
+)
 from ucies.interface import (
     GovernedInterface,
     InterfaceResult,
@@ -55,6 +63,9 @@ __all__ = [
     # Models
     "AcquiredItem",
     "AuditRecord",
+    # Constitutional Halt
+    "ConstitutionalHalt",
+    "ConstitutionalHaltError",
     # Stores
     "DecisionMemoryStore",
     "DomainMemoryStore",
@@ -82,8 +93,12 @@ __all__ = [
     "WorkingMemoryStore",
     "check_all_gates",
     "check_gate",
+    "enforce_constitutional_halt",
+    "get_constitutional_halt",
     "get_governed_interface",
     "get_store_registry",
+    "request_review_lift",
+    "set_constitutional_halt",
     "set_governed_interface",
     "set_store_registry",
 ]

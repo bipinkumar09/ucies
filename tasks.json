@@ -568,7 +568,7 @@
           "id": "P4-08",
           "title": "Implement CACA gate mapping + enforcement",
           "priority": "P1",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 5,
           "dependencies": [
@@ -577,7 +577,8 @@
           ],
           "acceptance": "T10 passes: ungated capability blocked; halt recorded",
           "law_ref": "LAW-030, LAW-036",
-          "gate_ref": "G10, G14"
+          "gate_ref": "G10, G14",
+          "updated": "2026-12-07T10:04:03.374865+00:00"
         },
         {
           "id": "P4-09",
@@ -599,7 +600,7 @@
           "id": "P4-10",
           "title": "Implement constitutional halt + review lift",
           "priority": "P1",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 3,
           "dependencies": [
@@ -607,7 +608,8 @@
           ],
           "acceptance": "Halt/restore cycle testable",
           "law_ref": "LAW-030",
-          "gate_ref": "G10"
+          "gate_ref": "G10",
+          "updated": "2026-12-07T16:52:00.000000+00:00"
         },
         {
           "id": "P4-11",
