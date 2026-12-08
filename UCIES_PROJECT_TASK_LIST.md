@@ -207,18 +207,18 @@
 
 ---
 
-## P6: CACA Assessment Pipeline ⬜ NOT STARTED
+## P6: CACA Assessment Pipeline ✅ COMPLETE
 
 | Task ID | Task | Owner | Status | Notes |
 |---------|------|-------|--------|-------|
-| P6-01 | Assessment orchestrator | Architecture | ⬜ | |
-| P6-02 | Gate evaluation engine | Architecture | ⬜ | |
-| P6-03 | Evidence package builder | Architecture | ⬜ | |
-| P6-04 | Cross-domain gate validator | Architecture | ⬜ | |
-| P6-05 | Assessment report generator | Architecture | ⬜ | |
-| P6-06 | Reviewer workflow (A5+) | Governance | ⬜ | |
-| P6-07 | Conditional pass handling | Architecture | ⬜ | |
-| P6-08 | Failed gate remediation | Architecture | ⬜ | |
+| P6-01 | Assessment orchestrator | Architecture | ✅ | Core orchestrator + constitutional halt integration |
+| P6-02 | Gate evaluation engine | Architecture | ✅ | 16 gates with law mapping, batch evaluation |
+| P6-03 | Evidence package builder | Architecture | ✅ | Provenance tracing, cross-domain refs, audit trail |
+| P6-04 | Cross-domain gate validator | Architecture | ✅ | G2/G8/G9 validation, domain transitions |
+| P6-05 | Assessment report generator | Architecture | ✅ | Multi-format (JSON/MD/HTML/YAML/TEXT) |
+| P6-06 | Reviewer workflow (A5+) | Governance | ✅ | Assignment, decisions, escalation, timeouts |
+| P6-07 | Conditional pass handling | Architecture | ✅ | Conditions, evidence submission, waivers (A6+) |
+| P6-08 | Failed gate remediation | Architecture | ✅ | Plan generation, approval, verification, tracking |
 
 ---
 

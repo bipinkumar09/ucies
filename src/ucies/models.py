@@ -78,6 +78,57 @@ VALID_ENFORCEMENT_POINTS: frozenset[str] = frozenset({
 })
 
 
+class AuthorityLevel(StrEnum):
+    """Constitutional authority levels (A0–A7).
+
+    A0: Constitutional authority (system)
+    A1: Domain owner
+    A2: Capability owner
+    A3: Service owner
+    A4: Recommendation only (pilot ceiling)
+    A5: Can authorise execution
+    A6: Can execute
+    A7: Can propose evolution
+    """
+
+    # Primary names (short form for easy access)
+    A0 = "A0"
+    A1 = "A1"
+    A2 = "A2"
+    A3 = "A3"
+    A4 = "A4"
+    A5 = "A5"
+    A6 = "A6"
+    A7 = "A7"
+
+    # Aliases for clarity
+    A0_SYSTEM = "A0"
+    A1_DOMAIN = "A1"
+    A2_CAPABILITY = "A2"
+    A3_SERVICE = "A3"
+    A4_RECOMMENDATION = "A4"
+    A5_AUTHORISATION = "A5"
+    A6_EXECUTION = "A6"
+    A7_EVOLUTION = "A7"
+
+    def __ge__(self, other: AuthorityLevel) -> bool:
+        """Compare authority levels."""
+        order = ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7"]
+        return order.index(self.value) >= order.index(other.value)
+
+    def __gt__(self, other: AuthorityLevel) -> bool:
+        order = ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7"]
+        return order.index(self.value) > order.index(other.value)
+
+    def __le__(self, other: AuthorityLevel) -> bool:
+        order = ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7"]
+        return order.index(self.value) <= order.index(other.value)
+
+    def __lt__(self, other: AuthorityLevel) -> bool:
+        order = ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7"]
+        return order.index(self.value) < order.index(other.value)
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
