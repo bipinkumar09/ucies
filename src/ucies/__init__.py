@@ -54,6 +54,28 @@ from ucies.stores import (
     get_store_registry,
     set_store_registry,
 )
+from ucies.license import (
+    LicenseKey,
+    LicenseTier,
+    LicenseFeatures,
+    LicenseStatus,
+    LicenseValidator,
+    validate_license_key,
+    LicenseGenerator,
+    generate_license_key,
+    GenerationOptions,
+)
+from ucies.dpa import (
+    DPAAcceptance,
+    DPAStatus,
+    DataSubjectRequest,
+    DataSubjectRequestType,
+    DataSubjectRequestStatus,
+    DPAOnboardingFlow,
+    DPAService,
+    get_dpa_service,
+    DPAServiceConfig,
+)
 
 __all__ = [
     "GATE_CHECKERS",
@@ -91,6 +113,26 @@ __all__ = [
     "StoreNotFoundError",
     "StoreRegistry",
     "WorkingMemoryStore",
+    # License
+    "LicenseKey",
+    "LicenseTier",
+    "LicenseFeatures",
+    "LicenseStatus",
+    "LicenseValidator",
+    "validate_license_key",
+    "LicenseGenerator",
+    "generate_license_key",
+    "GenerationOptions",
+    # DPA
+    "DPAAcceptance",
+    "DPAStatus",
+    "DataSubjectRequest",
+    "DataSubjectRequestType",
+    "DataSubjectRequestStatus",
+    "DPAOnboardingFlow",
+    "DPAService",
+    "get_dpa_service",
+    "DPAServiceConfig",
     "check_all_gates",
     "check_gate",
     "enforce_constitutional_halt",

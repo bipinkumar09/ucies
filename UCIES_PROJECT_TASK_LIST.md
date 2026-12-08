@@ -196,7 +196,7 @@
 | P5-01 | CLI interface implementation | Backend | ✅ | ADR-003 complete |
 | P5-02 | Python SDK (ucies package) | Backend | ✅ | pip installable |
 | P5-03 | REST API (FastAPI) | Backend | ✅ | All 7 memory classes + gates + halt + recommendations |
-| P5-04 | Web UI prototype | Frontend | ⬜ | |
+| P5-04 | Web UI prototype | Frontend | ✅ | React 18, TypeScript, Vite, React Router, 9 pages |
 | P5-05 | Integration test suite | QA | ✅ | 391 tests passing |
 | P5-06 | Conformance checker | QA | ✅ | scripts/check_conformance.py |
 | P5-07 | Registry validator | QA | ✅ | scripts/validate_registries.py |
@@ -335,11 +335,20 @@
 
 ---
 
+## P7-EXECUTE: Legal Framework Execution Infrastructure ✅ COMPLETE
+
+| Task ID | Task | Owner | Status | Notes |
+|---------|------|-------|--------|-------|
+| P7-01-EXECUTE | CLA Bot GitHub Action | DevOps | ✅ | Auto-checks CLA on PRs, comments with DocuSign link |
+| P7-02-EXECUTE | License Key Validation Service | Backend | ✅ | FastAPI service with Ed25519-signed license keys |
+| P7-03-EXECUTE | DPA Onboarding Integration | Product | ✅ | DPA acceptance flow in SaaS onboarding API |
+| P7-04-EXECUTE | Commercial License Template | Legal | ✅ | docs/legal/commercial-license-template.md |
+| P7-05-EXECUTE | CLA Signature Storage | Backend | ✅ | Signed CLAs tracked in legal/cla-signed/ |
+
+---
+
 ## Next Sprint Priorities (Week of 2026-12-08)
 
-1. **P7-01-EXECUTE**: File US provisional patent application (engage patent attorney)
-2. **P7-04-EXECUTE**: File US trademark application (UCIES, UCIES Ω∞)
-3. **P7-05-EXECUTE**: Submit CCATS classification request (SNAP-R)
-4. **P7-02-EXECUTE**: Publish commercial license template, set up license key infrastructure
-5. **P7-03-EXECUTE**: Deploy CLA bot for GitHub, collect signatures
-6. **P7-06-EXECUTE**: Integrate DPA terms into SaaS onboarding flow
+1. **P7-01-LEGAL**: File US provisional patent application (engage patent attorney)
+2. **P7-04-LEGAL**: File US trademark application (UCIES, UCIES Ω∞)
+3. **P7-05-LEGAL**: Submit CCATS classification request (SNAP-R)

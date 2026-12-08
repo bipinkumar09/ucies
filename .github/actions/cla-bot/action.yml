@@ -1,0 +1,173 @@
+name: 'UCIES CLA Bot'
+description: 'Checks Contributor License Agreement status for PR authors and comments with signing instructions'
+author: 'EchelonX Ventures'
+
+inputs:
+  github-token:
+    description: 'GitHub token for API access'
+    required: true
+  cla-individual-url:
+    description: 'URL to individual CLA document'
+    required: false
+    default: 'https://github.com/echelonx-ventures/ucies/blob/main/docs/legal/cla-individual.md'
+  cla-corporate-url:
+    description: 'URL to corporate CLA document'
+    required: false
+    default: 'https://github.com/echelonx-ventures/ucies/blob/main/docs/legal/cla-corporate.md'
+  docusign-individual-url:
+    description: 'DocuSign URL for individual CLA signing'
+    required: false
+    default: 'https://app.docusign.com/documents/sign-individual-cla'
+  docusign-corporate-url:
+    description: 'DocuSign URL for corporate CLA signing'
+    required: false
+    default: 'https://app.docusign.com/documents/sign-corporate-cla'
+  signed-clas-path:
+    description: 'Path to signed CLAs directory in repository'
+    required: false
+    default: 'legal/cla-signed'
+  skip-bot-users:
+    description: 'Comma-separated list of bot users to skip CLA check'
+    required: false
+    default: 'dependabot[bot],renovate[bot],github-actions[bot]'
+
+outputs:
+  cla-signed:
+    description: 'Whether the PR author has signed the CLA'
+    value: ${{ steps.check-cla.outputs.cla-signed }}
+  cla-type:
+    description: 'Type of CLA signed (individual/corporate/none)'
+    value: ${{ steps.check-cla.outputs.cla-type }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Check CLA Status
+      id: check-cla
+      shell: python3 {0}
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        GITHUB_EVENT_PATH: ${{ github.event_path }}
+        CLA_INDIVIDUAL_URL: ${{ inputs.cla-individual-url }}
+        CLA_CORPORATE_URL: ${{ inputs.cla-corporate-url }}
+        DOCUSIGN_INDIVIDUAL_URL: ${{ inputs.docusign-individual-url }}
+        DOCUSIGN_CORPORATE_URL: ${{ inputs.docusign-corporate-url }}
+        SIGNED_CLAS_PATH: ${{ inputs.signed-clas-path }}
+        SKIP_BOT_USERS: ${{ inputs.skip-bot-users }}
+      run: |
+        import os
+        import json
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        # Read event data
+        with open(os.environ['GITHUB_EVENT_PATH']) as f:
+            event = json.load(f)
+
+        pr = event.get('pull_request', {})
+        author = pr.get('user', {}).get('login', '')
+        pr_number = pr.get('number', 0)
+        repo = os.environ['GITHUB_REPOSITORY']
+
+        # Skip bot users
+        skip_users = [u.strip() for u in os.environ['SKIP_BOT_USERS'].split(',')]
+        if author in skip_users:
+            print(f"Skipping CLA check for bot user: {author}")
+            print("CLA_SIGNED=true")
+            print("CLA_TYPE=bot")
+            sys.exit(0)
+
+        # Check if signed CLAs exist in repository
+        signed_path = Path(os.environ['SIGNED_CLAS_PATH'])
+        individual_signed = False
+        corporate_signed = False
+        cla_type = 'none'
+
+        if signed_path.exists():
+            # Check individual CLAs
+            individual_dir = signed_path / 'individual'
+            if individual_dir.exists():
+                for file in individual_dir.glob('*.json'):
+                    with open(file) as f:
+                        data = json.load(f)
+                        if data.get('github_username', '').lower() == author.lower():
+                            individual_signed = True
+                            cla_type = 'individual'
+                            break
+
+            # Check corporate CLAs
+            corporate_dir = signed_path / 'corporate'
+            if corporate_dir.exists():
+                for file in corporate_dir.glob('*.json'):
+                    with open(file) as f:
+                        data = json.load(f)
+                        # Check authorized contributors list
+                        for contrib in data.get('authorized_contributors', []):
+                            if contrib.get('github_username', '').lower() == author.lower():
+                                corporate_signed = True
+                                cla_type = 'corporate'
+                                break
+
+        if individual_signed or corporate_signed:
+            print(f"CLA signed for {author} (type: {cla_type})")
+            print("CLA_SIGNED=true")
+            print(f"CLA_TYPE={cla_type}")
+            sys.exit(0)
+
+        # CLA not signed - post comment
+        print(f"CLA not signed for {author}, posting comment...")
+
+        # Create comment body
+        comment_body = f"""## 📋 Contributor License Agreement Required
+
+Hello @{author}! Thank you for your contribution to UCIES Ω∞.
+
+Before we can merge this pull request, you need to sign our **Contributor License Agreement (CLA)**. This is a one-time process that covers all your future contributions.
+
+### Choose Your CLA Type:
+
+| Type | Who Should Sign | Document | Sign Here |
+|------|-----------------|----------|-----------|
+| **Individual CLA** | You're contributing as an individual | [Individual CLA]({os.environ['CLA_INDIVIDUAL_URL']}) | [Sign via DocuSign]({os.environ['DOCUSIGN_INDIVIDUAL_URL']}) |
+| **Corporate CLA** | You're contributing on behalf of your employer | [Corporate CLA]({os.environ['CLA_CORPORATE_URL']}) | [Sign via DocuSign]({os.environ['DOCUSIGN_CORPORATE_URL']}) |
+
+### What the CLA Covers:
+- ✅ Copyright license grant (perpetual, worldwide, royalty-free)
+- ✅ Patent license grant
+- ✅ Dual licensing authorization (AGPL-3.0 + Commercial)
+- ✅ All future contributions to UCIES Ω∞
+
+### Next Steps:
+1. **Click the appropriate "Sign via DocuSign" link above**
+2. **Complete the form** with your information
+3. **Sign electronically** - no printing/scanning needed
+4. **Wait for confirmation** - the CLA bot will automatically update this PR within 24 hours
+
+### Questions?
+- CLA terms: legal@echelonx-ventures.com
+- Corporate partnerships: partnerships@echelonx-ventures.com
+
+---
+
+*This comment was posted automatically by the UCIES CLA Bot. Once you sign, the bot will re-check and update the PR status.*"""
+
+        # Post comment via GitHub CLI
+        try:
+            result = subprocess.run([
+                'gh', 'api',
+                '--method', 'POST',
+                f'/repos/{repo}/issues/{pr_number}/comments',
+                '-f', f'body={comment_body}'
+            ], capture_output=True, text=True, env={**os.environ, 'GH_TOKEN': os.environ['GITHUB_TOKEN']})
+
+            if result.returncode == 0:
+                print("CLA comment posted successfully")
+            else:
+                print(f"Failed to post comment: {result.stderr}")
+        except Exception as e:
+            print(f"Error posting comment: {e}")
+
+        print("CLA_SIGNED=false")
+        print(f"CLA_TYPE=none")

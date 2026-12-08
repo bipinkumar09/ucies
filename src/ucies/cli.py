@@ -32,6 +32,28 @@ from ucies.models import (
     RecommendationType,
 )
 from ucies.stores import get_store_registry
+from ucies.license import (
+    LicenseKey,
+    LicenseTier,
+    LicenseFeatures,
+    LicenseStatus,
+    LicenseValidator,
+    validate_license_key,
+    LicenseGenerator,
+    generate_license_key,
+    GenerationOptions,
+)
+from ucies.dpa import (
+    DPAAcceptance,
+    DPAStatus,
+    DataSubjectRequest,
+    DataSubjectRequestType,
+    DataSubjectRequestStatus,
+    DPAOnboardingFlow,
+    DPAService,
+    get_dpa_service,
+    DPAServiceConfig,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -550,6 +572,342 @@ def version(ctx: Context) -> int:
     except Exception:
         v = "0.1.0"
     print_json({"version": v, "component": "cli"})
+    return 0
+
+
+# =========================================================================
+# License commands
+# =========================================================================
+
+
+@cli.group()
+def license() -> None:
+    """License key management for commercial licensing."""
+    pass
+
+
+@license.command("validate")
+@click.argument("key_string")
+@click.pass_context
+def license_validate(ctx: Context, key_string: str) -> int:
+    """Validate a commercial license key."""
+    from ucies.license import get_validator
+    validator = get_validator()
+    result = validator.validate(key_string)
+    print_json({
+        "valid": result.valid,
+        "license_key": result.license_key.to_string() if result.license_key else None,
+        "error": result.error,
+        "warnings": result.warnings,
+        "entitlements": validator.get_entitlements(result.license_key) if result.license_key and result.valid else None,
+    })
+    return 0 if result.valid else 1
+
+
+@license.command("generate")
+@click.option("--tier", type=click.Choice(["enterprise", "oem", "msp", "government"]), default="enterprise")
+@click.option("--customer-name", required=True)
+@click.option("--customer-email", required=True)
+@click.option("--customer-id")
+@click.option("--validity-days", type=int, default=365)
+@click.option("--max-domains", type=int, default=10)
+@click.option("--max-nodes", type=int, default=100)
+@click.option("--output", type=click.Path(), help="Output file path")
+@click.pass_context
+def license_generate(
+    ctx: Context,
+    tier: str,
+    customer_name: str,
+    customer_email: str,
+    customer_id: str | None,
+    validity_days: int,
+    max_domains: int,
+    max_nodes: int,
+    output: str | None,
+) -> int:
+    """Generate a new commercial license key (requires private key)."""
+    from ucies.license import LicenseGenerator, GenerationOptions, LicenseTier
+
+    options = GenerationOptions(
+        tier=LicenseTier(tier),
+        customer_name=customer_name,
+        customer_email=customer_email,
+        customer_id=customer_id,
+        validity_days=validity_days,
+        max_domains=max_domains,
+        max_nodes=max_nodes,
+    )
+
+    generator = LicenseGenerator()
+    key_string = generator.generate_string(options)
+
+    if output:
+        from pathlib import Path
+        Path(output).write_text(key_string + "\n")
+        click.echo(f"License key saved to {output}")
+
+    print_json({"license_key": key_string, "tier": tier, "customer": customer_name})
+    return 0
+
+
+@license.command("public-key")
+@click.option("--output", type=click.Path(), help="Output file path")
+@click.pass_context
+def license_public_key(ctx: Context, output: str | None) -> int:
+    """Get public key for license validation (distribute to customers)."""
+    from ucies.license import LicenseGenerator
+
+    generator = LicenseGenerator()
+    pem = generator.get_public_key_pem()
+
+    if output:
+        from pathlib import Path
+        Path(output).write_text(pem)
+        click.echo(f"Public key saved to {output}")
+
+    print_json({"public_key_pem": pem})
+    return 0
+
+
+# =========================================================================
+# DPA commands
+# =========================================================================
+
+
+@cli.group()
+def dpa() -> None:
+    """Data Processing Addendum (DPA) onboarding and compliance."""
+    pass
+
+
+@dpa.command("start-onboarding")
+@click.argument("customer_id")
+@click.argument("customer_email")
+@click.pass_context
+def dpa_start_onboarding(ctx: Context, customer_id: str, customer_email: str) -> int:
+    """Start DPA onboarding flow for a new customer."""
+    service = get_dpa_service()
+    flow = service.start_onboarding(customer_id, customer_email)
+    print_json({
+        "customer_id": flow.customer_id,
+        "current_step": flow.current_step,
+        "total_steps": flow.total_steps,
+        "progress": flow.get_progress(),
+    })
+    return 0
+
+
+@dpa.command("onboarding-status")
+@click.argument("customer_id")
+@click.pass_context
+def dpa_onboarding_status(ctx: Context, customer_id: str) -> int:
+    """Get current DPA onboarding status."""
+    service = get_dpa_service()
+    flow = service.get_onboarding_flow(customer_id)
+    if not flow:
+        click.echo(f"No onboarding flow for customer {customer_id}", err=True)
+        return 1
+    print_json({
+        "customer_id": flow.customer_id,
+        "customer_email": flow.customer_email,
+        "current_step": flow.current_step,
+        "total_steps": flow.total_steps,
+        "completed_steps": flow.completed_steps,
+        "progress": flow.get_progress(),
+        "organization_name": flow.organization_name,
+        "jurisdiction": flow.jurisdiction,
+        "data_residency_region": flow.data_residency_region,
+    })
+    return 0
+
+
+@dpa.command("update-onboarding")
+@click.argument("customer_id")
+@click.argument("step", type=int)
+@click.argument("data_json")
+@click.pass_context
+def dpa_update_onboarding(ctx: Context, customer_id: str, step: int, data_json: str) -> int:
+    """Update DPA onboarding flow with step data."""
+    import json
+    service = get_dpa_service()
+    data = json.loads(data_json)
+    flow = service.update_onboarding_step(customer_id, step, data)
+    print_json({
+        "customer_id": flow.customer_id,
+        "current_step": flow.current_step,
+        "progress": flow.get_progress(),
+    })
+    return 0
+
+
+@dpa.command("complete-onboarding")
+@click.argument("customer_id")
+@click.option("--accepted-by", required=True)
+@click.option("--ip-address", default="")
+@click.option("--user-agent", default="")
+@click.pass_context
+def dpa_complete_onboarding(ctx: Context, customer_id: str, accepted_by: str, ip_address: str, user_agent: str) -> int:
+    """Complete DPA onboarding and record acceptance."""
+    service = get_dpa_service()
+    acceptance = service.complete_onboarding(customer_id, accepted_by, ip_address, user_agent)
+    print_json({
+        "acceptance_id": acceptance.acceptance_id,
+        "customer_id": acceptance.customer_id,
+        "status": acceptance.status.value,
+        "accepted_at": acceptance.accepted_at.isoformat() if acceptance.accepted_at else None,
+        "data_residency_region": acceptance.data_residency_region,
+    })
+    return 0
+
+
+@dpa.command("get-acceptance")
+@click.argument("customer_id")
+@click.pass_context
+def dpa_get_acceptance(ctx: Context, customer_id: str) -> int:
+    """Get active DPA acceptance for a customer."""
+    service = get_dpa_service()
+    acceptance = service.get_acceptance_by_customer(customer_id)
+    if not acceptance:
+        click.echo(f"No valid DPA acceptance for customer {customer_id}", err=True)
+        return 1
+    print_json({
+        "acceptance_id": acceptance.acceptance_id,
+        "customer_id": acceptance.customer_id,
+        "customer_name": acceptance.customer_name,
+        "status": acceptance.status.value if hasattr(acceptance.status, 'value') else acceptance.status,
+        "dpa_version": acceptance.dpa_version,
+        "accepted_at": acceptance.accepted_at.isoformat() if acceptance.accepted_at else None,
+        "accepted_by": acceptance.accepted_by,
+        "jurisdiction": acceptance.controller_jurisdiction,
+        "data_residency_region": acceptance.data_residency_region,
+        "sub_processors_accepted": acceptance.sub_processors_accepted,
+    })
+    return 0
+
+
+@dpa.command("submit-request")
+@click.argument("customer_id")
+@click.argument("subject_identifier")
+@click.argument("request_type", type=click.Choice(["access", "rectification", "erasure", "restriction", "portability", "objection", "automated_decision"]))
+@click.option("--description", default="")
+@click.option("--scope-json", default="{}")
+@click.option("--identifier-type", default="email")
+@click.pass_context
+def dpa_submit_request(
+    ctx: Context,
+    customer_id: str,
+    subject_identifier: str,
+    request_type: str,
+    description: str,
+    scope_json: str,
+    identifier_type: str,
+) -> int:
+    """Submit a data subject request (GDPR Art. 15-22)."""
+    import json
+    from ucies.dpa import DataSubjectRequestType
+
+    service = get_dpa_service()
+    request = service.submit_data_subject_request(
+        customer_id=customer_id,
+        subject_identifier=subject_identifier,
+        request_type=DataSubjectRequestType(request_type),
+        description=description,
+        scope=json.loads(scope_json),
+        subject_identifier_type=identifier_type,
+    )
+    print_json({
+        "request_id": request.request_id,
+        "customer_id": request.customer_id,
+        "subject_identifier": request.subject_identifier,
+        "request_type": request.request_type.value,
+        "status": request.status.value,
+        "submitted_at": request.submitted_at.isoformat(),
+    })
+    return 0
+
+
+@dpa.command("process-request")
+@click.argument("request_id")
+@click.argument("processed_by")
+@click.option("--result-json", default="{}")
+@click.option("--format", "result_format", default="json")
+@click.option("--location", default="")
+@click.option("--error", default="")
+@click.pass_context
+def dpa_process_request(
+    ctx: Context,
+    request_id: str,
+    processed_by: str,
+    result_json: str,
+    result_format: str,
+    location: str,
+    error: str,
+) -> int:
+    """Process a data subject request (complete or reject)."""
+    import json
+    service = get_dpa_service()
+    request = service.process_request(
+        request_id=request_id,
+        processed_by=processed_by,
+        result_data=json.loads(result_json) if result_json != "{}" else None,
+        result_format=result_format,
+        result_location=location,
+        error_message=error,
+    )
+    print_json({
+        "request_id": request.request_id,
+        "status": request.status.value,
+        "completed_at": request.completed_at.isoformat() if request.completed_at else None,
+        "result_location": request.result_location,
+        "error_message": request.error_message,
+    })
+    return 0
+
+
+@dpa.command("list-requests")
+@click.option("--customer-id")
+@click.option("--status", type=click.Choice(["submitted", "verified", "in_progress", "completed", "rejected", "failed"]))
+@click.option("--type", "request_type", type=click.Choice(["access", "rectification", "erasure", "restriction", "portability", "objection", "automated_decision"]))
+@click.pass_context
+def dpa_list_requests(ctx: Context, customer_id: str | None, status: str | None, request_type: str | None) -> int:
+    """List data subject requests."""
+    from ucies.dpa import DataSubjectRequestStatus, DataSubjectRequestType
+
+    service = get_dpa_service()
+    requests = service.list_requests(
+        customer_id=customer_id,
+        status=DataSubjectRequestStatus(status) if status else None,
+        request_type=DataSubjectRequestType(request_type) if request_type else None,
+    )
+    print_json([{
+        "request_id": r.request_id,
+        "customer_id": r.customer_id,
+        "subject_identifier": r.subject_identifier,
+        "request_type": r.request_type.value,
+        "status": r.status.value,
+        "submitted_at": r.submitted_at.isoformat(),
+        "completed_at": r.completed_at.isoformat() if r.completed_at else None,
+    } for r in requests])
+    return 0
+
+
+@dpa.command("document")
+@click.pass_context
+def dpa_document(ctx: Context) -> int:
+    """Get DPA document information for presentation."""
+    service = get_dpa_service()
+    doc = service.get_dpa_document()
+    print_json(doc)
+    return 0
+
+
+@dpa.command("onboarding-steps")
+@click.pass_context
+def dpa_onboarding_steps(ctx: Context) -> int:
+    """Get DPA onboarding step definitions."""
+    service = get_dpa_service()
+    steps = service.get_onboarding_steps()
+    print_json(steps)
     return 0
 
 

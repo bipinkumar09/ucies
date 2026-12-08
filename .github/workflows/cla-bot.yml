@@ -1,0 +1,91 @@
+name: CLA Bot
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull_requests: write
+  issues: write
+  statuses: write
+
+jobs:
+  cla-check:
+    name: Check CLA Status
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.event_name == 'pull_request_review'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run CLA Bot
+        id: cla-bot
+        uses: ./.github/actions/cla-bot
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          cla-individual-url: https://github.com/echelonx-ventures/ucies/blob/main/docs/legal/cla-individual.md
+          cla-corporate-url: https://github.com/echelonx-ventures/ucies/blob/main/docs/legal/cla-corporate.md
+          docusign-individual-url: https://app.docusign.com/documents/sign-individual-cla
+          docusign-corporate-url: https://app.docusign.com/documents/sign-corporate-cla
+          signed-clas-path: legal/cla-signed
+          skip-bot-users: dependabot[bot],renovate[bot],github-actions[bot]
+
+      - name: Update PR Status
+        if: steps.cla-bot.outputs.cla-signed == 'true'
+        run: |
+          gh pr checks ${{ github.event.pull_request.number }} --name "CLA Check" --status success --conclusion "CLA Signed (${{ steps.cla-bot.outputs.cla-type }})"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set PR Check Failed
+        if: steps.cla-bot.outputs.cla-signed == 'false'
+        run: |
+          gh pr checks ${{ github.event.pull_request.number }} --name "CLA Check" --status failure --conclusion "CLA Required"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  cla-recheck:
+    name: Re-check CLA on Comment
+    runs-on: ubuntu-latest
+    if: github.event_name == 'issue_comment' && contains(github.event.comment.body, 'I AGREE') || contains(github.event.comment.body, 'signed') || contains(github.event.comment.body, 'completed')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run CLA Bot
+        id: cla-bot
+        uses: ./.github/actions/cla-bot
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          signed-clas-path: legal/cla-signed
+
+      - name: Update PR Status
+        if: steps.cla-bot.outputs.cla-signed == 'true'
+        run: |
+          # Find the PR number from the comment
+          PR_NUMBER=$(gh api repos/${{ github.repository }}/issues/${{ github.event.issue.number }}/events --jq '.[] | select(.event == "cross-referenced") | .source.issue.number' | head -1)
+          if [ -n "$PR_NUMBER" ]; then
+            gh pr checks $PR_NUMBER --name "CLA Check" --status success --conclusion "CLA Signed (${{ steps.cla-bot.outputs.cla-type }})"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  cla-status:
+    name: CLA Status Check
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    needs: [cla-check]
+    steps:
+      - name: Require CLA Check to Pass
+        run: |
+          echo "CLA check completed"
+          # This job ensures the CLA check runs and can be used as a required status check
