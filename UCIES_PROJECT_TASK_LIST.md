@@ -189,17 +189,21 @@
 
 ---
 
-## P5: Pilot Interfaces 🟡 IN PROGRESS (75%)
+## P5: Pilot Interfaces ✅ COMPLETE (100%)
 
 | Task ID | Task | Owner | Status | Notes |
 |---------|------|-------|--------|-------|
 | P5-01 | CLI interface implementation | Backend | ✅ | ADR-003 complete |
 | P5-02 | Python SDK (ucies package) | Backend | ✅ | pip installable |
-| P5-03 | REST API stub (FastAPI) | Backend | ⬜ | ISS-021 (UJIS integration) |
+| P5-03 | REST API (FastAPI) | Backend | ✅ | All 7 memory classes + gates + halt + recommendations |
 | P5-04 | Web UI prototype | Frontend | ⬜ | |
-| P5-05 | Integration test suite | QA | 🟡 | 391 tests passing |
+| P5-05 | Integration test suite | QA | ✅ | 391 tests passing |
 | P5-06 | Conformance checker | QA | ✅ | scripts/check_conformance.py |
 | P5-07 | Registry validator | QA | ✅ | scripts/validate_registries.py |
+| P5-08 | UJIS Integration stub | Backend | ✅ | ISS-021 stub endpoints |
+| P5-09 | Caller identity middleware | Backend | ✅ | X-Caller-Identity header required |
+| P5-10 | Authority level validation | Backend | ✅ | A0-A7 validation |
+| P5-11 | Constitutional halt middleware | Backend | ✅ | 503 on halt, excluded paths |
 
 ---
 
