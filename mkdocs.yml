@@ -1,0 +1,147 @@
+site_name: UCIES Ω∞ Constitutional Governance Framework
+site_description: Production-ready constitutional governance framework for intelligence systems
+site_url: https://ucies.echelonx-ventures.com
+repo_url: https://github.com/echelonx-ventures/ucies
+repo_name: echelonx-ventures/ucies
+edit_uri: edit/main/docs/
+strict: false
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Roboto
+    code: Roboto Mono
+
+plugins:
+  - search
+  - autorefs
+  - literate-nav:
+      nav_file: SUMMARY.md
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.details
+  - pymdownx.critic
+  - pymdownx.caret
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.tilde
+  - admonition
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Quickstart: getting-started/quickstart.md
+      - Installation: getting-started/installation.md
+      - Configuration: getting-started/configuration.md
+      - First Assessment: getting-started/first-assessment.md
+  - Architecture:
+      - Overview: architecture/overview.md
+      - Constitutional Laws: architecture/laws.md
+      - CACA Gates: architecture/gates.md
+      - Memory Classes: architecture/memory-classes.md
+      - Authority Levels: architecture/authority.md
+      - Epistemic Statuses: architecture/epistemic-statuses.md
+      - Knowledge States: architecture/knowledge-states.md
+  - Assessment Pipeline:
+      - Overview: assessment/overview.md
+      - Orchestrator: assessment/orchestrator.md
+      - Gate Engine: assessment/gate-engine.md
+      - Evidence Packages: assessment/evidence-packages.md
+      - Cross-Domain Validation: assessment/cross-domain.md
+      - Reports: assessment/reports.md
+      - Review Workflow: assessment/review-workflow.md
+      - Conditional Passes: assessment/conditional-passes.md
+      - Remediation: assessment/remediation.md
+  - Interfaces:
+      - CLI: interfaces/cli.md
+      - Python SDK: interfaces/python-sdk.md
+      - REST API: interfaces/rest-api.md
+  - Operations:
+      - Deployment: operations/deployment.md
+      - Observability: operations/observability.md
+      - Alerting: operations/alerting.md
+      - Runbooks:
+          - Constitutional Halt: operations/runbooks/constitutional-halt.md
+          - Gate Failure: operations/runbooks/gate-failure.md
+          - Cross-Domain Contamination: operations/runbooks/cross-domain-contamination.md
+          - Retention Enforcement: operations/runbooks/retention-enforcement.md
+  - Reference:
+      - API Reference: reference/api-reference.md
+      - Configuration: reference/configuration.md
+      - Environment Variables: reference/environment-variables.md
+      - Glossary: reference/glossary.md
+  - Governance:
+      - Contributing: governance/contributing.md
+      - Security: governance/security.md
+      - Compliance: governance/compliance.md
+      - ADRs:
+          - ADR Index: governance/adrs/index.md
+          - ADR-001: governance/adrs/ADR-001-runtime.md
+          - ADR-002: governance/adrs/ADR-002-ujis.md
+          - ADR-003: governance/adrs/ADR-003-pilot-interface-cli.md
+          - ADR-004: governance/adrs/ADR-004-language-accessibility.md
+          - ADR-005: governance/adrs/ADR-005-licensing-posture.md
+          - ADR-006: governance/adrs/ADR-006-sqlite-file-stores.md
+          - ADR-007: governance/adrs/ADR-007-constitutional-halt.md
+          - ADR-008: governance/adrs/ADR-008-caca-gate-pipeline.md
+          - ADR-009: governance/adrs/ADR-009-authority-enforcement.md
+          - ADR-010: governance/adrs/ADR-010-evidence-packages.md
+          - ADR-011: governance/adrs/ADR-011-observability-stack.md
+          - ADR-012: governance/adrs/ADR-012-kubernetes-deployment.md
+          - ADR-013: governance/adrs/ADR-013-retention-enforcement.md
+          - ADR-014: governance/adrs/ADR-014-conditional-pass.md
+          - ADR-015: governance/adrs/ADR-015-cross-domain-isolation.md
+  - Support:
+      - Escalation Matrix: support/escalation-matrix.md
+      - SLO/SLA: support/slo-sla.md
+      - FAQ: support/faq.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/echelonx-ventures/ucies
+    - icon: fontawesome/brands/twitter
+      link: https://twitter.com/echelonxventures
+  version:
+    provider: mike
+
+copyright: Copyright &copy; 2026 EchelonX Ventures - UCIES Ω∞ Constitutional Governance Framework
