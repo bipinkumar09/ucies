@@ -73,6 +73,8 @@ nav:
       - Installation: getting-started/installation.md
       - Configuration: getting-started/configuration.md
       - First Assessment: getting-started/first-assessment.md
+      - Customer Onboarding: getting-started/customer-onboarding.md
+      - Partner Integration: getting-started/partner-integration.md
   - Architecture:
       - Overview: architecture/overview.md
       - Constitutional Laws: architecture/laws.md
