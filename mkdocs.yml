@@ -136,6 +136,15 @@ nav:
       - Escalation Matrix: support/escalation-matrix.md
       - SLO/SLA: support/slo-sla.md
       - FAQ: support/faq.md
+  - Legal:
+      - Patent Strategy: legal/patent-strategy.md
+      - License Model: legal/license-model.md
+      - Contributor Agreements:
+          - Individual CLA: legal/cla-individual.md
+          - Corporate CLA: legal/cla-corporate.md
+      - Trademark Registration: legal/trademark-registration.md
+      - Export Control: legal/export-control.md
+      - Data Processing Addendum: legal/data-processing-addendum.md
 
 extra:
   social:
