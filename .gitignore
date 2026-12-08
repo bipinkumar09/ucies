@@ -38,3 +38,10 @@ data/
 .coverage
 *.egg-info/
 htmlcov/
+site/
+dist/
+build/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
