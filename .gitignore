@@ -33,3 +33,8 @@ logs/
 data/
 *.db
 *.db-*
+
+# Coverage & build artifacts
+.coverage
+*.egg-info/
+htmlcov/
