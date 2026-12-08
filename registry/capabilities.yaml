@@ -1,22 +1,53 @@
-# Capability Registry seed (doc 02 §3.2)
-# 35 entries required; only the framework exists until ISS-001 (full spec) is supplied.
-# Each entry must have: owner, exclusions, primary/supporting layers, inputs, outputs,
-# acceptance criteria — per doc 02 §4 template.
+# Capability Registry (doc 02 §3.2, §4 template)
+# 35 capabilities (CAP-001..035) — framework only until ISS-001 closes.
+# Each entry MUST have: owner, exclusions, primary/supporting layers, inputs, outputs, acceptance criteria.
 
 version: 1
-updated: 2026-12-05
+updated: 2026-12-07
 status: framework-only
 blocked_by: ISS-001
 
-capabilities: []
-# Placeholder: when ISS-001 closes, populate with CAP-001..CAP-035.
-# Example structure (not a real entry):
-# - id: CAP-001
-#   name: "[from spec]"
-#   owner: "[single owner per Rule 4]"
-#   exclusions: "[what this capability explicitly does NOT do]"
-#   primary_layer: L3
-#   supporting_layers: [L4, L5]
-#   inputs: "[input contracts]"
-#   outputs: "[output contracts]"
-#   acceptance_criteria: "[testable criteria]"
+capabilities:
+  # Template entry (duplicate for CAP-001..CAP-035)
+  # - id: CAP-XXX
+  #   name: "[from spec Part I — truncated in source]"
+  #   description: "[one sentence; what this capability does]"
+  #   owner: "[single owner per Rule 4 / LAW-033 — from ISS-008]"
+  #   exclusions: "[what this capability explicitly does NOT do]"
+  #   primary_layer: L3
+  #   supporting_layers: [L4, L5]
+  #   inputs: "[input contracts / data schemas]"
+  #   outputs: "[output contracts / data schemas]"
+  #   acceptance_criteria: "[testable criteria — linked to pilot tests T1–T10]"
+  #   law_refs: [LAW-XXX, LAW-YYY]
+  #   gate_refs: [G1..G16]
+  #   status: draft  # draft | defined | assessed | approved
+  #   created: "2026-12-07"
+  #   updated: "2026-12-07"
+
+  # Placeholder: when ISS-001 closes, populate with CAP-001..CAP-035
+  # Example structure (not a real entry):
+  # - id: CAP-001
+  #   name: "Epistemic Acquisition"
+  #   description: "Acquires items with mandatory epistemic status enforcement (LAW-003)"
+  #   owner: "[PENDING ISS-008]"
+  #   exclusions: "Does not assess quality; only enforces status presence"
+  #   primary_layer: L3
+  #   supporting_layers: [L4]
+  #   inputs: "Raw data + source metadata"
+  #   outputs: "AcquiredItem (epistemic_status.schema.json)"
+  #   acceptance_criteria: "T1 passes: rejects no-status items; quarantines SIMULATED-as-observed"
+  #   law_refs: [LAW-003, LAW-006, LAW-008]
+  #   gate_refs: [G4, G10]
+  #   status: draft
+  #   created: "2026-12-07"
+  #   updated: "2026-12-07"
+
+# Validation (CI):
+# 1. Exactly 35 entries with IDs CAP-001..CAP-035
+# 2. Every entry has all template fields (owner, exclusions, primary_layer, supporting_layers, inputs, outputs, acceptance_criteria)
+# 3. Owner is not [PENDING] at baseline
+# 4. primary_layer in L0..L19; supporting_layers subset of L0..L19
+# 5. law_refs reference valid LAW-XXX IDs
+# 6. gate_refs reference valid G1..G16 IDs
+# 7. acceptance_criteria references specific pilot test (T1–T10) or CACA gate

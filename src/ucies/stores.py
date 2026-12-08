@@ -860,6 +860,24 @@ class DecisionMemoryStore(BaseStore):
             details=json.loads(row["details"]),
         )
 
+    def get_by_record_id(self, record_id: str) -> AuditRecord | None:
+        """Retrieve audit record by record_id (e.g., recommendation ID)."""
+        row = self._fetchone(
+            "SELECT * FROM decision_memory WHERE record_id = ?", (record_id,)
+        )
+        if not row:
+            return None
+        return AuditRecord(
+            id=row["id"],
+            record_type=row["record_type"],
+            record_id=row["record_id"],
+            action=row["action"],
+            caller_identity=row["caller_identity"],
+            authorising_interface=row["authorising_interface"],
+            timestamp=datetime.fromisoformat(row["timestamp"]),
+            details=json.loads(row["details"]),
+        )
+
     def list_by_record(self, record_type: str, record_id: str) -> list[AuditRecord]:
         """List audit trail for a specific record."""
         rows = self._fetchall(

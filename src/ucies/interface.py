@@ -11,13 +11,20 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+from ucies.caca_gates import (
+    GateEnforcementResult,
+    check_all_gates,
+)
 from ucies.enforce import (
+    ConstitutionalHaltError,
     EnforcementResult,
     enforce_all,
+    enforce_constitutional_halt,
     enforce_evidence,
     enforce_knowledge,
     enforce_law_024_accountability,
     enforce_law_034_responsibility_separation,
+    get_constitutional_halt,
 )
 from ucies.models import (
     AcquiredItem,
@@ -107,6 +114,22 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         failed = [r for r in results if not r.passed]
         return len(failed) == 0, failed
 
+    def _check_caca_gates(
+        self,
+        operation: str,
+        caller: str,
+        item: AcquiredItem | None = None,
+        audit: AuditRecord | None = None,
+        claim: KnowledgeClaim | None = None,
+    ) -> dict[str, GateEnforcementResult]:
+        """Run all 16 CACA gates and enforce constitutional halt.
+
+        Raises ConstitutionalHaltError if any gate fails.
+        """
+        gate_results = check_all_gates(item, audit, claim)
+        enforce_constitutional_halt(gate_results, operation, caller)
+        return gate_results
+
     # -----------------------------------------------------------------
     # Working Memory (MEM-W) - volatile, session-scoped
     # -----------------------------------------------------------------
@@ -126,7 +149,12 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
             source=caller_identity,
             acquisition_method="working_memory_put",
             owner=caller_identity,
-            context={"session_id": session_id, "memory_class": "MEM-W"},
+            context={
+                "session_id": session_id,
+                "memory_class": "MEM-W",
+                "domain": "working_memory",
+                "scope": "session",
+            },
         )
         enforcement = enforce_all(item)
 
@@ -136,6 +164,21 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
                 MemoryClass.MEM_W, MemoryClass.MEM_W
             )
         )
+
+        # Run CACA gates and enforce constitutional halt
+        audit = AuditRecord(
+            id=f"AUD-{uuid4().hex[:12]}",
+            record_type="working_memory",
+            record_id=key,
+            action="put",
+            caller_identity=caller_identity,
+            authorising_interface="governed_interface.working_put",
+            details={"session_id": session_id, "key": key},
+        )
+        try:
+            self._check_caca_gates("working_put", caller_identity, item=item, audit=audit)
+        except ConstitutionalHaltError as e:
+            return InterfaceResult(False, enforcement, data={"halt": str(e)})
 
         ok, _failed = self._check_enforcement(enforcement)
         if not ok:
@@ -710,9 +753,10 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         caller_identity: str,
     ) -> InterfaceResult:
         """Accept a recommendation (requires explicit human action)."""
-        # Recommendations stored in decision memory - retrieve and update
+        # Recommendations stored in decision memory - retrieve by record_id
         audit_store = self.registry.get(MemoryClass.MEM_D)
-        record = audit_store.get(recommendation_id)  # type: ignore[attr-defined]
+        # Query by record_id (which is the recommendation ID), not audit ID
+        record = audit_store.get_by_record_id(recommendation_id)  # type: ignore[attr-defined]
         if not record:
             return InterfaceResult(False, [], {"error": "Recommendation not found"})
 

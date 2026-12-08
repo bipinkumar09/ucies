@@ -48,6 +48,7 @@ VALID_KNOWLEDGE_STATES: frozenset[str] = frozenset({
     "EXPIRED",
     "RETRACTED",
     "WITHDRAWN",
+    "REJECTED",
     "NOT_APPLICABLE",
 })
 

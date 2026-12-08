@@ -7,14 +7,17 @@ Checks:
   3. Every ISS gap item in plan/06 has owner, priority, status and closure criterion.
   4. Every law is either enforced (has enforcement_control) or explicitly marked
      principle_only — never silently unenforced.
-  5. Referential integrity: gates, ontology and capability entries reference
-     existing IDs where applicable.
+  5. Referential integrity: gates, ontology, capabilities, services, XCTL, authority,
+     policy, dependencies, exceptions reference existing IDs where applicable.
+  6. Exception Registry: no expired exceptions; all have owner, expiry, linked ISS/ADR.
+  7. Capability/Service/XCTL templates: not left as template at baseline.
 
 Exit code 0 = all checks pass. 1 = failures (each printed with its check number).
 Uses only the standard library (no dependencies, per planning Rule 5).
 """
 import re
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,7 +38,8 @@ def warn(msg):
 
 def read_yaml_simple(path):
     """Minimal YAML reader for the registry files' simple list/map structure.
-    Sufficient for the current seed format; not a full YAML parser by design."""
+    Sufficient for the current seed format; not a full YAML parser by design.
+    """
     if not path.exists():
         fail("0", f"missing file: {path.relative_to(ROOT)}")
         return None
@@ -64,6 +68,14 @@ def parse_simple_list(text, key):
     return entries
 
 
+def check_no_pending_owner(entries, registry_name):
+    """Check that no entry has [PENDING] owner at baseline."""
+    for e in entries:
+        owner = e.get("owner", "")
+        if "[PENDING" in owner:
+            fail(5, f"{registry_name}: {e.get('id', '?')} has pending owner '{owner}'")
+
+
 def main():
     # --- Check 4: laws are enforced or explicitly principle_only ---
     laws_text = read_yaml_simple(REG / "laws.yaml")
@@ -80,7 +92,7 @@ def main():
     # --- Check 2: ownership uniqueness (Rule 4) ---
     own_text = read_yaml_simple(REG / "ownership.yaml")
     if own_text is not None:
-        owners = re.findall(r"^\s{2}(\w+):", own_text, re.M)
+        owners = re.findall(r"^\s{2}(\w+):", own_text, re.MULTILINE)
         roles = re.findall(r"role:\s*(\S+)", own_text)
         # each role must appear at most once among non-domain owners
         for role in set(roles):
@@ -140,9 +152,91 @@ def main():
     for onto in ("epistemic-statuses", "knowledge-states"):
         t = read_yaml_simple(REG / "ontology" / f"{onto}.yaml")
         entries = parse_simple_list(t, onto)
-        expected = 14 if "epistemic" in onto else 12
+        expected = 14 if "epistemic" in onto else 13
         if entries and len(entries) != expected:
             fail(5, f"{onto}.yaml has {len(entries)} entries, expected {expected}")
+
+    # --- New registry validations ---
+
+    # Services
+    svcs = parse_simple_list(read_yaml_simple(REG / "services.yaml"), "services")
+    svc_ids = {s["id"] for s in svcs if "id" in s}
+    if svcs and len(svcs) != 12:
+        warn(f"services.yaml has {len(svcs)} entries, spec expects 12 (ISS-002)")
+    for s in svcs:
+        missing = [k for k in ("owner", "capability_refs", "interface_contract", "sli_targets", "authority_level_required")
+                   if k not in s]
+        if missing:
+            fail(5, f"{s.get('id', '?')}: missing fields {missing} (doc 02 §4 template)")
+
+    # Cross-cutting controls (XCTL)
+    xctls = parse_simple_list(read_yaml_simple(REG / "cross-cutting.yaml"), "cross_cutting_controls")
+    if xctls and len(xctls) != 22:
+        warn(f"cross-cutting.yaml has {len(xctls)} entries, spec expects 22 (ISS-002)")
+    for x in xctls:
+        missing = [k for k in ("owner", "category", "primary_layer", "acceptance_criteria")
+                   if k not in x]
+        if missing:
+            fail(5, f"{x.get('id', '?')}: missing fields {missing} (doc 02 §4 template)")
+
+    # Authority
+    auth_text = read_yaml_simple(REG / "authority.yaml")
+    auth_entries = parse_simple_list(auth_text, "authority_levels")
+    if auth_entries:
+        for a in auth_entries:
+            if "level" not in a or "owner" not in a:
+                fail(5, f"authority: {a.get('level', '?')} missing level or owner")
+
+    # Policy
+    pol_text = read_yaml_simple(REG / "policy.yaml")
+    pol_entries = parse_simple_list(pol_text, "policies")
+    if pol_entries:
+        for p in pol_entries:
+            missing = [k for k in ("owner", "type", "scope", "status") if k not in p]
+            if missing:
+                fail(5, f"policy: {p.get('id', '?')} missing fields {missing}")
+
+    # Dependencies
+    dep_text = read_yaml_simple(REG / "dependencies.yaml")
+    dep_entries = parse_simple_list(dep_text, "dependencies")
+    if dep_entries:
+        for d in dep_entries:
+            missing = [k for k in ("type", "source", "target", "criticality", "status") if k not in d]
+            if missing:
+                fail(5, f"dependency: {d.get('id', '?')} missing fields {missing}")
+
+    # Exceptions
+    exc_text = read_yaml_simple(REG / "exceptions.yaml")
+    exc_entries = parse_simple_list(exc_text, "exceptions")
+    if exc_entries:
+        now = datetime.now(UTC)
+        for e in exc_entries:
+            missing = [k for k in ("gate", "reason", "owner", "expiry", "status") if k not in e]
+            if missing:
+                fail(6, f"exception: {e.get('id', '?')} missing fields {missing}")
+            # Check expiry not in past
+            if "expiry" in e:
+                try:
+                    expiry = datetime.fromisoformat(e["expiry"].replace("Z", "+00:00"))
+                    if expiry < now:
+                        fail(6, f"exception {e.get('id', '?')}: expired on {e['expiry']}")
+                except ValueError:
+                    fail(6, f"exception {e.get('id', '?')}: invalid expiry format '{e['expiry']}'")
+            # Check owner not pending
+            if "[PENDING" in e.get("owner", ""):
+                fail(6, f"exception {e.get('id', '?')}: pending owner '{e['owner']}'")
+
+    # Check for template status at baseline
+    for name, entries, id_key in [
+        ("capabilities", caps, "id"),
+        ("services", svcs, "id"),
+        ("cross-cutting", xctls, "id"),
+    ]:
+        for e in entries:
+            if e.get("status") == "draft" or e.get("status") == "template":
+                warn(f"{name}: {e.get(id_key, '?')} still in draft/template status")
+            if "[PENDING" in e.get("owner", ""):
+                warn(f"{name}: {e.get(id_key, '?')} has pending owner")
 
     # --- Report ---
     print(f"registry validation: {len(failures)} failure(s), {len(warnings)} note(s)")

@@ -629,6 +629,128 @@ def enforce_law_029_no_hidden_data(_item: AcquiredItem) -> list[EnforcementResul
     return results
 
 
+def enforce_law_010_context_independence(item: AcquiredItem) -> list[EnforcementResult]:
+    """LAW-010 (defined, EC-010): Context independence — item must carry context
+    for traceability and cross-domain validation.
+
+    Checks that item has explicit context with domain/scope.
+    """
+    results: list[EnforcementResult] = []
+    has_context = bool(item.context)
+    has_domain = has_context and "domain" in item.context
+    has_scope = has_context and "scope" in item.context
+
+    results.append(
+        EnforcementResult(
+            "LAW-010",
+            has_context and has_domain and has_scope,
+            ""
+            if (has_context and has_domain and has_scope)
+            else "Missing context, domain, or scope",
+        )
+    )
+    return results
+
+
+def enforce_law_020_reproducibility(item: AcquiredItem) -> list[EnforcementResult]:
+    """LAW-020 (defined, EC-020): Reproducibility — all pipeline/automated items
+    must include model_version, input_hash, and parameters.
+
+    Checks that reproducibility fields are present for applicable items.
+    """
+    results: list[EnforcementResult] = []
+
+    # Check if this is a pipeline/automated item (has context with domain=pipeline)
+    is_pipeline = (
+        item.context
+        and item.context.get("domain") == "pipeline"
+    )
+
+    if is_pipeline:
+        has_model_version = item.context.get("model_version") is not None
+        has_input_hash = item.context.get("input_hash") is not None
+        has_parameters = item.context.get("parameters") is not None
+
+        all_present = has_model_version and has_input_hash and has_parameters
+
+        results.append(
+            EnforcementResult(
+                "LAW-020",
+                all_present,
+                ""
+                if all_present
+                else "Missing reproducibility fields: "
+                + ", ".join(
+                    k
+                    for k, v in {
+                        "model_version": has_model_version,
+                        "input_hash": has_input_hash,
+                        "parameters": has_parameters,
+                    }.items()
+                    if not v
+                ),
+            )
+        )
+    else:
+        # Non-pipeline items: structural pass
+        results.append(
+            EnforcementResult(
+                "LAW-020",
+                True,
+                "Not a pipeline item — reproducibility not required",
+            )
+        )
+
+    return results
+
+
+def enforce_law_030_constitutional_halt(
+    gate_results: dict[str, GateEnforcementResult],
+    operation: str,
+    caller: str,
+) -> list[EnforcementResult]:
+    """LAW-030 (defined, EC-030): Constitutional halt — no operation proceeds
+    if any critical CACA gate fails.
+
+    Returns enforcement results (empty list on halt, pass result if all gates pass).
+    """
+    from .caca_gates import GateEnforcementResult
+
+    results: list[EnforcementResult] = []
+
+    all_passed = all(result.passed for result in gate_results.values())
+
+    if all_passed:
+        results.append(
+            EnforcementResult(
+                "LAW-030",
+                True,
+                "All gates passed — operation allowed",
+            )
+        )
+    else:
+        failed_gates = [gid for gid, r in gate_results.items() if not r.passed]
+        results.append(
+            EnforcementResult(
+                "LAW-030",
+                False,
+                f"Constitutional halt triggered by failed gates: {failed_gates}",
+                detail={"failed_gates": failed_gates, "operation": operation, "caller": caller},
+            )
+        )
+
+    return results
+
+
+def enforce_law_033_canonical_uniqueness(
+    element_id: str,
+    owners: list[str],
+) -> list[EnforcementResult]:
+    """LAW-033 (defined, EC-033): Canonical uniqueness — exactly one owner
+    per canonical element ID across all registries."""
+    return enforce_single_owner(element_id, owners)
+
+
 def enforce_law_030_self_containment() -> list[EnforcementResult]:
     """LAW-030 (defined, EC-030): Self-containment — no external side effects."""
     return [
@@ -728,17 +850,20 @@ def enforce_all(item: AcquiredItem) -> list[EnforcementResult]:
     results.extend(enforce_law_007_simulation_segregation(item.epistemic_status))
     results.extend(enforce_law_008_acquisition_governance(item))
     results.extend(enforce_traceability(item))
+    results.extend(enforce_law_010_context_independence(item))
     results.extend(enforce_law_012_unambiguous_expression(item))
     results.extend(enforce_law_013_transparency(item))
     results.extend(enforce_law_017_express_context(item))
     results.extend(enforce_law_018_context_independence(item))
     results.extend(enforce_law_019_no_false_completeness(item.epistemic_status))
+    results.extend(enforce_law_020_reproducibility(item))
     results.extend(enforce_law_021_no_hidden_assumptions(item))
     results.extend(enforce_law_022_data_protection())
     results.extend(enforce_law_027_autonomous_restraint())
     results.extend(enforce_law_028_sovereign_supervision())
     results.extend(enforce_law_029_no_hidden_data(item))
     results.extend(enforce_law_030_self_containment())
+    results.extend(enforce_law_033_canonical_uniqueness(item.id, [item.owner] if item.owner else []))
     return results
 
 

@@ -87,14 +87,14 @@ select = [
 ignore = []
 fixable = ["ALL"]
 unfixable = []
-per-file-ignores = {
-    "tests/fixtures/**" = ["T20"],
-    "tests/**" = ["magic-value-comparison", "no-self-use", "float-equality-comparison", "import-outside-top-level", "missing-whitespace-around-arithmetic-operator", "commented-out-code", "line-too-long"],
-    "src/ucies/models.py" = ["raise-vanilla-args"],
-    "src/ucies/gates.py" = ["raise-vanilla-args"],
-    "src/ucies/ujis_stub.py" = ["raise-vanilla-args", "no-self-use", "unused-method-argument", "no-explicit-stacklevel", "global-statement", "ambiguous-unicode-character-docstring", "literal-membership"],
-    "src/ucies/stores.py" = ["raise-vanilla-args", "global-statement", "no-self-use", "magic-value-comparison", "unused-variable"],
-}
+
+[tool.ruff.lint.per-file-ignores]
+"tests/fixtures/**" = ["T20"]
+"tests/**" = ["magic-value-comparison", "no-self-use", "float-equality-comparison", "import-outside-top-level", "missing-whitespace-around-arithmetic-operator", "commented-out-code", "line-too-long"]
+"src/ucies/models.py" = ["raise-vanilla-args"]
+"src/ucies/gates.py" = ["raise-vanilla-args"]
+"src/ucies/ujis_stub.py" = ["raise-vanilla-args", "no-self-use", "unused-method-argument", "no-explicit-stacklevel", "global-statement", "ambiguous-unicode-character-docstring", "literal-membership"]
+"src/ucies/stores.py" = ["raise-vanilla-args", "global-statement", "no-self-use", "magic-value-comparison", "unused-variable"]
 
 [tool.ruff.format]
 quote-style = "double"

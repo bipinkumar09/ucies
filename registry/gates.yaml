@@ -5,15 +5,15 @@ version: 1
 updated: 2026-12-05
 
 gates:
-  - { id: G01, name: Constitutional alignment, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
-  - { id: G02, name: Context assimilation, status: NOT_ASSESSED, owner: "[PENDING ISS-008]", blocked_by: ISS-021 }
-  - { id: G03, name: Ontology and semantic consistency, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
-  - { id: G04, name: Requirement completeness, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
-  - { id: G05, name: Canonical ownership, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
-  - { id: G06, name: Duplicate detection, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
-  - { id: G07, name: Responsibility and overlap resolution, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
-  - { id: G08, name: Dependency completeness, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
-  - { id: G09, name: Interface and integration completeness, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
+  - { id: G1, name: Constitutional alignment, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
+  - { id: G2, name: Context assimilation, status: NOT_ASSESSED, owner: "[PENDING ISS-008]", blocked_by: ISS-021 }
+  - { id: G3, name: Ontology and semantic consistency, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
+  - { id: G4, name: Requirement completeness, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
+  - { id: G5, name: Canonical ownership, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
+  - { id: G6, name: Duplicate detection, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
+  - { id: G7, name: Responsibility and overlap resolution, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
+  - { id: G8, name: Dependency completeness, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
+  - { id: G9, name: Interface and integration completeness, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
   - { id: G10, name: Data and knowledge integrity, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
   - { id: G11, name: Lifecycle and state completeness, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }
   - { id: G12, name: Security and privacy, status: NOT_ASSESSED, owner: "[PENDING ISS-008]" }

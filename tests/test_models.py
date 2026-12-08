@@ -477,8 +477,8 @@ class TestKnowledgeClaim:
         assert claim.state_history[1].from_state == "UNDER_ASSESSMENT"
 
     def test_all_12_states_in_transitions(self):
-        # VALID_KNOWLEDGE_STATES has 12 states, LEGAL_TRANSITIONS has additional terminal states
-        assert len(VALID_KNOWLEDGE_STATES) == 12
+        # VALID_KNOWLEDGE_STATES has 13 states (12 original + REJECTED), LEGAL_TRANSITIONS has all including terminal states
+        assert len(VALID_KNOWLEDGE_STATES) == 13
         # LEGAL_TRANSITIONS includes REJECTED, WITHDRAWN, NOT_APPLICABLE which are terminal
         for state in VALID_KNOWLEDGE_STATES:
             assert state in LEGAL_TRANSITIONS

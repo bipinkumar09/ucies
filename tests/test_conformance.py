@@ -7,25 +7,23 @@ import json
 import sys
 from pathlib import Path
 
-import pytest
-
 # Add scripts/ to path so we can import check_conformance
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 
 from check_conformance import (
     check_epistemic_status,
+    check_evidence,
+    check_gate,
     check_knowledge_state,
     check_memory_class,
-    check_gate,
-    check_evidence,
     check_ownership,
     validate_json_dir,
 )
 
-
 # ---------------------------------------------------------------------------
 # Epistemic status checks (LAW-003)
 # ---------------------------------------------------------------------------
+
 
 def test_valid_epistemic_status():
     item = {"id": "AIT-0001", "epistemic_status": "OBSERVED", "owner": "test"}

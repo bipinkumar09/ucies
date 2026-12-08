@@ -19,43 +19,23 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
+# Import canonical constants from the core package
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+from ucies.models import (
+    LEGAL_TRANSITIONS,
+    VALID_EPISTEMIC_STATUSES,
+    VALID_KNOWLEDGE_STATES,
+    MemoryClass,
+)
 
-# Import the 14 epistemic statuses and 12 knowledge states from the canonical source
-VALID_EPISTEMIC_STATUSES = {
-    "OBSERVED", "REPORTED", "RECORDED", "INFERRED", "HYPOTHESISED", "ASSUMED",
-    "SIMULATED", "EXPERIMENTALLY_VALIDATED", "INDEPENDENTLY_VERIFIED",
-    "DISPUTED", "UNKNOWN", "INACCESSIBLE", "UNOBSERVABLE", "INAPPLICABLE"
-}
-
-VALID_KNOWLEDGE_STATES = {
-    "NEWLY_ACQUIRED", "UNDER_ASSESSMENT", "VERIFIED", "DISPUTED",
-    "ACCEPTED_WITHIN_SCOPE", "CONTRADICTED", "DEPRECATED", "SUPERSEDED",
-    "EXPIRED", "RETRACTED", "WITHDRAWN", "NOT_APPLICABLE"
-}
-
-LEGAL_TRANSITIONS = {
-    "NEWLY_ACQUIRED": ["UNDER_ASSESSMENT"],
-    "UNDER_ASSESSMENT": ["VERIFIED", "DISPUTED", "REJECTED"],
-    "VERIFIED": ["ACCEPTED_WITHIN_SCOPE", "DISPUTED", "CONTRADICTED"],
-    "DISPUTED": ["UNDER_ASSESSMENT", "CONTRADICTED"],
-    "ACCEPTED_WITHIN_SCOPE": ["DEPRECATED", "CONTRADICTED"],
-    "CONTRADICTED": ["UNDER_ASSESSMENT"],
-    "DEPRECATED": ["SUPERSEDED", "WITHDRAWN"],
-    "SUPERSEDED": ["RETRACTED"],
-    "EXPIRED": ["RETRACTED"],
-    "RETRACTED": [],
-    "WITHDRAWN": [],
-    "REJECTED": []
-}
-
-VALID_MEMORY_CLASSES = {"MEM-W", "MEM-E", "MEM-K", "MEM-M", "MEM-D", "MEM-P", "MEM-U"}
+VALID_MEMORY_CLASSES = {c.value for c in MemoryClass}
 
 VALID_GATE_STATUSES = {"NOT_STARTED", "IN_PROGRESS", "PASSED", "BLOCKED", "EXPIRED"}
 
 
-def check_epistemic_status(item: Dict[str, Any]) -> List[str]:
+def check_epistemic_status(item: dict[str, Any]) -> list[str]:
     """Check that an acquired item has a valid epistemic status (LAW-003)."""
     errors = []
     status = item.get("epistemic_status")
@@ -66,7 +46,7 @@ def check_epistemic_status(item: Dict[str, Any]) -> List[str]:
     return errors
 
 
-def check_knowledge_state(claim: Dict[str, Any]) -> List[str]:
+def check_knowledge_state(claim: dict[str, Any]) -> list[str]:
     """Check that a knowledge claim has a valid state (LAW-015)."""
     errors = []
     state = claim.get("state")
@@ -77,18 +57,20 @@ def check_knowledge_state(claim: Dict[str, Any]) -> List[str]:
     return errors
 
 
-def check_knowledge_transition(claim: Dict[str, Any], new_state: str) -> List[str]:
+def check_knowledge_transition(claim: dict[str, Any], new_state: str) -> list[str]:
     """Check that a knowledge state transition is legal (LAW-015)."""
     errors = []
     current = claim.get("state")
     if current is None:
         return ["Missing current state"]
-    if new_state not in LEGAL_TRANSITIONS.get(current, []):
+    # LEGAL_TRANSITIONS values are frozensets; convert to list for membership test
+    allowed = list(LEGAL_TRANSITIONS.get(current, frozenset()))
+    if new_state not in allowed:
         errors.append(f"Illegal transition: {current} -> {new_state}")
     return errors
 
 
-def check_memory_class(record: Dict[str, Any]) -> List[str]:
+def check_memory_class(record: dict[str, Any]) -> list[str]:
     """Check that a memory record has a valid class (plan/09)."""
     errors = []
     mem_class = record.get("memory_class")
@@ -99,7 +81,7 @@ def check_memory_class(record: Dict[str, Any]) -> List[str]:
     return errors
 
 
-def check_gate(gate: Dict[str, Any]) -> List[str]:
+def check_gate(gate: dict[str, Any]) -> list[str]:
     """Check that a CACA gate has valid structure and status."""
     errors = []
     status = gate.get("status")
@@ -110,7 +92,7 @@ def check_gate(gate: Dict[str, Any]) -> List[str]:
     return errors
 
 
-def check_evidence(evidence: Dict[str, Any]) -> List[str]:
+def check_evidence(evidence: dict[str, Any]) -> list[str]:
     """Check that an evidence record has required fields (LAW-006)."""
     errors = []
     if not evidence.get("source"):
@@ -122,7 +104,7 @@ def check_evidence(evidence: Dict[str, Any]) -> List[str]:
     return errors
 
 
-def check_ownership(element: Dict[str, Any]) -> List[str]:
+def check_ownership(element: dict[str, Any]) -> list[str]:
     """Check that an element has exactly one owner (LAW-002)."""
     errors = []
     owner = element.get("owner")
@@ -131,9 +113,9 @@ def check_ownership(element: Dict[str, Any]) -> List[str]:
     return errors
 
 
-def validate_json_dir(path: Path) -> Tuple[int, List[str]]:
+def validate_json_dir(path: Path) -> tuple[int, list[str]]:
     """Validate all JSON files in a directory against UCIES rules."""
-    all_errors = []
+    all_errors: list[str] = []
 
     for json_file in sorted(path.glob("**/*.json")):
         try:
@@ -178,25 +160,24 @@ def validate_json_dir(path: Path) -> Tuple[int, List[str]]:
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("Usage: check_conformance.py <path-to-json-dir>")
-        print("Example: check_conformance.py ./implementations/my-impl/data/")
+        sys.stderr.write("Usage: check_conformance.py <path-to-json-dir>\n")
+        sys.stderr.write("Example: check_conformance.py ./implementations/my-impl/data/\n")
         return 2
 
     target_dir = Path(sys.argv[1])
     if not target_dir.is_dir():
-        print(f"Error: {target_dir} is not a directory")
+        sys.stderr.write(f"Error: {target_dir} is not a directory\n")
         return 2
 
     error_count, errors = validate_json_dir(target_dir)
 
     if error_count == 0:
-        print("✓ Conformance check passed: all files valid")
+        sys.stdout.write("✓ Conformance check passed: all files valid\n")
         return 0
-    else:
-        print(f"✗ Conformance check failed: {error_count} error(s)")
-        for err in errors:
-            print(f"  - {err}")
-        return 1
+    sys.stdout.write(f"✗ Conformance check failed: {error_count} error(s)\n")
+    for err in errors:
+        sys.stdout.write(f"  - {err}\n")
+    return 1
 
 
 if __name__ == "__main__":

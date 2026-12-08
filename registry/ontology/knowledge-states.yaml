@@ -1,22 +1,39 @@
 # Knowledge State Ontology seed (doc 02 §3.4, spec §10)
-# 12 states; every knowledge item must be in exactly one state.
+# 13 states; every knowledge item must be in exactly one state.
+# Aligned with models.py VALID_KNOWLEDGE_STATES and knowledge-state.schema.json
 
 version: 1
-updated: 2026-12-05
+updated: 2026-12-07
 
 states:
   - { id: NEWLY_ACQUIRED, name: Newly acquired }
   - { id: UNDER_ASSESSMENT, name: Under assessment }
   - { id: VERIFIED, name: Verified }
-  - { id: CONDITIONALLY_ACCEPTED, name: Conditionally accepted }
-  - { id: ACCEPTED_WITHIN_SCOPE, name: Accepted within scope }
   - { id: DISPUTED, name: Disputed }
-  - { id: REJECTED, name: Rejected }
-  - { id: QUARANTINED, name: Quarantined }
+  - { id: ACCEPTED_WITHIN_SCOPE, name: Accepted within scope }
+  - { id: CONTRADICTED, name: Contradicted }
+  - { id: DEPRECATED, name: Deprecated }
   - { id: SUPERSEDED, name: Superseded }
   - { id: EXPIRED, name: Expired }
   - { id: RETRACTED, name: Retracted }
   - { id: WITHDRAWN, name: Withdrawn }
+  - { id: REJECTED, name: Rejected }
+  - { id: NOT_APPLICABLE, name: Not applicable }
+
+# Legal transitions (source: models.py LEGAL_TRANSITIONS, knowledge-state.schema.json legal_transitions)
+# NEWLY_ACQUIRED -> UNDER_ASSESSMENT
+# UNDER_ASSESSMENT -> VERIFIED, DISPUTED, REJECTED
+# VERIFIED -> ACCEPTED_WITHIN_SCOPE, DISPUTED, CONTRADICTED
+# DISPUTED -> UNDER_ASSESSMENT, CONTRADICTED
+# ACCEPTED_WITHIN_SCOPE -> DEPRECATED, CONTRADICTED, EXPIRED
+# CONTRADICTED -> UNDER_ASSESSMENT
+# DEPRECATED -> SUPERSEDED, WITHDRAWN, EXPIRED
+# SUPERSEDED -> RETRACTED
+# EXPIRED -> RETRACTED
+# RETRACTED -> (terminal)
+# WITHDRAWN -> (terminal)
+# REJECTED -> (terminal)
+# NOT_APPLICABLE -> (terminal)
 
 # Transitions require: owner, contract, permission, validation method, audit record,
 # failure path (spec §8). Correction/withdrawal must not erase historical record (§10).

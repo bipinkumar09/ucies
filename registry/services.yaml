@@ -1,10 +1,67 @@
-# Service Family Registry seed (doc 02 §3.3)
-# 12 families required; framework-only until ISS-002 closes.
+# Service Family Registry (doc 02 §3.3, spec §12)
+# 12 service families (SVC-001..012) — framework only until ISS-002 closes.
+# Each implemented ONCE, exposed by governed contracts.
 
 version: 1
-updated: 2026-12-05
+updated: 2026-12-07
 status: framework-only
 blocked_by: ISS-002
 
-services: []
-# Placeholder: when ISS-002 closes, populate with 12 SVC families.
+services:
+  # Template (duplicate for SVC-001..SVC-012)
+  # - id: SVC-XXX
+  #   name: "[from spec Part II]"
+  #   description: "[one sentence; service purpose]"
+  #   owner: "[single owner per Rule 4 / LAW-033 — from ISS-008]"
+  #   capability_refs: [CAP-XXX, CAP-YYY]  # which capabilities this service implements
+  #   interface_contract: "IF-SVC-XXX"  # references contracts/interfaces/IF-SVC-XXX.schema.json
+  #   sli_targets:
+  #     latency_p50_ms: 100
+  #     latency_p99_ms: 500
+  #     availability: 99.9
+  #     error_rate: 0.001
+  #   authority_level_required: A3  # A3=service owner, A5=authorisation, A6=execution
+  #   status: draft  # draft | defined | implemented | tested | operational
+  #   created: "2026-12-07"
+  #   updated: "2026-12-07"
+
+  # Placeholder: when ISS-002 closes, populate with 12 SVC families
+  # Example (not real):
+  # - id: SVC-001
+  #   name: "Evidence Service"
+  #   description: "Manages evidence records with integrity enforcement (LAW-006)"
+  #   owner: "[PENDING ISS-008]"
+  #   capability_refs: [CAP-001, CAP-002]
+  #   interface_contract: "IF-SVC-001"
+  #   sli_targets:
+  #     latency_p50_ms: 50
+  #     latency_p99_ms: 200
+  #     availability: 99.95
+  #     error_rate: 0.0005
+  #   authority_level_required: A3
+  #   status: draft
+  #   created: "2026-12-07"
+  #   updated: "2026-12-07"
+
+  # Expected 12 families (from spec):
+  # SVC-001: Acquisition & Ingestion
+  # SVC-002: Evidence Management
+  # SVC-003: Knowledge Assessment
+  # SVC-004: Knowledge State Management
+  # SVC-005: Recommendation & Advisory
+  # SVC-006: Authorisation
+  # SVC-007: Execution
+  # SVC-008: Evolution & Adaptation
+  # SVC-009: Memory & Storage
+  # SVC-010: Audit & Provenance
+  # SVC-011: Domain Integration (UJIS)
+  # SVC-012: Governance & Policy
+
+# Validation (CI):
+# 1. Exactly 12 entries with IDs SVC-001..SVC-012
+# 2. Every entry has all template fields
+# 3. Owner is not [PENDING] at baseline
+# 4. capability_refs reference valid CAP-XXX IDs
+# 5. interface_contract references existing IF-SVC-XXX.schema.json
+# 6. authority_level_required in A0..A7
+# 7. SLI targets defined and measurable
