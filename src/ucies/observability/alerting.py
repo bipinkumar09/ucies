@@ -41,16 +41,24 @@ class AlertRule:
     def to_yaml(self) -> str:
         """Convert to PrometheusRule YAML format."""
         lines = [
-            f"  - alert: {self.name}",
-            f"    expr: {self.expr}",
-            f"    for: {self.for_duration}",
-            "    labels:",
+            f"        - alert: {self.name}",
+            f"          expr: {self.expr}",
+            f"          for: {self.for_duration}",
+            "          labels:",
         ]
         for k, v in {**{"severity": self.severity.value, "category": self.category.value}, **self.labels}.items():
-            lines.append(f"      {k}: {v}")
-        lines.append("    annotations:")
+            # Quote values that contain colons or special chars
+            if ":" in v or "{" in v or "}" in v or "|" in v:
+                lines.append(f'            {k}: "{v}"')
+            else:
+                lines.append(f"            {k}: {v}")
+        lines.append("          annotations:")
         for k, v in {**{"summary": self.summary, "description": self.description}, **self.annotations}.items():
-            lines.append(f"      {k}: {v}")
+            # Quote values that contain colons or special chars
+            if ":" in v or "{" in v or "}" in v or "|" in v:
+                lines.append(f'            {k}: "{v}"')
+            else:
+                lines.append(f"            {k}: {v}")
         return "\n".join(lines)
 
 
@@ -359,9 +367,6 @@ def generate_prometheus_rules_yaml() -> str:
         "    role: alert-rules",
         "spec:",
         "  groups:",
-        "    - name: ucies-constitutional",
-        "      interval: 30s",
-        "      rules:",
     ]
 
     # Group by category
