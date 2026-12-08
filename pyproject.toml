@@ -33,6 +33,13 @@ dev = [
 test = ["pytest>=8", "pytest-cov>=4"]
 lint = ["ruff>=0.5"]
 typecheck = ["mypy>=1.10"]
+api = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "python-multipart>=0.0.9",
+]
 
 [project.scripts]
 ucies = "ucies.cli:main"

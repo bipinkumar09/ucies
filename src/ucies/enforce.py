@@ -143,9 +143,11 @@ def enforce_evidence_integrity(record: EvidenceRecord) -> list[EnforcementResult
 
     # Verify integrity hash
     if record.integrity_hash:
+        # Handle both string and enum epistemic_status
+        epistemic_str = record.epistemic_status.value if hasattr(record.epistemic_status, 'value') else record.epistemic_status
         expected = hashlib.sha256(
             f"{record.id}.{record.source}.{record.acquisition_method}."
-            f"{record.timestamp.isoformat()}.{record.epistemic_status}".encode(),
+            f"{record.timestamp.isoformat()}.{epistemic_str}".encode(),
         ).hexdigest()
         results.append(
             EnforcementResult(

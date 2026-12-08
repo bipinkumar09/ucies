@@ -409,6 +409,25 @@ class EvidenceMemoryStore(BaseStore):
         )
         return computed == record.integrity_hash
 
+    def list_all(self) -> list[EvidenceRecord]:
+        """List all evidence records."""
+        rows = self._fetchall(
+            "SELECT * FROM evidence_memory ORDER BY timestamp",
+        )
+        return [
+            EvidenceRecord(
+                id=row["id"],
+                source=row["source"],
+                acquisition_method=row["acquisition_method"],
+                timestamp=datetime.fromisoformat(row["timestamp"]),
+                epistemic_status=row["epistemic_status"],
+                confidence=row["confidence"],
+                supersession_links=json.loads(row["supersession_links"]),
+                integrity_hash=row["integrity_hash"],
+            )
+            for row in rows
+        ]
+
     # Retention enforcement methods (MEM-E: permanent, lawful-deletion only, tombstone)
     def request_deletion(
         self, evidence_id: str, requester: str, reason: str, legal_basis: str

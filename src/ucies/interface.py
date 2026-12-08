@@ -315,6 +315,34 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         data = {"record": record.to_dict() if record else None}
         return InterfaceResult(True, enforcement, data, audit_id)
 
+    def evidence_list(
+        self,
+        caller_identity: str,
+    ) -> InterfaceResult:
+        """List all evidence records."""
+        enforcement = enforce_law_034_responsibility_separation(
+            MemoryClass.MEM_E, MemoryClass.MEM_E
+        )
+
+        ok, _failed = self._check_enforcement(enforcement)
+        if not ok:
+            return InterfaceResult(False, enforcement)
+
+        store = self.registry.get(MemoryClass.MEM_E)
+        records = store.list_all()  # type: ignore[attr-defined]
+
+        audit_id = self._record_audit(_AuditParams(
+            record_type="evidence",
+            record_id="LIST",
+            action="list",
+            caller_identity=caller_identity,
+            authorising_interface="governed_interface.evidence_list",
+            details={"count": len(records)},
+                ))
+
+        data = [r.to_dict() for r in records]
+        return InterfaceResult(True, enforcement, data, audit_id)
+
     def evidence_verify_integrity(
         self,
         evidence_id: str,
@@ -825,6 +853,43 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
                 ))
 
         return InterfaceResult(True, [], results, audit_id)
+
+    def halt_status(self) -> "ConstitutionalHalt":
+        """Get constitutional halt status."""
+        return get_constitutional_halt()
+
+    def halt_review(
+        self,
+        reviewer_identity: str,
+        decision: str,
+        reason: str,
+        caller_identity: str,
+    ) -> InterfaceResult:
+        """Review constitutional halt (LAW-036)."""
+        from ucies.enforce import request_review_lift
+
+        if decision not in ("GRANT", "DENY"):
+            return InterfaceResult(False, [], {"error": "Decision must be GRANT or DENY"})
+
+        # Request review lift
+        granted = request_review_lift(reviewer_identity, reason)
+
+        audit_id = self._record_audit(_AuditParams(
+            record_type="constitutional_halt",
+            record_id="REVIEW",
+            action=f"review_{decision.lower()}",
+            caller_identity=caller_identity,
+            authorising_interface="governed_interface.halt_review",
+            details={"reviewer": reviewer_identity, "decision": decision, "reason": reason},
+        ))
+
+        halt = get_constitutional_halt()
+        return InterfaceResult(
+            True,
+            [],
+            {"halted": halt.is_halted, "decision": decision, "reviewed_by": reviewer_identity},
+            audit_id,
+        )
 
 
 # Global instance
