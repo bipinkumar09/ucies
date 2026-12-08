@@ -54,6 +54,16 @@ from ucies.dpa import (
     get_dpa_service,
     DPAServiceConfig,
 )
+from ucies.legal import (
+    LegalExecutionItem,
+    LegalExecutionType,
+    LegalExecutionStatus,
+    LegalExecutionPriority,
+    LegalTrackingService,
+    get_legal_tracking_service,
+    ReminderScheduler,
+    get_reminder_scheduler,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -909,6 +919,333 @@ def dpa_onboarding_steps(ctx: Context) -> int:
     steps = service.get_onboarding_steps()
     print_json(steps)
     return 0
+
+
+# =========================================================================
+# Legal tracking commands
+# =========================================================================
+
+
+@cli.group()
+def legal() -> None:
+    """Legal execution tracking (patents, trademarks, CCATS, etc.)."""
+    pass
+
+
+@legal.command("list")
+@click.option("--status", type=click.Choice(["planning", "attorney_engaged", "drafting", "internal_review", "finalizing", "filed", "pending_examination", "office_action", "responding", "allowed", "registered", "abandoned", "rejected", "on_hold"]))
+@click.option("--type", "exec_type", type=click.Choice(["patent_provisional", "patent_non_provisional", "patent_ep", "patent_international", "trademark_us", "trademark_eu", "trademark_international", "ccats_classification", "export_license", "copyright_registration"]))
+@click.option("--priority", type=click.Choice(["critical", "high", "medium", "low"]))
+@click.option("--owner")
+@click.option("--assignee")
+@click.option("--include-completed/--no-include-completed", default=False)
+@click.pass_context
+def legal_list(
+    ctx: Context,
+    status: str | None,
+    exec_type: str | None,
+    priority: str | None,
+    owner: str | None,
+    assignee: str | None,
+    include_completed: bool,
+) -> int:
+    """List legal execution items."""
+    service = get_legal_tracking_service()
+
+    items = service.list_items(
+        status=LegalExecutionStatus(status) if status else None,
+        execution_type=LegalExecutionType(exec_type) if exec_type else None,
+        priority=LegalExecutionPriority(priority) if priority else None,
+        owner=owner,
+        assignee=assignee,
+        include_completed=include_completed,
+    )
+
+    print_json([{
+        "item_id": item.item_id,
+        "title": item.title,
+        "type": item.execution_type.value,
+        "status": item.status.value,
+        "priority": item.priority.value,
+        "owner": item.owner,
+        "assignee": item.assignee,
+        "target_filing_date": item.target_filing_date.isoformat() if item.target_filing_date else None,
+        "next_action": item.next_action_description,
+        "next_action_date": item.next_action_date.isoformat() if item.next_action_date else None,
+        "days_until_next_action": item.days_until_next_action(),
+        "overdue": item.is_overdue(),
+        "estimated_cost": item.estimated_cost,
+        "actual_cost": item.actual_cost,
+        "tags": item.tags,
+    } for item in items])
+    return 0
+
+
+@legal.command("get")
+@click.argument("item_id")
+@click.pass_context
+def legal_get(ctx: Context, item_id: str) -> int:
+    """Get details of a legal execution item."""
+    service = get_legal_tracking_service()
+    item = service.get_item(item_id)
+    if not item:
+        click.echo(f"Legal item {item_id} not found", err=True)
+        return 1
+
+    print_json({
+        "item_id": item.item_id,
+        "title": item.title,
+        "description": item.description,
+        "type": item.execution_type.value,
+        "status": item.status.value,
+        "priority": item.priority.value,
+        "owner": item.owner,
+        "assignee": item.assignee,
+        "attorney": {
+            "firm_name": item.attorney.firm_name,
+            "attorney_name": item.attorney.attorney_name,
+            "email": item.attorney.email,
+            "phone": item.attorney.phone,
+            "engagement_letter_date": item.attorney.engagement_letter_date.isoformat() if item.attorney.engagement_letter_date else None,
+            "billing_rate": item.attorney.billing_rate,
+            "retainer_paid": item.attorney.retainer_paid,
+            "retainer_amount": item.attorney.retainer_amount,
+        },
+        "filing": {
+            "application_number": item.filing.application_number,
+            "filing_date": item.filing.filing_date.isoformat() if item.filing.filing_date else None,
+            "authority": item.filing.authority,
+            "docket_number": item.filing.docket_number,
+            "examiner_name": item.filing.examiner_name,
+            "publication_date": item.filing.publication_date.isoformat() if item.filing.publication_date else None,
+            "grant_date": item.filing.grant_date.isoformat() if item.filing.grant_date else None,
+            "registration_number": item.filing.registration_number,
+        },
+        "target_filing_date": item.target_filing_date.isoformat() if item.target_filing_date else None,
+        "actual_filing_date": item.actual_filing_date.isoformat() if item.actual_filing_date else None,
+        "estimated_completion": item.estimated_completion.isoformat() if item.estimated_completion else None,
+        "actual_completion": item.actual_completion.isoformat() if item.actual_completion else None,
+        "next_action_description": item.next_action_description,
+        "next_action_date": item.next_action_date.isoformat() if item.next_action_date else None,
+        "response_deadline": item.response_deadline.isoformat() if item.response_deadline else None,
+        "estimated_cost": item.estimated_cost,
+        "actual_cost": item.actual_cost,
+        "budget_approved": item.budget_approved,
+        "budget_approval_date": item.budget_approval_date.isoformat() if item.budget_approval_date else None,
+        "invoices": item.invoices,
+        "depends_on": item.depends_on,
+        "blocks": item.blocks,
+        "document_paths": item.document_paths,
+        "tags": item.tags,
+        "created_at": item.created_at.isoformat(),
+        "updated_at": item.updated_at.isoformat(),
+        "created_by": item.created_by,
+        "last_modified_by": item.last_modified_by,
+        "days_until_next_action": item.days_until_next_action(),
+        "overdue": item.is_overdue(),
+    })
+    return 0
+
+
+@legal.command("create")
+@click.option("--type", "exec_type", type=click.Choice(["patent_provisional", "patent_non_provisional", "patent_ep", "patent_international", "trademark_us", "trademark_eu", "trademark_international", "ccats_classification", "export_license", "copyright_registration"]), required=True)
+@click.option("--title", required=True)
+@click.option("--description", required=True)
+@click.option("--priority", type=click.Choice(["critical", "high", "medium", "low"]), default="medium")
+@click.option("--owner", default="")
+@click.option("--assignee", default="")
+@click.option("--target-filing-date", help="ISO format date")
+@click.option("--estimated-cost", type=float, default=0.0)
+@click.option("--tags", multiple=True)
+@click.option("--created-by", default="cli")
+@click.pass_context
+def legal_create(
+    ctx: Context,
+    exec_type: str,
+    title: str,
+    description: str,
+    priority: str,
+    owner: str,
+    assignee: str,
+    target_filing_date: str | None,
+    estimated_cost: float,
+    tags: tuple[str, ...],
+    created_by: str,
+) -> int:
+    """Create a new legal execution item."""
+    service = get_legal_tracking_service()
+
+    target_date = None
+    if target_filing_date:
+        from datetime import datetime
+        target_date = datetime.fromisoformat(target_filing_date)
+
+    item = service.create_item(
+        execution_type=LegalExecutionType(exec_type),
+        title=title,
+        description=description,
+        priority=LegalExecutionPriority(priority),
+        owner=owner,
+        assignee=assignee,
+        target_filing_date=target_date,
+        estimated_cost=estimated_cost,
+        tags=list(tags),
+        created_by=created_by,
+    )
+
+    print_json({
+        "item_id": item.item_id,
+        "title": item.title,
+        "type": item.execution_type.value,
+        "status": item.status.value,
+    })
+    return 0
+
+
+@legal.command("update-status")
+@click.argument("item_id")
+@click.argument("status", type=click.Choice(["planning", "attorney_engaged", "drafting", "internal_review", "finalizing", "filed", "pending_examination", "office_action", "responding", "allowed", "registered", "abandoned", "rejected", "on_hold"]))
+@click.option("--modified-by", default="cli")
+@click.pass_context
+def legal_update_status(ctx: Context, item_id: str, status: str, modified_by: str) -> int:
+    """Update legal item status."""
+    service = get_legal_tracking_service()
+    item = service.update_status(item_id, LegalExecutionStatus(status), modified_by)
+    print_json({
+        "item_id": item.item_id,
+        "title": item.title,
+        "status": item.status.value,
+        "updated_at": item.updated_at.isoformat(),
+    })
+    return 0
+
+
+@legal.command("set-next-action")
+@click.argument("item_id")
+@click.argument("description")
+@click.argument("due_date")
+@click.option("--modified-by", default="cli")
+@click.pass_context
+def legal_set_next_action(ctx: Context, item_id: str, description: str, due_date: str, modified_by: str) -> int:
+    """Set next action for a legal item."""
+    from datetime import datetime
+    service = get_legal_tracking_service()
+    due = datetime.fromisoformat(due_date)
+    item = service.set_next_action(item_id, description, due, modified_by)
+    print_json({
+        "item_id": item.item_id,
+        "title": item.title,
+        "next_action": item.next_action_description,
+        "next_action_date": item.next_action_date.isoformat() if item.next_action_date else None,
+    })
+    return 0
+
+
+@legal.command("add-invoice")
+@click.argument("item_id")
+@click.argument("amount", type=float)
+@click.argument("date")
+@click.argument("description")
+@click.option("--invoice-number", default="")
+@click.pass_context
+def legal_add_invoice(ctx: Context, item_id: str, amount: float, date: str, description: str, invoice_number: str) -> int:
+    """Add invoice to legal item."""
+    from datetime import datetime
+    service = get_legal_tracking_service()
+    item = service.add_invoice(item_id, amount, datetime.fromisoformat(date), description, invoice_number)
+    print_json({
+        "item_id": item.item_id,
+        "title": item.title,
+        "actual_cost": item.actual_cost,
+    })
+    return 0
+
+
+@legal.command("add-document")
+@click.argument("item_id")
+@click.argument("document_path")
+@click.pass_context
+def legal_add_document(ctx: Context, item_id: str, document_path: str) -> int:
+    """Add document path to legal item."""
+    service = get_legal_tracking_service()
+    item = service.add_document(item_id, document_path)
+    print_json({
+        "item_id": item.item_id,
+        "title": item.title,
+        "documents": item.document_paths,
+    })
+    return 0
+
+
+@legal.command("dashboard")
+@click.pass_context
+def legal_dashboard(ctx: Context) -> int:
+    """Show legal execution dashboard."""
+    service = get_legal_tracking_service()
+    dashboard = service.get_dashboard_data()
+    print_json(dashboard)
+    return 0
+
+
+@legal.command("timeline")
+@click.argument("item_id")
+@click.pass_context
+def legal_timeline(ctx: Context, item_id: str) -> int:
+    """Get timeline for a legal item."""
+    service = get_legal_tracking_service()
+    timeline = service.get_item_timeline(item_id)
+    print_json(timeline)
+    return 0
+
+
+@legal.command("export")
+@click.option("--format", type=click.Choice(["json", "csv"]), default="json")
+@click.option("--output", type=click.Path(), help="Output file path")
+@click.pass_context
+def legal_export(ctx: Context, format: str, output: str | None) -> int:
+    """Export all legal items."""
+    service = get_legal_tracking_service()
+    data = service.export_items(format)
+    if output:
+        from pathlib import Path
+        Path(output).write_text(data)
+        click.echo(f"Exported to {output}")
+    else:
+        click.echo(data)
+    return 0
+
+
+@legal.command("check-reminders")
+@click.pass_context
+def legal_check_reminders(ctx: Context) -> int:
+    """Check and send due reminders (run via cron)."""
+    scheduler = get_reminder_scheduler()
+    results = scheduler.check_and_send_reminders()
+    print_json(results)
+    return 0
+
+
+@legal.command("reminder-schedule")
+@click.pass_context
+def legal_reminder_schedule(ctx: Context) -> int:
+    """Show upcoming reminder schedule."""
+    scheduler = get_reminder_scheduler()
+    schedule = scheduler.get_reminder_schedule()
+    print_json(schedule)
+    return 0
+
+
+@legal.command("send-reminder")
+@click.argument("item_id")
+@click.option("--message", default="")
+@click.option("--recipients", multiple=True)
+@click.pass_context
+def legal_send_reminder(ctx: Context, item_id: str, message: str, recipients: tuple[str, ...]) -> int:
+    """Send manual reminder for an item."""
+    scheduler = get_reminder_scheduler()
+    success = scheduler.send_manual_reminder(item_id, message, list(recipients) if recipients else None)
+    print_json({"success": success})
+    return 0 if success else 1
 
 
 def main() -> int:

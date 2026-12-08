@@ -100,6 +100,24 @@ export const api = {
     halt: () => apiClient.get('/metrics/halt'),
     retention: () => apiClient.get('/metrics/retention'),
   },
+
+  legal: {
+    list: (params?: any) => apiClient.get('/legal', { params }),
+    get: (id: string) => apiClient.get(`/legal/${id}`),
+    create: (data: any) => apiClient.post('/legal', data),
+    updateStatus: (id: string, status: string) => apiClient.patch(`/legal/${id}/status`, { status }),
+    setNextAction: (id: string, description: string, dueDate: string) =>
+      apiClient.patch(`/legal/${id}/next-action`, { description, dueDate }),
+    addInvoice: (id: string, data: any) => apiClient.post(`/legal/${id}/invoices`, data),
+    addDocument: (id: string, documentPath: string) => apiClient.post(`/legal/${id}/documents`, { documentPath }),
+    dashboard: () => apiClient.get('/legal/dashboard'),
+    timeline: (id: string) => apiClient.get(`/legal/${id}/timeline`),
+    export: (format: string) => apiClient.get('/legal/export', { params: { format }, responseType: 'blob' }),
+    checkReminders: () => apiClient.post('/legal/check-reminders'),
+    reminderSchedule: () => apiClient.get('/legal/reminder-schedule'),
+    sendReminder: (id: string, message: string, recipients?: string[]) =>
+      apiClient.post(`/legal/${id}/reminder`, { message, recipients }),
+  },
 }
 
 export default apiClient
