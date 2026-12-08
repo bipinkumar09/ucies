@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ucies-grafana-dashboards
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  ucies-overview.json: |
+{{- .Files.Get "grafana/ucies-overview.json" | indent 4 }}
+  ucies-gates.json: |
+{{- .Files.Get "grafana/ucies-gates.json" | indent 4 }}

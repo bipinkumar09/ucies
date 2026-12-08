@@ -1,0 +1,68 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ucies-api
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    app.kubernetes.io/component: api
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ucies-api
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "configmaps", "secrets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ucies-api
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+subjects:
+  - kind: ServiceAccount
+    name: ucies-api
+    namespace: ucies
+roleRef:
+  kind: Role
+  name: ucies-api
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ucies-metrics-reader
+  labels:
+    app.kubernetes.io/name: ucies
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "nodes/metrics", "pods", "pods/metrics"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ucies-metrics-reader
+  labels:
+    app.kubernetes.io/name: ucies
+subjects:
+  - kind: ServiceAccount
+    name: ucies-api
+    namespace: ucies
+roleRef:
+  kind: ClusterRole
+  name: ucies-metrics-reader
+  apiGroup: rbac.authorization.k8s.io

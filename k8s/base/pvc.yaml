@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ucies-data-evidence
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    memory-class: evidence
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ucies-data-knowledge
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    memory-class: knowledge
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ucies-data-decisions
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    memory-class: decisions
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ucies-data-models
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    memory-class: models
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ucies-data-processes
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    memory-class: processes
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ucies-data-domain
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    memory-class: domain
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: fast-ssd
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ucies-data-working
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    memory-class: working
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: fast-ssd

@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ucies
+  labels:
+    name: ucies
+    app.kubernetes.io/name: ucies
+    app.kubernetes.io/part-of: ucies-omega-infinity

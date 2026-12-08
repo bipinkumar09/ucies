@@ -1,0 +1,158 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ucies-api
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    app.kubernetes.io/component: api
+    app.kubernetes.io/version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ucies
+      app.kubernetes.io/component: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ucies
+        app.kubernetes.io/component: api
+        app.kubernetes.io/version: "1.0.0"
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9090"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: ucies-api
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ucies-api
+          image: ucies/api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+            - name: metrics
+              containerPort: 9090
+              protocol: TCP
+          env:
+            - name: UCIES_ENVIRONMENT
+              value: "production"
+            - name: UCIES_LOG_LEVEL
+              value: "INFO"
+            - name: UCIES_LOG_FORMAT
+              value: "json"
+            - name: UCIES_DATABASE_EVIDENCE_PATH
+              value: "/data/evidence/evidence.db"
+            - name: UCIES_DATABASE_KNOWLEDGE_PATH
+              value: "/data/knowledge/knowledge.db"
+            - name: UCIES_DATABASE_DECISIONS_PATH
+              value: "/data/decisions/decisions.db"
+            - name: UCIES_DATABASE_MODELS_PATH
+              value: "/data/models/models.db"
+            - name: UCIES_DATABASE_PROCESSES_PATH
+              value: "/data/processes/processes.db"
+            - name: UCIES_DATABASE_DOMAIN_PATH
+              value: "/data/domain/domain.db"
+            - name: UCIES_DATABASE_WORKING_PATH
+              value: "/data/working/working.db"
+            - name: UCIES_METRICS_ENABLED
+              value: "true"
+            - name: UCIES_OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://otel-collector:4317"
+            - name: UCIES_OTEL_SERVICE_NAME
+              value: "ucies-api"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          volumeMounts:
+            - name: data-evidence
+              mountPath: /data/evidence
+            - name: data-knowledge
+              mountPath: /data/knowledge
+            - name: data-decisions
+              mountPath: /data/decisions
+            - name: data-models
+              mountPath: /data/models
+            - name: data-processes
+              mountPath: /data/processes
+            - name: data-domain
+              mountPath: /data/domain
+            - name: data-working
+              mountPath: /data/working
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+      volumes:
+        - name: data-evidence
+          persistentVolumeClaim:
+            claimName: ucies-data-evidence
+        - name: data-knowledge
+          persistentVolumeClaim:
+            claimName: ucies-data-knowledge
+        - name: data-decisions
+          persistentVolumeClaim:
+            claimName: ucies-data-decisions
+        - name: data-models
+          persistentVolumeClaim:
+            claimName: ucies-data-models
+        - name: data-processes
+          persistentVolumeClaim:
+            claimName: ucies-data-processes
+        - name: data-domain
+          persistentVolumeClaim:
+            claimName: ucies-data-domain
+        - name: data-working
+          persistentVolumeClaim:
+            claimName: ucies-data-working
+        - name: tmp
+          emptyDir:
+            sizeLimit: 500Mi
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app.kubernetes.io/component
+                      operator: In
+                      values:
+                        - api
+                topologyKey: kubernetes.io/hostname
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: api

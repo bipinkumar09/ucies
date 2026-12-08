@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  ucies-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./src:/app/src:ro
+      - ./registry:/app/registry:ro
+      - ./contracts:/app/contracts:ro
+    environment:
+      - UCIES_DATA_DIR=/app/data
+      - UCIES_LOG_LEVEL=INFO
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ucies; print('OK')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  ucies-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - ./data:/app/data
+    environment:
+      - UCIES_DATA_DIR=/app/data
+      - UCIES_LOG_LEVEL=DEBUG
+      - PYTHONUNBUFFERED=1
+    command: ["python", "-m", "pytest", "tests/", "-v"]
+    profiles:
+      - dev
+
+networks:
+  default:
+    name: ucies-network

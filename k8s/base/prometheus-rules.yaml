@@ -1,0 +1,246 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ucies-alerts
+  namespace: ucies
+  labels:
+    app.kubernetes.io/name: ucies
+    prometheus: k8s
+    role: alert-rules
+spec:
+  groups:
+    - name: ucies-constitutional
+      interval: 30s
+      rules:
+    - name: ucies-constitutional
+      interval: 30s
+      rules:
+  - alert: UCIESConstitutionalHaltActive
+    expr: ucies_constitutional_halt_active == 1
+    for: 0s
+    labels:
+      severity: critical
+      category: constitutional
+      runbook: constitutional-halt-response
+      escalation: immediate
+    annotations:
+      summary: Constitutional halt active for assessment {{ $labels.assessment_id }}
+      description: LAW-030 triggered constitutional halt. Assessment {{ $labels.assessment_id }} ({{ $labels.assessment_type }}) halted due to: {{ $labels.error_type }}. All operations suspended pending A5+ review (LAW-036).
+  - alert: UCIESConstitutionalHaltRate
+    expr: rate(ucies_constitutional_halts_total[5m]) > 0.1
+    for: 1m
+    labels:
+      severity: critical
+      category: constitutional
+      runbook: constitutional-halt-rate
+      escalation: immediate
+    annotations:
+      summary: High rate of constitutional halts detected
+      description: Constitutional halts occurring at {{ $value | humanizeRate }}/s. This indicates systemic governance failures requiring immediate investigation.
+  - alert: UCIESCriticalGateFailureRate
+    expr: rate(ucies_gate_evaluations_total{result="failed",gate_id=~"G1|G5|G6|G7|G11|G14|G15|G16"}[5m]) > 0.05
+    for: 2m
+    labels:
+      severity: critical
+      category: constitutional
+      runbook: critical-gate-failures
+      escalation: immediate
+    annotations:
+      summary: High critical gate failure rate
+      description: Critical gates (G1, G5, G6, G7, G11, G14, G15, G16) failing at {{ $value | humanizeRate }}/s. Constitutional compliance at risk.
+  - alert: UCIESLawViolationTrend
+    expr: rate(ucies_law_enforcements_total{result="failed"}[1h]) > 0.1
+    for: 30m
+    labels:
+      severity: info
+      category: constitutional
+      runbook: law-violations
+    annotations:
+      summary: Increasing law violation trend
+      description: Law enforcement failures at {{ $value | humanizeRate }}/min. Law {{ $labels.law_id }} showing violations.
+    - name: ucies-availability
+      interval: 30s
+      rules:
+  - alert: UCIESApiDown
+    expr: up{job="ucies-api"} == 0
+    for: 1m
+    labels:
+      severity: warning
+      category: availability
+      runbook: api-down
+    annotations:
+      summary: UCIES API instance down
+      description: UCIES API pod {{ $labels.pod }} has been down for 1 minute.
+  - alert: UCIESApiHighErrorRate
+    expr: rate(ucies_http_requests_total{status_code=~"5.."}[5m]) > 0.05
+    for: 2m
+    labels:
+      severity: warning
+      category: availability
+      runbook: api-high-errors
+    annotations:
+      summary: High API error rate (5xx)
+      description: API returning {{ $value | humanizePercentage }} 5xx errors. Check logs and dependencies.
+    - name: ucies-performance
+      interval: 30s
+      rules:
+  - alert: UCIESApiHighLatency
+    expr: histogram_quantile(0.95, rate(ucies_http_request_duration_seconds_bucket[5m])) > 2
+    for: 5m
+    labels:
+      severity: warning
+      category: performance
+      runbook: api-high-latency
+    annotations:
+      summary: High API latency (p95 > 2s)
+      description: API p95 latency is {{ $value | humanizeDuration }}. Investigate slow endpoints.
+    - name: ucies-capacity
+      interval: 30s
+      rules:
+  - alert: UCIESHighMemoryUsage
+    expr: (container_memory_usage_bytes{pod=~"ucies-api-.*"} / container_spec_memory_limit_bytes{pod=~"ucies-api-.*"}) > 0.85
+    for: 10m
+    labels:
+      severity: info
+      category: capacity
+      runbook: high-memory
+    annotations:
+      summary: High memory usage on UCIES API
+      description: Pod {{ $labels.pod }} memory usage at {{ $value | humanizePercentage }} of limit.
+  - alert: UCIESHighCPUUsage
+    expr: (rate(container_cpu_usage_seconds_total{pod=~"ucies-api-.*"}[5m]) / container_spec_cpu_quota{pod=~"ucies-api-.*"} * container_spec_cpu_period{pod=~"ucies-api-.*"}) > 0.85
+    for: 15m
+    labels:
+      severity: info
+      category: capacity
+      runbook: high-cpu
+    annotations:
+      summary: High CPU usage on UCIES API
+      description: Pod {{ $labels.pod }} CPU usage at {{ $value | humanizePercentage }} of limit.
+  - alert: UCIESDatabaseSizeGrowth
+    expr: rate(ucies_database_size_bytes[1h]) > 100000000
+    for: 30m
+    labels:
+      severity: info
+      category: capacity
+      runbook: database-growth
+    annotations:
+      summary: Rapid database growth detected
+      description: Database {{ $labels.memory_class }} growing at {{ $value | humanize }}/h. Check for evidence accumulation.
+  - alert: UCIESDiskSpaceLow
+    expr: (kubelet_volume_stats_available_bytes{persistentvolumeclaim=~"ucies-data-.*"} / kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~"ucies-data-.*"}) < 0.15
+    for: 5m
+    labels:
+      severity: warning
+      category: capacity
+      runbook: disk-space-low
+    annotations:
+      summary: Low disk space on UCIES PVC
+      description: PVC {{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free space remaining.
+    - name: ucies-operational
+      interval: 30s
+      rules:
+  - alert: UCIESReviewTimeoutCritical
+    expr: rate(ucies_review_timeouts_total{priority="CONSTITUTIONAL"}[10m]) > 0
+    for: 0s
+    labels:
+      severity: warning
+      category: operational
+      runbook: review-timeout-constitutional
+      escalation: A7
+    annotations:
+      summary: Constitutional priority review timeout
+      description: A CONSTITUTIONAL priority review has timed out. This requires immediate A7 escalation per LAW-036. Review {{ $labels.review_id }} for assessment {{ $labels.assessment_id }}.
+  - alert: UCIESReviewTimeoutHigh
+    expr: rate(ucies_review_timeouts_total{priority="HIGH"}[15m]) > 0.1
+    for: 5m
+    labels:
+      severity: warning
+      category: operational
+      runbook: review-timeout-high
+    annotations:
+      summary: High priority review timeouts
+      description: HIGH priority reviews timing out at {{ $value | humanizeRate }}/min. Reviewer capacity may be insufficient.
+  - alert: UCIESReviewBacklog
+    expr: ucies_reviews_total{review_status="PENDING"} > 10
+    for: 10m
+    labels:
+      severity: warning
+      category: operational
+      runbook: review-backlog
+    annotations:
+      summary: Review backlog building
+      description: {{ $value }} reviews pending assignment. Consider adding reviewers or escalating.
+  - alert: UCIESReviewEscalationRate
+    expr: rate(ucies_review_escalations_total[15m]) > 0.05
+    for: 5m
+    labels:
+      severity: warning
+      category: operational
+      runbook: review-escalations
+    annotations:
+      summary: High review escalation rate
+      description: Reviews escalating at {{ $value | humanizeRate }}/min. Reviewer authority gaps detected.
+  - alert: UCIESRemediationOverdue
+    expr: ucies_remediation_plans_total{remediation_status="IN_PROGRESS"} and (time() - ucies_remediation_plan_started_timestamp) > 86400
+    for: 0s
+    labels:
+      severity: warning
+      category: operational
+      runbook: remediation-overdue
+    annotations:
+      summary: Remediation plan overdue
+      description: Remediation plan {{ $labels.plan_id }} for assessment {{ $labels.assessment_id }} has been in progress for >24h without completion.
+  - alert: UCIESRemediationFailureRate
+    expr: rate(ucies_remediation_verifications_total{result="failed"}[1h]) > 0.1
+    for: 10m
+    labels:
+      severity: warning
+      category: operational
+      runbook: remediation-failures
+    annotations:
+      summary: High remediation verification failure rate
+      description: Remediation verifications failing at {{ $value | humanizeRate }}/min. Root cause analysis needed.
+  - alert: UCIESAssessmentFailureRate
+    expr: rate(ucies_assessments_total{result="failed"}[15m]) > 0.1
+    for: 10m
+    labels:
+      severity: info
+      category: operational
+      runbook: assessment-failures
+    annotations:
+      summary: High assessment failure rate
+      description: Assessments failing at {{ $value | humanizeRate }}/min. Type: {{ $labels.assessment_type }}.
+    - name: ucies-data_quality
+      interval: 30s
+      rules:
+  - alert: UCIESCrossDomainValidationFailures
+    expr: rate(ucies_cross_domain_validations_total{result="failed"}[15m]) > 0.02
+    for: 10m
+    labels:
+      severity: info
+      category: data_quality
+      runbook: cross-domain-failures
+    annotations:
+      summary: Cross-domain validation failures
+      description: Cross-domain validations failing at {{ $value | humanizeRate }}/min. Domain alignment issues detected.
+  - alert: UCIESEvidencePackageFailures
+    expr: rate(ucies_evidence_packages_total{result="failed"}[15m]) > 0.01
+    for: 10m
+    labels:
+      severity: info
+      category: data_quality
+      runbook: evidence-package-failures
+    annotations:
+      summary: Evidence package creation failures
+      description: Evidence packages failing at {{ $value | humanizeRate }}/min. Check evidence integrity.
+  - alert: UCIESDatabaseOperationErrors
+    expr: rate(ucies_database_operations_total{result="failed"}[5m]) > 0.01
+    for: 5m
+    labels:
+      severity: info
+      category: data_quality
+      runbook: database-errors
+    annotations:
+      summary: Database operation errors
+      description: Database operations failing at {{ $value | humanizeRate }}/min on {{ $labels.memory_class }}.

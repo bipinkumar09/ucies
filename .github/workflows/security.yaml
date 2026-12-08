@@ -1,0 +1,313 @@
+name: Security Hardening
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 2 * * 1'  # Weekly on Monday 2 AM
+
+jobs:
+  # ========================================================================
+  # Base Image Security Scan
+  # ========================================================================
+  base-image-scan:
+    name: Base Image Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build base image for scanning
+        run: |
+          docker build --target builder -t ucies-base:scan .
+
+      - name: Run Trivy on base image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ucies-base:scan
+          format: sarif
+          output: trivy-base.sarif
+          severity: CRITICAL,HIGH,MEDIUM
+
+      - name: Upload base image scan results
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-base.sarif
+          category: base-image
+
+  # ========================================================================
+  # Runtime Security Scan
+  # ========================================================================
+  runtime-scan:
+    name: Runtime Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build runtime image
+        run: |
+          docker build --target runtime -t ucies-runtime:scan .
+
+      - name: Run Trivy on runtime image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ucies-runtime:scan
+          format: sarif
+          output: trivy-runtime.sarif
+          severity: CRITICAL,HIGH
+
+      - name: Upload runtime scan results
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-runtime.sarif
+          category: runtime-image
+
+  # ========================================================================
+  # Kubernetes Manifest Security (KubeLinter, KubeScore, Polaris)
+  # ========================================================================
+  k8s-security:
+    name: Kubernetes Security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install kube-linter
+        run: |
+          curl -sLo kube-linter.tar.gz https://github.com/stackrox/kube-linter/releases/download/v0.6.6/kube-linter-linux.tar.gz
+          tar xzf kube-linter.tar.gz
+          sudo mv kube-linter /usr/local/bin/
+
+      - name: Run kube-linter
+        run: |
+          kube-linter lint k8s/ --format json > kube-linter-report.json || true
+
+      - name: Upload kube-linter report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kube-linter-report
+          path: kube-linter-report.json
+
+      - name: Install kube-score
+        run: |
+          curl -sLo kube-score.tar.gz https://github.com/zegl/kube-score/releases/download/v1.17.0/kube-score_1.17.0_linux_amd64.tar.gz
+          tar xzf kube-score.tar.gz
+          sudo mv kube-score /usr/local/bin/
+
+      - name: Run kube-score
+        run: |
+          kube-score score k8s/base/*.yaml --output-format json > kube-score-report.json || true
+
+      - name: Upload kube-score report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kube-score-report
+          path: kube-score-report.json
+
+  # ========================================================================
+  # Network Policy Validation
+  # ========================================================================
+  network-policy-validation:
+    name: Network Policy Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate network policies
+        run: |
+          # Check that all deployments have corresponding network policies
+          for deployment in k8s/base/deployment.yaml; do
+            if grep -q "kind: Deployment" "$deployment"; then
+              app=$(grep "app.kubernetes.io/name:" "$deployment" | head -1 | awk '{print $2}')
+              component=$(grep "app.kubernetes.io/component:" "$deployment" | head -1 | awk '{print $2}')
+              echo "Checking NetworkPolicy for $app/$component"
+              if ! grep -r "app.kubernetes.io/name: $app" k8s/base/networkpolicy.yaml | grep -q "app.kubernetes.io/component: $component"; then
+                echo "WARNING: No NetworkPolicy found for $app/$component"
+              fi
+            fi
+          done
+
+  # ========================================================================
+  # RBAC Validation
+  # ========================================================================
+  rbac-validation:
+    name: RBAC Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install rbac-tool
+        run: |
+          curl -sLo rbac-tool.tar.gz https://github.com/fairwindsops/rbac-tool/releases/download/v0.14.0/rbac-tool_0.14.0_Linux_x86_64.tar.gz
+          tar xzf rbac-tool.tar.gz
+          sudo mv rbac-tool /usr/local/bin/
+
+      - name: Validate RBAC
+        run: |
+          rbac-tool lookup --manifests k8s/base/rbac.yaml --subject ucies-api --namespace ucies || true
+          rbac-tool analyze --manifests k8s/base/rbac.yaml || true
+
+  # ========================================================================
+  # Secret Scanning
+  # ========================================================================
+  secret-scan:
+    name: Secret Scanning
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run TruffleHog
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: main
+          head: HEAD
+
+      - name: Run GitLeaks
+        uses: gitleaks/gitleaks-action@v2
+        with:
+          args: --verbose
+
+  # ========================================================================
+  # SBOM Generation
+  # ========================================================================
+  sbom:
+    name: Generate SBOM
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        run: |
+          docker build -t ucies:sbom .
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ucies:sbom
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.spdx.json
+
+      - name: Generate Syft SBOM
+        uses: anchore/syft-action@v0
+        with:
+          image: ucies:sbom
+          output: sbom.syft.json
+
+      - name: Upload Syft SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-syft
+          path: sbom.syft.json
+
+  # ========================================================================
+  # Compliance Check
+  # ========================================================================
+  compliance:
+    name: Compliance Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for required files
+        run: |
+          REQUIRED_FILES=(
+            "Dockerfile"
+            "docker-compose.yml"
+            "k8s/base/deployment.yaml"
+            "k8s/base/service.yaml"
+            "k8s/base/networkpolicy.yaml"
+            "k8s/base/rbac.yaml"
+            "k8s/base/pdb.yaml"
+            "k8s/base/hpa.yaml"
+            "k8s/base/servicemonitor.yaml"
+            "k8s/base/prometheus-rules.yaml"
+            "k8s/base/grafana-dashboards.yaml"
+            ".github/workflows/ci.yaml"
+            ".github/workflows/security.yaml"
+          )
+          for file in "${REQUIRED_FILES[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "MISSING: $file"
+              exit 1
+            fi
+          done
+          echo "All required files present"
+
+      - name: Verify non-root user in Dockerfile
+        run: |
+          if ! grep -q "USER " Dockerfile; then
+            echo "ERROR: Dockerfile must specify non-root USER"
+            exit 1
+          fi
+          USER_LINE=$(grep "USER " Dockerfile | tail -1)
+          if echo "$USER_LINE" | grep -q "USER root"; then
+            echo "ERROR: Dockerfile must not run as root"
+            exit 1
+          fi
+          echo "Non-root user verified"
+
+      - name: Verify read-only root filesystem
+        run: |
+          if ! grep -q "readOnlyRootFilesystem.*true" k8s/base/deployment.yaml; then
+            echo "WARNING: Consider setting readOnlyRootFilesystem: true in deployment"
+          fi
+
+      - name: Verify drop capabilities
+        run: |
+          if ! grep -q "drop:" k8s/base/deployment.yaml; then
+            echo "WARNING: Consider dropping ALL capabilities in deployment"
+          fi
+
+      - name: Verify seccomp profile
+        run: |
+          if ! grep -q "seccompProfile" k8s/base/deployment.yaml; then
+            echo "ERROR: Deployment must specify seccompProfile: RuntimeDefault"
+            exit 1
+          fi
+          echo "Seccomp profile verified"
+
+      - name: Verify resource limits
+        run: |
+          if ! grep -q "limits:" k8s/base/deployment.yaml; then
+            echo "ERROR: Deployment must specify resource limits"
+            exit 1
+          fi
+          echo "Resource limits verified"
+
+      - name: Verify liveness/readiness probes
+        run: |
+          if ! grep -q "livenessProbe:" k8s/base/deployment.yaml; then
+            echo "ERROR: Deployment must have livenessProbe"
+            exit 1
+          fi
+          if ! grep -q "readinessProbe:" k8s/base/deployment.yaml; then
+            echo "ERROR: Deployment must have readinessProbe"
+            exit 1
+          fi
+          echo "Health probes verified"
