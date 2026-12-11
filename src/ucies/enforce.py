@@ -30,6 +30,7 @@ def _utc_now() -> datetime:
     """Get current UTC datetime."""
     return datetime.now(UTC)
 
+
 # =====================================================================
 # Result type
 # =====================================================================
@@ -144,7 +145,11 @@ def enforce_evidence_integrity(record: EvidenceRecord) -> list[EnforcementResult
     # Verify integrity hash
     if record.integrity_hash:
         # Handle both string and enum epistemic_status
-        epistemic_str = record.epistemic_status.value if hasattr(record.epistemic_status, 'value') else record.epistemic_status
+        epistemic_str = (
+            record.epistemic_status.value
+            if hasattr(record.epistemic_status, "value")
+            else record.epistemic_status
+        )
         expected = hashlib.sha256(
             f"{record.id}.{record.source}.{record.acquisition_method}."
             f"{record.timestamp.isoformat()}.{epistemic_str}".encode(),
@@ -663,10 +668,7 @@ def enforce_law_020_reproducibility(item: AcquiredItem) -> list[EnforcementResul
     results: list[EnforcementResult] = []
 
     # Check if this is a pipeline/automated item (has context with domain=pipeline)
-    is_pipeline = (
-        item.context
-        and item.context.get("domain") == "pipeline"
-    )
+    is_pipeline = item.context and item.context.get("domain") == "pipeline"
 
     if is_pipeline:
         has_model_version = item.context.get("model_version") is not None
@@ -716,7 +718,6 @@ def enforce_law_030_constitutional_halt(
 
     Returns enforcement results (empty list on halt, pass result if all gates pass).
     """
-    from .caca_gates import GateEnforcementResult
 
     results: list[EnforcementResult] = []
 
@@ -865,7 +866,9 @@ def enforce_all(item: AcquiredItem) -> list[EnforcementResult]:
     results.extend(enforce_law_028_sovereign_supervision())
     results.extend(enforce_law_029_no_hidden_data(item))
     results.extend(enforce_law_030_self_containment())
-    results.extend(enforce_law_033_canonical_uniqueness(item.id, [item.owner] if item.owner else []))
+    results.extend(
+        enforce_law_033_canonical_uniqueness(item.id, [item.owner] if item.owner else [])
+    )
     return results
 
 
@@ -1047,7 +1050,7 @@ _halt_instance: ConstitutionalHalt | None = None
 
 def get_constitutional_halt() -> ConstitutionalHalt:
     """Get the global constitutional halt instance."""
-    global _halt_instance  # ruff: ignore[global-statement]
+    global _halt_instance
     if _halt_instance is None:
         _halt_instance = ConstitutionalHalt()
     return _halt_instance
@@ -1055,7 +1058,7 @@ def get_constitutional_halt() -> ConstitutionalHalt:
 
 def set_constitutional_halt(halt: ConstitutionalHalt) -> None:
     """Set the global constitutional halt instance (for testing)."""
-    global _halt_instance  # ruff: ignore[global-statement]
+    global _halt_instance
     _halt_instance = halt
 
 

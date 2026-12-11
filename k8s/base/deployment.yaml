@@ -50,26 +50,9 @@ spec:
               value: "INFO"
             - name: UCIES_LOG_FORMAT
               value: "json"
-            - name: UCIES_DATABASE_EVIDENCE_PATH
-              value: "/data/evidence/evidence.db"
-            - name: UCIES_DATABASE_KNOWLEDGE_PATH
-              value: "/data/knowledge/knowledge.db"
-            - name: UCIES_DATABASE_DECISIONS_PATH
-              value: "/data/decisions/decisions.db"
-            - name: UCIES_DATABASE_MODELS_PATH
-              value: "/data/models/models.db"
-            - name: UCIES_DATABASE_PROCESSES_PATH
-              value: "/data/processes/processes.db"
-            - name: UCIES_DATABASE_DOMAIN_PATH
-              value: "/data/domain/domain.db"
-            - name: UCIES_DATABASE_WORKING_PATH
-              value: "/data/working/working.db"
-            - name: UCIES_METRICS_ENABLED
-              value: "true"
-            - name: UCIES_OTEL_EXPORTER_OTLP_ENDPOINT
-              value: "http://otel-collector:4317"
-            - name: UCIES_OTEL_SERVICE_NAME
-              value: "ucies-api"
+            # Stores use UCIES_DATA_DIR as their base directory
+            - name: UCIES_DATA_DIR
+              value: "/data"
             - name: PYTHONUNBUFFERED
               value: "1"
           resources:
@@ -98,7 +81,7 @@ spec:
               mountPath: /tmp
           livenessProbe:
             httpGet:
-              path: /health/live
+              path: /health
               port: http
             initialDelaySeconds: 30
             periodSeconds: 10
@@ -106,7 +89,7 @@ spec:
             failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /health/ready
+              path: /health
               port: http
             initialDelaySeconds: 10
             periodSeconds: 5

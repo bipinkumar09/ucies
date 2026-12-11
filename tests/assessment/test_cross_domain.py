@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-import pytest
 from unittest.mock import Mock, patch
-from datetime import UTC, datetime
-from uuid import uuid4
+
+import pytest
 
 from ucies.assessment.cross_domain import (
-    CrossDomainValidator,
-    CrossDomainValidationResult,
-    CrossDomainViolation,
     CrossDomainCheckType,
+    CrossDomainValidationResult,
+    CrossDomainValidator,
+    CrossDomainViolation,
     ValidationStatus,
 )
-from ucies.caca_gates import GateEnforcementResult, EnforcementResult
-from ucies.models import EvidenceRecord, AcquiredItem
+from ucies.caca_gates import GateEnforcementResult
 from ucies.interface import GovernedInterface
+from ucies.models import AcquiredItem, EvidenceRecord
 
 
 class TestCrossDomainValidator:
@@ -47,18 +46,31 @@ class TestCrossDomainValidator:
 
     def test_validate_full(self, validator, sample_evidence):
         """Test full cross-domain validation."""
-        with patch.object(validator, '_check_consistency') as mock_consistency, \
-             patch.object(validator, '_check_coherence') as mock_coherence, \
-             patch.object(validator, '_check_context_preservation') as mock_context:
-
+        with (
+            patch.object(validator, "_check_consistency") as mock_consistency,
+            patch.object(validator, "_check_coherence") as mock_coherence,
+            patch.object(validator, "_check_context_preservation") as mock_context,
+        ):
             mock_consistency.return_value = GateEnforcementResult(
-                gate_id="G2", gate_name="Context assimilation", passed=True, enforcement_results=[], details={}
+                gate_id="G2",
+                gate_name="Context assimilation",
+                passed=True,
+                enforcement_results=[],
+                details={},
             )
             mock_coherence.return_value = GateEnforcementResult(
-                gate_id="G8", gate_name="Dependency completeness", passed=True, enforcement_results=[], details={}
+                gate_id="G8",
+                gate_name="Dependency completeness",
+                passed=True,
+                enforcement_results=[],
+                details={},
             )
             mock_context.return_value = GateEnforcementResult(
-                gate_id="G9", gate_name="Interface and integration completeness", passed=True, enforcement_results=[], details={}
+                gate_id="G9",
+                gate_name="Interface and integration completeness",
+                passed=True,
+                enforcement_results=[],
+                details={},
             )
 
             result = validator.validate(
@@ -82,9 +94,13 @@ class TestCrossDomainValidator:
 
     def test_validate_targeted_check(self, validator, sample_evidence):
         """Test targeted cross-domain check."""
-        with patch.object(validator, '_check_consistency') as mock_consistency:
+        with patch.object(validator, "_check_consistency") as mock_consistency:
             mock_consistency.return_value = GateEnforcementResult(
-                gate_id="G2", gate_name="Context assimilation", passed=True, enforcement_results=[], details={}
+                gate_id="G2",
+                gate_name="Context assimilation",
+                passed=True,
+                enforcement_results=[],
+                details={},
             )
 
             result = validator.validate(
@@ -99,7 +115,7 @@ class TestCrossDomainValidator:
 
     def test_validate_with_violations(self, validator, sample_evidence):
         """Test validation with violations."""
-        with patch.object(validator, '_check_consistency') as mock_consistency:
+        with patch.object(validator, "_check_consistency") as mock_consistency:
             mock_consistency.return_value = GateEnforcementResult(
                 gate_id="G2",
                 gate_name="Context assimilation",
@@ -123,19 +139,30 @@ class TestCrossDomainValidator:
     def test_validate_batch(self, validator, sample_evidence):
         """Test batch validation."""
         items = [
-            EvidenceRecord(id=f"EVD-{i}", source="test", acquisition_method="manual",
-                          epistemic_status="EXPERIMENTALLY_VALIDATED", confidence=0.9,
-                          supersession_links=[], integrity_hash=f"hash{i}")
+            EvidenceRecord(
+                id=f"EVD-{i}",
+                source="test",
+                acquisition_method="manual",
+                epistemic_status="EXPERIMENTALLY_VALIDATED",
+                confidence=0.9,
+                supersession_links=[],
+                integrity_hash=f"hash{i}",
+            )
             for i in range(3)
         ]
 
-        with patch.object(validator, '_check_consistency') as mock_consistency, \
-             patch.object(validator, '_check_coherence') as mock_coherence, \
-             patch.object(validator, '_check_context_preservation') as mock_context:
-
+        with (
+            patch.object(validator, "_check_consistency") as mock_consistency,
+            patch.object(validator, "_check_coherence") as mock_coherence,
+            patch.object(validator, "_check_context_preservation") as mock_context,
+        ):
             for mock in [mock_consistency, mock_coherence, mock_context]:
                 mock.return_value = GateEnforcementResult(
-                    gate_id="G2", gate_name="Context assimilation", passed=True, enforcement_results=[], details={}
+                    gate_id="G2",
+                    gate_name="Context assimilation",
+                    passed=True,
+                    enforcement_results=[],
+                    details={},
                 )
 
             results = validator.validate_batch(
@@ -228,13 +255,18 @@ class TestCrossDomainValidator:
 
     def test_get_validation_history(self, validator, sample_evidence):
         """Test validation history retrieval."""
-        with patch.object(validator, '_check_consistency') as mock_consistency, \
-             patch.object(validator, '_check_coherence') as mock_coherence, \
-             patch.object(validator, '_check_context_preservation') as mock_context:
-
+        with (
+            patch.object(validator, "_check_consistency") as mock_consistency,
+            patch.object(validator, "_check_coherence") as mock_coherence,
+            patch.object(validator, "_check_context_preservation") as mock_context,
+        ):
             for mock in [mock_consistency, mock_coherence, mock_context]:
                 mock.return_value = GateEnforcementResult(
-                    gate_id="G2", gate_name="Context assimilation", passed=True, enforcement_results=[], details={}
+                    gate_id="G2",
+                    gate_name="Context assimilation",
+                    passed=True,
+                    enforcement_results=[],
+                    details={},
                 )
 
             validator.validate(sample_evidence, "science", "engineering")
@@ -246,13 +278,18 @@ class TestCrossDomainValidator:
 
     def test_get_validation(self, validator, sample_evidence):
         """Test get specific validation."""
-        with patch.object(validator, '_check_consistency') as mock_consistency, \
-             patch.object(validator, '_check_coherence') as mock_coherence, \
-             patch.object(validator, '_check_context_preservation') as mock_context:
-
+        with (
+            patch.object(validator, "_check_consistency") as mock_consistency,
+            patch.object(validator, "_check_coherence") as mock_coherence,
+            patch.object(validator, "_check_context_preservation") as mock_context,
+        ):
             for mock in [mock_consistency, mock_coherence, mock_context]:
                 mock.return_value = GateEnforcementResult(
-                    gate_id="G2", gate_name="Context assimilation", passed=True, enforcement_results=[], details={}
+                    gate_id="G2",
+                    gate_name="Context assimilation",
+                    passed=True,
+                    enforcement_results=[],
+                    details={},
                 )
 
             result = validator.validate(sample_evidence, "science", "engineering")
@@ -263,13 +300,18 @@ class TestCrossDomainValidator:
 
     def test_get_domain_statistics(self, validator, sample_evidence):
         """Test domain validation statistics."""
-        with patch.object(validator, '_check_consistency') as mock_consistency, \
-             patch.object(validator, '_check_coherence') as mock_coherence, \
-             patch.object(validator, '_check_context_preservation') as mock_context:
-
+        with (
+            patch.object(validator, "_check_consistency") as mock_consistency,
+            patch.object(validator, "_check_coherence") as mock_coherence,
+            patch.object(validator, "_check_context_preservation") as mock_context,
+        ):
             for mock in [mock_consistency, mock_coherence, mock_context]:
                 mock.return_value = GateEnforcementResult(
-                    gate_id="G2", gate_name="Context assimilation", passed=True, enforcement_results=[], details={}
+                    gate_id="G2",
+                    gate_name="Context assimilation",
+                    passed=True,
+                    enforcement_results=[],
+                    details={},
                 )
 
             validator.validate(sample_evidence, "science", "engineering")

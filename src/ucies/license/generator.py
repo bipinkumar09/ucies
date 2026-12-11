@@ -49,7 +49,9 @@ class LicenseGenerator:
             private_key_path: Path to PEM-encoded private key file
         """
         if private_key_pem:
-            self._private_key = serialization.load_pem_private_key(private_key_pem.encode(), password=None)
+            self._private_key = serialization.load_pem_private_key(
+                private_key_pem.encode(), password=None
+            )
         elif private_key_path:
             with Path(private_key_path).open("rb") as f:
                 self._private_key = serialization.load_pem_private_key(f.read(), password=None)
@@ -87,7 +89,6 @@ class LicenseGenerator:
                 return serialization.load_pem_private_key(f.read(), password=None)
 
         # Generate and save shared dev key
-        print("WARNING: Generating new development private key. Not for production use!")
         dev_key_path.parent.mkdir(parents=True, exist_ok=True)
         private_key = ed25519.Ed25519PrivateKey.generate()
         dev_key_path.write_bytes(

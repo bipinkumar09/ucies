@@ -197,12 +197,14 @@ def check_caca_gates(tracker: CACAGateTracker) -> list[dict[str, Any]]:
 
     for gate in tracker.list_gates():
         gate.check_expiry()
-        report.append({
-            "id": gate.id,
-            "name": gate.name,
-            "status": gate.status.value,
-            "valid": gate.is_valid(),
-            "blocked_by": gate.blocked_by,
-        })
+        report.append(
+            {
+                "id": gate.id,
+                "name": gate.name,
+                "status": gate.status.value,
+                "valid": gate.is_valid(),
+                "blocked_by": gate.blocked_by,
+            }
+        )
 
     return report

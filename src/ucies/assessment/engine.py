@@ -8,7 +8,6 @@ from typing import Any
 from uuid import uuid4
 
 from ucies.caca_gates import (
-    check_all_gates,
     GateEnforcementResult,
     check_gate_g1_constitutional_alignment,
     check_gate_g2_context_assimilation,
@@ -27,20 +26,40 @@ from ucies.caca_gates import (
     check_gate_g15_operational_recovery,
     check_gate_g16_registration_traceability,
 )
-from ucies.models import EvidenceRecord, KnowledgeClaim, AcquiredItem, VALID_EPISTEMIC_STATUSES, MemoryClass, AuditRecord
-
+from ucies.models import (
+    AcquiredItem,
+    EvidenceRecord,
+    KnowledgeClaim,
+)
 
 # Gate-to-Law mapping (from caca_gates.py docstring)
 GATE_LAWS = {
-    "G1":  ["LAW-001", "LAW-002", "LAW-005", "LAW-007", "LAW-008", "LAW-012", "LAW-013", "LAW-017", "LAW-018", "LAW-019", "LAW-021", "LAW-022", "LAW-027", "LAW-028", "LAW-029", "LAW-030"],
-    "G2":  ["LAW-017", "LAW-018", "LAW-031", "LAW-032"],
-    "G3":  ["LAW-003", "LAW-004", "LAW-012", "LAW-014"],
-    "G4":  ["LAW-010", "LAW-020"],
-    "G5":  ["LAW-033"],
-    "G6":  ["LAW-002", "LAW-006"],
-    "G7":  ["LAW-026", "LAW-034"],
-    "G8":  ["LAW-024", "LAW-031", "LAW-032"],
-    "G9":  ["LAW-034", "LAW-036"],
+    "G1": [
+        "LAW-001",
+        "LAW-002",
+        "LAW-005",
+        "LAW-007",
+        "LAW-008",
+        "LAW-012",
+        "LAW-013",
+        "LAW-017",
+        "LAW-018",
+        "LAW-019",
+        "LAW-021",
+        "LAW-022",
+        "LAW-027",
+        "LAW-028",
+        "LAW-029",
+        "LAW-030",
+    ],
+    "G2": ["LAW-017", "LAW-018", "LAW-031", "LAW-032"],
+    "G3": ["LAW-003", "LAW-004", "LAW-012", "LAW-014"],
+    "G4": ["LAW-010", "LAW-020"],
+    "G5": ["LAW-033"],
+    "G6": ["LAW-002", "LAW-006"],
+    "G7": ["LAW-026", "LAW-034"],
+    "G8": ["LAW-024", "LAW-031", "LAW-032"],
+    "G9": ["LAW-034", "LAW-036"],
     "G10": ["LAW-006", "LAW-015", "LAW-016"],
     "G11": ["LAW-014", "LAW-016", "LAW-019"],
     "G12": ["LAW-022"],
@@ -58,6 +77,7 @@ CRITICAL_GATES = {"G1", "G5", "G6", "G7", "G11", "G14", "G15", "G16"}
 @dataclass
 class GateEvaluationDetail:
     """Detailed evaluation result for a single gate."""
+
     gate_id: str
     gate_name: str
     laws: list[str]
@@ -73,6 +93,7 @@ class GateEvaluationDetail:
 @dataclass
 class GateEvaluationResult:
     """Complete evaluation result for an item across specified gates."""
+
     item_id: str
     item_type: str
     overall_passed: bool
@@ -95,15 +116,15 @@ class GateEvaluationEngine:
     """
 
     GATE_NAMES = {
-        "G1":  "Constitutional alignment",
-        "G2":  "Context assimilation",
-        "G3":  "Ontology and semantic consistency",
-        "G4":  "Requirement completeness",
-        "G5":  "Canonical ownership",
-        "G6":  "Duplicate detection",
-        "G7":  "Responsibility and overlap resolution",
-        "G8":  "Dependency completeness",
-        "G9":  "Interface and integration completeness",
+        "G1": "Constitutional alignment",
+        "G2": "Context assimilation",
+        "G3": "Ontology and semantic consistency",
+        "G4": "Requirement completeness",
+        "G5": "Canonical ownership",
+        "G6": "Duplicate detection",
+        "G7": "Responsibility and overlap resolution",
+        "G8": "Dependency completeness",
+        "G9": "Interface and integration completeness",
         "G10": "Data and knowledge integrity",
         "G11": "Lifecycle and state completeness",
         "G12": "Security and privacy",
@@ -114,15 +135,15 @@ class GateEvaluationEngine:
     }
 
     GATE_CHECKERS = {
-        "G1":  check_gate_g1_constitutional_alignment,
-        "G2":  check_gate_g2_context_assimilation,
-        "G3":  check_gate_g3_ontology_semantic_consistency,
-        "G4":  check_gate_g4_requirement_completeness,
-        "G5":  check_gate_g5_canonical_ownership,
-        "G6":  check_gate_g6_duplicate_detection,
-        "G7":  check_gate_g7_responsibility_overlap,
-        "G8":  check_gate_g8_dependency_completeness,
-        "G9":  check_gate_g9_interface_integration,
+        "G1": check_gate_g1_constitutional_alignment,
+        "G2": check_gate_g2_context_assimilation,
+        "G3": check_gate_g3_ontology_semantic_consistency,
+        "G4": check_gate_g4_requirement_completeness,
+        "G5": check_gate_g5_canonical_ownership,
+        "G6": check_gate_g6_duplicate_detection,
+        "G7": check_gate_g7_responsibility_overlap,
+        "G8": check_gate_g8_dependency_completeness,
+        "G9": check_gate_g9_interface_integration,
         "G10": check_gate_g10_data_knowledge_integrity,
         "G11": check_gate_g11_lifecycle_state,
         "G12": check_gate_g12_security_privacy,
@@ -226,9 +247,9 @@ class GateEvaluationEngine:
                 laws=GATE_LAWS.get(gate_id, []),
                 passed=passed,
                 score=score,
-                details=result.details if hasattr(result, 'details') else {},
-                violations=result.violations if hasattr(result, 'violations') else [],
-                warnings=result.warnings if hasattr(result, 'warnings') else [],
+                details=result.details if hasattr(result, "details") else {},
+                violations=result.violations if hasattr(result, "violations") else [],
+                warnings=result.warnings if hasattr(result, "warnings") else [],
                 critical=gate_id in CRITICAL_GATES,
             )
 
@@ -250,7 +271,7 @@ class GateEvaluationEngine:
 
     def _calculate_gate_score(self, result: GateEnforcementResult) -> float:
         """Calculate 0.0-1.0 score from gate enforcement result."""
-        if not hasattr(result, 'details') or not result.details:
+        if not hasattr(result, "details") or not result.details:
             return 1.0 if result.passed else 0.0
 
         details = result.details
@@ -285,10 +306,10 @@ class GateEvaluationEngine:
 
     def _extract_item_id(self, item: Any) -> str:
         """Extract ID from item."""
-        if hasattr(item, 'id'):
+        if hasattr(item, "id"):
             return item.id
-        if isinstance(item, dict) and 'id' in item:
-            return item['id']
+        if isinstance(item, dict) and "id" in item:
+            return item["id"]
         return f"unknown_{id(item)}"
 
     def _determine_item_type(self, item: Any) -> str:
@@ -309,7 +330,7 @@ class GateEvaluationEngine:
         offset: int = 0,
     ) -> list[GateEvaluationResult]:
         """Get evaluation history."""
-        return self._evaluation_history[offset:offset + limit]
+        return self._evaluation_history[offset : offset + limit]
 
     def get_evaluation(self, evaluation_id: str) -> GateEvaluationResult | None:
         """Get specific evaluation by ID."""
@@ -323,7 +344,8 @@ class GateEvaluationEngine:
         stats = {}
         for gate_id in self.GATE_CHECKERS:
             gate_results = [
-                d for r in self._evaluation_history
+                d
+                for r in self._evaluation_history
                 for d in r.gate_details.values()
                 if d.gate_id == gate_id
             ]

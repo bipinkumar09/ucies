@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-import pytest
-from unittest.mock import Mock, patch
 from datetime import UTC, datetime
-from uuid import uuid4
+
+import pytest
 
 from ucies.assessment.engine import (
-    GateEvaluationEngine,
     GateEvaluationDetail,
+    GateEvaluationEngine,
     GateEvaluationResult,
 )
-from ucies.caca_gates import GateEnforcementResult
 from ucies.models import EvidenceRecord
 
 
@@ -75,9 +73,15 @@ class TestGateEvaluationEngine:
     def test_evaluate_batch(self, engine):
         """Test batch evaluation."""
         items = [
-            EvidenceRecord(id=f"EVD-{i}", source="test", acquisition_method="manual",
-                          epistemic_status="EXPERIMENTALLY_VALIDATED", confidence=0.9,
-                          supersession_links=[], integrity_hash=f"hash{i}")
+            EvidenceRecord(
+                id=f"EVD-{i}",
+                source="test",
+                acquisition_method="manual",
+                epistemic_status="EXPERIMENTALLY_VALIDATED",
+                confidence=0.9,
+                supersession_links=[],
+                integrity_hash=f"hash{i}",
+            )
             for i in range(3)
         ]
 
@@ -90,9 +94,15 @@ class TestGateEvaluationEngine:
     def test_evaluate_gate_across_items(self, engine):
         """Test evaluating single gate across multiple items."""
         items = [
-            EvidenceRecord(id=f"EVD-{i}", source="test", acquisition_method="manual",
-                          epistemic_status="EXPERIMENTALLY_VALIDATED", confidence=0.9,
-                          supersession_links=[], integrity_hash=f"hash{i}")
+            EvidenceRecord(
+                id=f"EVD-{i}",
+                source="test",
+                acquisition_method="manual",
+                epistemic_status="EXPERIMENTALLY_VALIDATED",
+                confidence=0.9,
+                supersession_links=[],
+                integrity_hash=f"hash{i}",
+            )
             for i in range(3)
         ]
 
@@ -117,7 +127,24 @@ class TestGateEvaluationEngine:
         assert isinstance(detail, GateEvaluationDetail)
         assert detail.gate_id == "G1"
         assert detail.gate_name == "Constitutional alignment"
-        assert detail.laws == ["LAW-001", "LAW-002", "LAW-005", "LAW-007", "LAW-008", "LAW-012", "LAW-013", "LAW-017", "LAW-018", "LAW-019", "LAW-021", "LAW-022", "LAW-027", "LAW-028", "LAW-029", "LAW-030"]
+        assert detail.laws == [
+            "LAW-001",
+            "LAW-002",
+            "LAW-005",
+            "LAW-007",
+            "LAW-008",
+            "LAW-012",
+            "LAW-013",
+            "LAW-017",
+            "LAW-018",
+            "LAW-019",
+            "LAW-021",
+            "LAW-022",
+            "LAW-027",
+            "LAW-028",
+            "LAW-029",
+            "LAW-030",
+        ]
         assert isinstance(detail.passed, bool)
         assert 0.0 <= detail.score <= 1.0
         assert isinstance(detail.details, dict)
@@ -142,7 +169,24 @@ class TestGateEvaluationEngine:
         """Test gate to laws mapping."""
         result = engine.evaluate_item(sample_evidence, gates=["G1", "G2"])
 
-        assert result.gate_details["G1"].laws == ["LAW-001", "LAW-002", "LAW-005", "LAW-007", "LAW-008", "LAW-012", "LAW-013", "LAW-017", "LAW-018", "LAW-019", "LAW-021", "LAW-022", "LAW-027", "LAW-028", "LAW-029", "LAW-030"]
+        assert result.gate_details["G1"].laws == [
+            "LAW-001",
+            "LAW-002",
+            "LAW-005",
+            "LAW-007",
+            "LAW-008",
+            "LAW-012",
+            "LAW-013",
+            "LAW-017",
+            "LAW-018",
+            "LAW-019",
+            "LAW-021",
+            "LAW-022",
+            "LAW-027",
+            "LAW-028",
+            "LAW-029",
+            "LAW-030",
+        ]
         assert result.gate_details["G2"].laws == ["LAW-017", "LAW-018", "LAW-031", "LAW-032"]
 
     def test_get_evaluation_history(self, engine, sample_evidence):

@@ -1,15 +1,14 @@
 """Utility Memory (MEM-U) routes."""
 
-from datetime import datetime
-from typing import List, Optional, Any
-from fastapi import APIRouter, Request, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Request
+
 from ucies.api.schemas import (
-    UtilityStoreRequest,
-    UtilityRecordResponse,
-    UtilityStoreResponse,
     UtilityGetResponse,
     UtilityQueryRequest,
     UtilityQueryResponse,
+    UtilityRecordResponse,
+    UtilityStoreRequest,
+    UtilityStoreResponse,
 )
 
 router = APIRouter()

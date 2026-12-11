@@ -7,7 +7,7 @@
 UCIES Ω∞ implements a constitutional governance framework for intelligence systems:
 - **36 Constitutional Laws** (LAW-001..036) — 15 mechanism-backed with enforcement controls, 21 principle-only
 - **14 Epistemic Statuses** — mandatory status on every acquired item (OBSERVED, REPORTED, SIMULATED, UNKNOWN, etc.)
-- **12 Knowledge States** — legal transitions only (NEWLY_ACQUIRED → UNDER_ASSESSMENT → VERIFIED → ACCEPTED_WITHIN_SCOPE → DEPRECATED → SUPERSEDED → RETRACTED)
+- **13 Knowledge States** — legal transitions only (NEWLY_ACQUIRED → UNDER_ASSESSMENT → VERIFIED → ACCEPTED_WITHIN_SCOPE → DEPRECATED → SUPERSEDED → RETRACTED, plus DISPUTED, CONTRADICTED, EXPIRED, WITHDRAWN, REJECTED, NOT_APPLICABLE as terminal/alternate paths)
 - **7 Memory Classes** — MEM-W, MEM-E, MEM-K, MEM-M, MEM-D, MEM-P, MEM-U with no cross-class joins (LAW-034)
 - **16 CACA Gates** (G1..G16) — independent assessment framework before baseline approval
 - **35 Capabilities** (CAP-001..035), **12 Service Families** (SVC-001..012), **22 Cross-cutting Controls** (XCTL-001..022)

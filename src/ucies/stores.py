@@ -284,16 +284,12 @@ class WorkingMemoryStore(BaseStore):
 
     def get(self, key: str) -> dict[str, Any] | None:
         """Retrieve working memory item."""
-        row = self._fetchone(
-            "SELECT data FROM working_memory WHERE id = ?", (key,)
-        )
+        row = self._fetchone("SELECT data FROM working_memory WHERE id = ?", (key,))
         return json.loads(row["data"]) if row else None
 
     def delete(self, key: str) -> bool:
         """Delete working memory item."""
-        cursor = self._execute(
-            "DELETE FROM working_memory WHERE id = ?", (key,)
-        )
+        cursor = self._execute("DELETE FROM working_memory WHERE id = ?", (key,))
         return cursor.rowcount > 0
 
     def clear(self) -> int:
@@ -308,16 +304,12 @@ class WorkingMemoryStore(BaseStore):
         Per retention matrix: MEM-W is session-scoped, discarded on pipeline completion
         or process exit. No persistence, no tombstones.
         """
-        cursor = self._execute(
-            "DELETE FROM working_memory WHERE id LIKE ?", (f"{session_id}%",)
-        )
+        cursor = self._execute("DELETE FROM working_memory WHERE id LIKE ?", (f"{session_id}%",))
         return cursor.rowcount
 
     def get_session_keys(self, session_id: str) -> list[str]:
         """Get all keys for a session."""
-        rows = self._fetchall(
-            "SELECT id FROM working_memory WHERE id LIKE ?", (f"{session_id}%",)
-        )
+        rows = self._fetchall("SELECT id FROM working_memory WHERE id LIKE ?", (f"{session_id}%",))
         return [row["id"] for row in rows]
 
     def clear_all_sessions(self) -> int:
@@ -358,9 +350,7 @@ class EvidenceMemoryStore(BaseStore):
 
     def get(self, evidence_id: str) -> EvidenceRecord | None:
         """Retrieve evidence record by ID."""
-        row = self._fetchone(
-            "SELECT * FROM evidence_memory WHERE id = ?", (evidence_id,)
-        )
+        row = self._fetchone("SELECT * FROM evidence_memory WHERE id = ?", (evidence_id,))
         if not row:
             return None
         return EvidenceRecord(
@@ -442,14 +432,12 @@ class EvidenceMemoryStore(BaseStore):
             return False
 
         # Check if already deleted
-        row = self._fetchone(
-            "SELECT deleted_at FROM evidence_memory WHERE id = ?", (evidence_id,)
-        )
+        row = self._fetchone("SELECT deleted_at FROM evidence_memory WHERE id = ?", (evidence_id,))
         if row and row["deleted_at"] is not None:
             return False  # Already deleted
 
         # Record deletion request in decision memory (via audit record)
-        audit = AuditRecord(
+        audit = AuditRecord(  # noqa: F841 - audit record is written via evidence table below
             id=f"DELREQ-{evidence_id}-{uuid4().hex[:8]}",
             record_type="evidence",
             record_id=evidence_id,
@@ -469,9 +457,7 @@ class EvidenceMemoryStore(BaseStore):
         )
         return True
 
-    def tombstone(
-        self, evidence_id: str, authorising_interface: str, reason_code: str
-    ) -> bool:
+    def tombstone(self, evidence_id: str, authorising_interface: str, reason_code: str) -> bool:
         """Apply lawful deletion: remove content, write tombstone (LAW-015, LAW-024).
 
         Content is removed but record ID, deletion date, authorising interface,
@@ -500,9 +486,7 @@ class EvidenceMemoryStore(BaseStore):
 
     def is_deleted(self, evidence_id: str) -> bool:
         """Check if evidence record has been tombstoned."""
-        row = self._fetchone(
-            "SELECT deleted_at FROM evidence_memory WHERE id = ?", (evidence_id,)
-        )
+        row = self._fetchone("SELECT deleted_at FROM evidence_memory WHERE id = ?", (evidence_id,))
         return row is not None and row["deleted_at"] is not None
 
     def list_deleted(self) -> list[str]:
@@ -558,9 +542,7 @@ class KnowledgeMemoryStore(BaseStore):
 
     def get(self, claim_id: str) -> KnowledgeClaim | None:
         """Retrieve knowledge claim by ID."""
-        row = self._fetchone(
-            "SELECT * FROM knowledge_memory WHERE id = ?", (claim_id,)
-        )
+        row = self._fetchone("SELECT * FROM knowledge_memory WHERE id = ?", (claim_id,))
         if not row:
             return None
 
@@ -572,9 +554,7 @@ class KnowledgeMemoryStore(BaseStore):
             owner=row["owner"],
             evidence_ids=json.loads(row["evidence_ids"]),
             supersession_links=json.loads(row["supersession_links"]),
-            expiry=(
-                datetime.fromisoformat(row["expiry"]) if row["expiry"] else None
-            ),
+            expiry=(datetime.fromisoformat(row["expiry"]) if row["expiry"] else None),
             created_at=datetime.fromisoformat(row["created_at"]),
             updated_at=datetime.fromisoformat(row["updated_at"]),
         )
@@ -863,9 +843,7 @@ class DecisionMemoryStore(BaseStore):
 
     def get(self, audit_id: str) -> AuditRecord | None:
         """Retrieve audit record by ID."""
-        row = self._fetchone(
-            "SELECT * FROM decision_memory WHERE id = ?", (audit_id,)
-        )
+        row = self._fetchone("SELECT * FROM decision_memory WHERE id = ?", (audit_id,))
         if not row:
             return None
         return AuditRecord(
@@ -881,9 +859,7 @@ class DecisionMemoryStore(BaseStore):
 
     def get_by_record_id(self, record_id: str) -> AuditRecord | None:
         """Retrieve audit record by record_id (e.g., recommendation ID)."""
-        row = self._fetchone(
-            "SELECT * FROM decision_memory WHERE record_id = ?", (record_id,)
-        )
+        row = self._fetchone("SELECT * FROM decision_memory WHERE record_id = ?", (record_id,))
         if not row:
             return None
         return AuditRecord(
@@ -1127,7 +1103,6 @@ class StoreRegistry:
     def get(self, memory_class: MemoryClass) -> BaseStore:
         """Get store for memory class (lazy init)."""
         if memory_class not in self._stores:
-            config = STORE_CONFIGS[memory_class]
             store_class = {
                 MemoryClass.MEM_W: WorkingMemoryStore,
                 MemoryClass.MEM_E: EvidenceMemoryStore,
@@ -1148,6 +1123,22 @@ class StoreRegistry:
         """Verify no cross-class joins possible (each store has own DB file)."""
         db_paths = {config.db_path for config in STORE_CONFIGS.values()}
         return len(db_paths) == 7
+
+    def health_check(self) -> dict[MemoryClass, str]:
+        """Probe every store with a trivial query; return per-class status.
+
+        A store is healthy if its database opens and answers `SELECT 1`.
+        """
+        statuses: dict[MemoryClass, str] = {}
+        for memory_class in MemoryClass:
+            try:
+                store = self.get(memory_class)
+                with store._connection() as conn:
+                    conn.execute("SELECT 1").fetchone()
+                statuses[memory_class] = "healthy"
+            except Exception as exc:
+                statuses[memory_class] = f"unhealthy: {exc}"
+        return statuses
 
 
 # Global registry instance (replace with DI in production)

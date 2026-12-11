@@ -5,25 +5,25 @@ Tracks external legal processes: patent, trademark, CCATS, etc.
 """
 
 from .models import (
-    LegalExecutionItem,
-    LegalExecutionType,
-    LegalExecutionStatus,
-    LegalExecutionPriority,
     AttorneyInfo,
     FilingInfo,
+    LegalExecutionItem,
+    LegalExecutionPriority,
+    LegalExecutionStatus,
+    LegalExecutionType,
 )
-from .service import LegalTrackingService, get_legal_tracking_service
 from .reminders import ReminderScheduler, get_reminder_scheduler
+from .service import LegalTrackingService, get_legal_tracking_service
 
 __all__ = [
-    "LegalExecutionItem",
-    "LegalExecutionType",
-    "LegalExecutionStatus",
-    "LegalExecutionPriority",
     "AttorneyInfo",
     "FilingInfo",
+    "LegalExecutionItem",
+    "LegalExecutionPriority",
+    "LegalExecutionStatus",
+    "LegalExecutionType",
     "LegalTrackingService",
-    "get_legal_tracking_service",
     "ReminderScheduler",
+    "get_legal_tracking_service",
     "get_reminder_scheduler",
 ]

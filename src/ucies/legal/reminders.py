@@ -2,16 +2,16 @@
 Automated reminders for legal execution items.
 """
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta
-from typing import Optional, List, Dict, Any, Callable
 import json
 import smtplib
-from email.mime.text import MIMEText
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from pathlib import Path
+from typing import Any
 
-from .models import LegalExecutionItem, LegalExecutionStatus
+from .models import LegalExecutionItem
 from .service import LegalTrackingService, get_legal_tracking_service
 
 
@@ -29,12 +29,12 @@ class ReminderConfig:
     from_name: str = "UCIES Legal Tracking"
 
     # Reminder timing (days before due date)
-    reminder_intervals: List[int] = None  # e.g., [30, 14, 7, 3, 1, 0]
-    overdue_reminder_intervals: List[int] = None  # e.g., [1, 7, 30]
+    reminder_intervals: list[int] = None  # e.g., [30, 14, 7, 3, 1, 0]
+    overdue_reminder_intervals: list[int] = None  # e.g., [1, 7, 30]
 
     # Recipients
-    default_recipients: List[str] = None  # Default email recipients
-    owner_recipients: Dict[str, List[str]] = None  # Per-owner recipients
+    default_recipients: list[str] = None  # Default email recipients
+    owner_recipients: dict[str, list[str]] = None  # Per-owner recipients
 
     # Slack/webhook (optional)
     slack_webhook_url: str = ""
@@ -63,26 +63,26 @@ class ReminderScheduler:
 
     def __init__(
         self,
-        config: Optional[ReminderConfig] = None,
-        legal_service: Optional[LegalTrackingService] = None,
+        config: ReminderConfig | None = None,
+        legal_service: LegalTrackingService | None = None,
     ):
         self.config = config or ReminderConfig()
         self.legal_service = legal_service or get_legal_tracking_service()
         self.config.reminders_sent_path.parent.mkdir(parents=True, exist_ok=True)
 
         # Load sent reminders tracking
-        self._sent_reminders: Dict[str, Dict[str, Any]] = {}
+        self._sent_reminders: dict[str, dict[str, Any]] = {}
         self._load_sent_reminders()
 
     def _load_sent_reminders(self) -> None:
         """Load record of sent reminders."""
         if self.config.reminders_sent_path.exists():
-            with open(self.config.reminders_sent_path) as f:
+            with Path(self.config.reminders_sent_path).open() as f:
                 self._sent_reminders = json.load(f)
 
     def _save_sent_reminders(self) -> None:
         """Save record of sent reminders."""
-        with open(self.config.reminders_sent_path, "w") as f:
+        with Path(self.config.reminders_sent_path).open("w") as f:
             json.dump(self._sent_reminders, f, indent=2, default=str)
 
     def _get_reminder_key(self, item_id: str, reminder_type: str, days_offset: int) -> str:
@@ -105,7 +105,7 @@ class ReminderScheduler:
         }
         self._save_sent_reminders()
 
-    def _get_recipients(self, item: LegalExecutionItem) -> List[str]:
+    def _get_recipients(self, item: LegalExecutionItem) -> list[str]:
         """Get email recipients for an item."""
         recipients = set(self.config.default_recipients)
 
@@ -125,7 +125,7 @@ class ReminderScheduler:
 
     def _send_email(
         self,
-        to_emails: List[str],
+        to_emails: list[str],
         subject: str,
         body_html: str,
         body_text: str,
@@ -151,16 +151,16 @@ class ReminderScheduler:
 
             return True
         except Exception as e:
-            print(f"Failed to send email: {e}")
             return False
 
-    def _send_webhook(self, webhook_url: str, payload: Dict[str, Any]) -> bool:
+    def _send_webhook(self, webhook_url: str, payload: dict[str, Any]) -> bool:
         """Send webhook notification (Slack/Teams)."""
         if not webhook_url:
             return False
 
         try:
             import urllib.request
+
             req = urllib.request.Request(
                 webhook_url,
                 data=json.dumps(payload).encode(),
@@ -169,7 +169,6 @@ class ReminderScheduler:
             with urllib.request.urlopen(req) as response:
                 return response.status == 200
         except Exception as e:
-            print(f"Failed to send webhook: {e}")
             return False
 
     def _build_reminder_email(
@@ -199,20 +198,20 @@ class ReminderScheduler:
         <html>
         <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
             <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                <div style="background: {'#dc3545' if reminder_type == 'overdue' else '#ffc107' if days_offset <= 3 else '#17a2b8'}; color: white; padding: 15px; border-radius: 5px 5px 0 0;">
+                <div style="background: {"#dc3545" if reminder_type == "overdue" else "#ffc107" if days_offset <= 3 else "#17a2b8"}; color: white; padding: 15px; border-radius: 5px 5px 0 0;">
                     <h2 style="margin: 0;">{urgency}</h2>
                 </div>
                 <div style="border: 1px solid #ddd; border-top: none; padding: 20px; border-radius: 0 0 5px 5px;">
                     <h3>{item.title}</h3>
-                    <p><strong>Type:</strong> {item.execution_type.value.replace('_', ' ').title()}</p>
-                    <p><strong>Status:</strong> {item.status.value.replace('_', ' ').title()}</p>
+                    <p><strong>Type:</strong> {item.execution_type.value.replace("_", " ").title()}</p>
+                    <p><strong>Status:</strong> {item.status.value.replace("_", " ").title()}</p>
                     <p><strong>Priority:</strong> {item.priority.value.title()}</p>
                     <p><strong>Owner:</strong> {item.owner}</p>
                     <p><strong>Assignee:</strong> {item.assignee}</p>
-                    <p><strong>Next Action:</strong> {item.next_action_description or 'None specified'}</p>
-                    <p><strong>Due Date:</strong> {item.next_action_date.strftime('%Y-%m-%d') if item.next_action_date else 'Not set'}</p>
-                    {f'<p><strong>Attorney:</strong> {item.attorney.attorney_name} ({item.attorney.firm_name})</p>' if item.attorney.attorney_name else ''}
-                    {f'<p><strong>Filing Target:</strong> {item.target_filing_date.strftime("%Y-%m-%d") if item.target_filing_date else "Not set"}</p>' if item.target_filing_date else ''}
+                    <p><strong>Next Action:</strong> {item.next_action_description or "None specified"}</p>
+                    <p><strong>Due Date:</strong> {item.next_action_date.strftime("%Y-%m-%d") if item.next_action_date else "Not set"}</p>
+                    {f"<p><strong>Attorney:</strong> {item.attorney.attorney_name} ({item.attorney.firm_name})</p>" if item.attorney.attorney_name else ""}
+                    {f"<p><strong>Filing Target:</strong> {item.target_filing_date.strftime('%Y-%m-%d') if item.target_filing_date else 'Not set'}</p>" if item.target_filing_date else ""}
                     <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
                     <p style="color: #666; font-size: 12px;">
                         Item ID: {item.item_id}<br>
@@ -227,13 +226,13 @@ class ReminderScheduler:
         text = f"""
 {urgency}: {item.title}
 
-Type: {item.execution_type.value.replace('_', ' ').title()}
-Status: {item.status.value.replace('_', ' ').title()}
+Type: {item.execution_type.value.replace("_", " ").title()}
+Status: {item.status.value.replace("_", " ").title()}
 Priority: {item.priority.value.title()}
 Owner: {item.owner}
 Assignee: {item.assignee}
-Next Action: {item.next_action_description or 'None specified'}
-Due Date: {item.next_action_date.strftime('%Y-%m-%d') if item.next_action_date else 'Not set'}
+Next Action: {item.next_action_description or "None specified"}
+Due Date: {item.next_action_date.strftime("%Y-%m-%d") if item.next_action_date else "Not set"}
 {f"Attorney: {item.attorney.attorney_name} ({item.attorney.firm_name})" if item.attorney.attorney_name else ""}
 {f"Filing Target: {item.target_filing_date.strftime('%Y-%m-%d')}" if item.target_filing_date else ""}
 
@@ -243,7 +242,7 @@ This is an automated reminder from UCIES Legal Tracking.
 
         return subject, html, text
 
-    def check_and_send_reminders(self) -> Dict[str, Any]:
+    def check_and_send_reminders(self) -> dict[str, Any]:
         """
         Check all items and send due reminders.
 
@@ -275,12 +274,14 @@ This is an automated reminder from UCIES Legal Tracking.
                         success = self._send_item_reminder(item, "upcoming", interval)
                         if success:
                             results["upcoming_sent"] += 1
-                            results["details"].append({
-                                "item_id": item.item_id,
-                                "title": item.title,
-                                "type": "upcoming",
-                                "days": interval,
-                            })
+                            results["details"].append(
+                                {
+                                    "item_id": item.item_id,
+                                    "title": item.title,
+                                    "type": "upcoming",
+                                    "days": interval,
+                                }
+                            )
                         else:
                             results["errors"] += 1
 
@@ -293,12 +294,14 @@ This is an automated reminder from UCIES Legal Tracking.
                             success = self._send_item_reminder(item, "overdue", -interval)
                             if success:
                                 results["overdue_sent"] += 1
-                                results["details"].append({
-                                    "item_id": item.item_id,
-                                    "title": item.title,
-                                    "type": "overdue",
-                                    "days_overdue": days_overdue,
-                                })
+                                results["details"].append(
+                                    {
+                                        "item_id": item.item_id,
+                                        "title": item.title,
+                                        "type": "overdue",
+                                        "days_overdue": days_overdue,
+                                    }
+                                )
                             else:
                                 results["errors"] += 1
 
@@ -347,7 +350,7 @@ This is an automated reminder from UCIES Legal Tracking.
         self,
         item_id: str,
         custom_message: str = "",
-        recipients: Optional[List[str]] = None,
+        recipients: list[str] | None = None,
     ) -> bool:
         """Send a manual reminder for an item."""
         item = self.legal_service.get_item(item_id)
@@ -366,15 +369,15 @@ This is an automated reminder from UCIES Legal Tracking.
         <hr>
         <p><strong>Item:</strong> {item.title} ({item.execution_type.value})</p>
         <p><strong>Status:</strong> {item.status.value}</p>
-        <p><strong>Next Action:</strong> {item.next_action_description or 'None'}</p>
-        <p><strong>Due:</strong> {item.next_action_date.strftime('%Y-%m-%d') if item.next_action_date else 'Not set'}</p>
+        <p><strong>Next Action:</strong> {item.next_action_description or "None"}</p>
+        <p><strong>Due:</strong> {item.next_action_date.strftime("%Y-%m-%d") if item.next_action_date else "Not set"}</p>
         </body></html>
         """
         text_body = f"Manual Reminder: {item.title}\n\n{custom_message}\n\nItem: {item.title}\nStatus: {item.status.value}\nNext Action: {item.next_action_description or 'None'}\nDue: {item.next_action_date.strftime('%Y-%m-%d') if item.next_action_date else 'Not set'}"
 
         return self._send_email(to_emails, subject, html_body, text_body)
 
-    def get_reminder_schedule(self) -> List[Dict[str, Any]]:
+    def get_reminder_schedule(self) -> list[dict[str, Any]]:
         """Get upcoming reminder schedule for all items."""
         schedule = []
         items = self.legal_service.list_items(include_completed=False)
@@ -389,15 +392,19 @@ This is an automated reminder from UCIES Legal Tracking.
             # Upcoming
             for interval in self.config.reminder_intervals:
                 if days_until >= interval:
-                    schedule.append({
-                        "item_id": item.item_id,
-                        "title": item.title,
-                        "type": "upcoming",
-                        "reminder_date": (item.next_action_date - timedelta(days=interval)).date().isoformat(),
-                        "days_before": interval,
-                        "due_date": item.next_action_date.date().isoformat(),
-                        "already_sent": self._has_been_sent(item.item_id, "upcoming", interval),
-                    })
+                    schedule.append(
+                        {
+                            "item_id": item.item_id,
+                            "title": item.title,
+                            "type": "upcoming",
+                            "reminder_date": (item.next_action_date - timedelta(days=interval))
+                            .date()
+                            .isoformat(),
+                            "days_before": interval,
+                            "due_date": item.next_action_date.date().isoformat(),
+                            "already_sent": self._has_been_sent(item.item_id, "upcoming", interval),
+                        }
+                    )
 
             # Overdue
             if days_until < 0:
@@ -405,22 +412,26 @@ This is an automated reminder from UCIES Legal Tracking.
                 for interval in self.config.overdue_reminder_intervals:
                     if days_overdue >= interval:
                         reminder_date = item.next_action_date + timedelta(days=interval)
-                        schedule.append({
-                            "item_id": item.item_id,
-                            "title": item.title,
-                            "type": "overdue",
-                            "reminder_date": reminder_date.date().isoformat(),
-                            "days_overdue": interval,
-                            "due_date": item.next_action_date.date().isoformat(),
-                            "already_sent": self._has_been_sent(item.item_id, "overdue", -interval),
-                        })
+                        schedule.append(
+                            {
+                                "item_id": item.item_id,
+                                "title": item.title,
+                                "type": "overdue",
+                                "reminder_date": reminder_date.date().isoformat(),
+                                "days_overdue": interval,
+                                "due_date": item.next_action_date.date().isoformat(),
+                                "already_sent": self._has_been_sent(
+                                    item.item_id, "overdue", -interval
+                                ),
+                            }
+                        )
 
         schedule.sort(key=lambda x: x["reminder_date"])
         return schedule
 
 
 # Global scheduler instance
-_reminder_scheduler: Optional[ReminderScheduler] = None
+_reminder_scheduler: ReminderScheduler | None = None
 
 
 def get_reminder_scheduler() -> ReminderScheduler:

@@ -1,41 +1,53 @@
 """FastAPI application for UCIES REST API."""
 
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, Response
+from pathlib import Path
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from ucies.api.config import get_settings
 from ucies.api.routes import (
-    evidence,
-    working,
     episodic,
-    knowledge,
-    semantic,
-    procedural,
-    utility,
+    evidence,
     gates,
     halt,
-    recommendations,
     health,
+    knowledge,
+    procedural,
+    recommendations,
+    semantic,
     ujis,
+    utility,
+    working,
 )
 from ucies.interface import GovernedInterface
+from ucies.stores import StoreRegistry, get_store_registry, set_store_registry
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan handler."""
     # Startup
-    app.state.interface = GovernedInterface()
+    app.state.interface = GovernedInterface(get_store_registry())
     app.state.settings = get_settings()
     yield
     # Shutdown - no cleanup needed for SQLite stores
 
 
+def settings_data_dir() -> Path:
+    """Resolve the configured data directory (Settings.data_dir)."""
+    return Path(get_settings().data_dir)
+
+
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     settings = get_settings()
+
+    # Wire the configured data dir into the store registry BEFORE the app
+    # starts, so stores create their SQLite files under it (not cwd/data).
+    set_store_registry(StoreRegistry(settings_data_dir()))
 
     app = FastAPI(
         title="UCIES Ω∞ API",
@@ -73,7 +85,9 @@ def create_app() -> FastAPI:
                     "error": "Constitutional halt active",
                     "gate": halt_status.halt_gate,
                     "reason": halt_status.halt_reason,
-                    "timestamp": halt_status.halt_timestamp.isoformat() if halt_status.halt_timestamp else None,
+                    "timestamp": halt_status.halt_timestamp.isoformat()
+                    if halt_status.halt_timestamp
+                    else None,
                 },
             )
         return await call_next(request)

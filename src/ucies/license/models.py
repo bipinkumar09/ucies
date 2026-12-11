@@ -191,9 +191,7 @@ class LicenseKey:
             "expires_at": self.expires_at.isoformat(),
             "max_domains": self.max_domains,
             "max_nodes": self.max_nodes,
-            "features": {
-                k: v for k, v in self.features.__dict__.items() if v
-            },
+            "features": {k: v for k, v in self.features.__dict__.items() if v},
             "metadata": self.metadata,
         }
         return json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
@@ -212,9 +210,7 @@ class LicenseKey:
             "expires_at": self.expires_at.isoformat(),
             "max_domains": self.max_domains,
             "max_nodes": self.max_nodes,
-            "features": {
-                k: v for k, v in self.features.__dict__.items() if v
-            },
+            "features": {k: v for k, v in self.features.__dict__.items() if v},
             "metadata": self.metadata,
             "signature": self.signature,
         }

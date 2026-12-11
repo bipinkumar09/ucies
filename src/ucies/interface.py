@@ -16,6 +16,7 @@ from ucies.caca_gates import (
     check_all_gates,
 )
 from ucies.enforce import (
+    ConstitutionalHalt,
     ConstitutionalHaltError,
     EnforcementResult,
     enforce_all,
@@ -160,9 +161,7 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
 
         # Check cross-class access
         enforcement.extend(
-            enforce_law_034_responsibility_separation(
-                MemoryClass.MEM_W, MemoryClass.MEM_W
-            )
+            enforce_law_034_responsibility_separation(MemoryClass.MEM_W, MemoryClass.MEM_W)
         )
 
         # Run CACA gates and enforce constitutional halt
@@ -189,14 +188,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store.put(key, data)  # type: ignore[attr-defined]
 
         # Audit
-        audit_id = self._record_audit(_AuditParams(
-            record_type="working_memory",
-            record_id=key,
-            action="put",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.working_put",
-            details={"session_id": session_id, "key": key},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="working_memory",
+                record_id=key,
+                action="put",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.working_put",
+                details={"session_id": session_id, "key": key},
+            )
+        )
 
         return InterfaceResult(True, enforcement, {"key": key}, audit_id)
 
@@ -218,14 +219,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_W)
         data = store.get(key)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="working_memory",
-            record_id=key,
-            action="get",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.working_get",
-            details={"session_id": session_id, "key": key, "found": data is not None},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="working_memory",
+                record_id=key,
+                action="get",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.working_get",
+                details={"session_id": session_id, "key": key, "found": data is not None},
+            )
+        )
 
         return InterfaceResult(True, enforcement, {"data": data}, audit_id)
 
@@ -238,14 +241,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_W)
         count = store.clear_session(session_id)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="working_memory",
-            record_id=session_id,
-            action="clear_session",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.working_clear_session",
-            details={"session_id": session_id, "items_cleared": count},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="working_memory",
+                record_id=session_id,
+                action="clear_session",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.working_clear_session",
+                details={"session_id": session_id, "items_cleared": count},
+            )
+        )
 
         return InterfaceResult(True, [], {"items_cleared": count}, audit_id)
 
@@ -260,9 +265,7 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         """Append evidence record (append-only)."""
         enforcement = enforce_evidence(record)
         enforcement.extend(
-            enforce_law_034_responsibility_separation(
-                MemoryClass.MEM_E, MemoryClass.MEM_E
-            )
+            enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_E)
         )
 
         ok, _failed = self._check_enforcement(enforcement)
@@ -272,17 +275,19 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_E)
         store.append(record)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="evidence",
-            record_id=record.id,
-            action="append",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.evidence_append",
-            details={
-                "source": record.source,
-                "epistemic_status": record.epistemic_status,
-            },
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="evidence",
+                record_id=record.id,
+                action="append",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.evidence_append",
+                details={
+                    "source": record.source,
+                    "epistemic_status": record.epistemic_status,
+                },
+            )
+        )
 
         return InterfaceResult(True, enforcement, {"id": record.id}, audit_id)
 
@@ -303,14 +308,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_E)
         record = store.get(evidence_id)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="evidence",
-            record_id=evidence_id,
-            action="get",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.evidence_get",
-            details={"found": record is not None},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="evidence",
+                record_id=evidence_id,
+                action="get",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.evidence_get",
+                details={"found": record is not None},
+            )
+        )
 
         data = {"record": record.to_dict() if record else None}
         return InterfaceResult(True, enforcement, data, audit_id)
@@ -331,14 +338,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_E)
         records = store.list_all()  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="evidence",
-            record_id="LIST",
-            action="list",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.evidence_list",
-            details={"count": len(records)},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="evidence",
+                record_id="LIST",
+                action="list",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.evidence_list",
+                details={"count": len(records)},
+            )
+        )
 
         data = [r.to_dict() for r in records]
         return InterfaceResult(True, enforcement, data, audit_id)
@@ -352,14 +361,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_E)
         valid = store.verify_integrity(evidence_id)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="evidence",
-            record_id=evidence_id,
-            action="verify_integrity",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.evidence_verify_integrity",
-            details={"valid": valid},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="evidence",
+                record_id=evidence_id,
+                action="verify_integrity",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.evidence_verify_integrity",
+                details={"valid": valid},
+            )
+        )
 
         return InterfaceResult(valid, [], {"valid": valid}, audit_id)
 
@@ -381,14 +392,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
             "legal_basis": legal_basis,
             "recorded": result,
         }
-        audit_id = self._record_audit(_AuditParams(
-            record_type="evidence",
-            record_id=evidence_id,
-            action="deletion_requested",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.evidence_request_deletion",
-            details=details,
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="evidence",
+                record_id=evidence_id,
+                action="deletion_requested",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.evidence_request_deletion",
+                details=details,
+            )
+        )
 
         return InterfaceResult(result, [], {"requested": result}, audit_id)
 
@@ -403,14 +416,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_E)
         result = store.tombstone(evidence_id, authorising_interface, reason_code)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="evidence",
-            record_id=evidence_id,
-            action="tombstone",
-            caller_identity=caller_identity,
-            authorising_interface="",
-            details={"reason_code": reason_code, "applied": result},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="evidence",
+                record_id=evidence_id,
+                action="tombstone",
+                caller_identity=caller_identity,
+                authorising_interface="",
+                details={"reason_code": reason_code, "applied": result},
+            )
+        )
 
         return InterfaceResult(result, [], {"tombstoned": result}, audit_id)
 
@@ -425,9 +440,7 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         """Create new knowledge claim."""
         enforcement = enforce_knowledge(claim)
         enforcement.extend(
-            enforce_law_034_responsibility_separation(
-                MemoryClass.MEM_K, MemoryClass.MEM_K
-            )
+            enforce_law_034_responsibility_separation(MemoryClass.MEM_K, MemoryClass.MEM_K)
         )
 
         ok, _failed = self._check_enforcement(enforcement)
@@ -437,14 +450,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_K)
         store.create(claim)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="knowledge_claim",
-            record_id=claim.id,
-            action="create",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.knowledge_create",
-            details={"state": claim.state, "scope": claim.scope, "owner": claim.owner},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="knowledge_claim",
+                record_id=claim.id,
+                action="create",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.knowledge_create",
+                details={"state": claim.state, "scope": claim.scope, "owner": claim.owner},
+            )
+        )
 
         return InterfaceResult(True, enforcement, {"id": claim.id, "state": claim.state}, audit_id)
 
@@ -482,14 +497,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
             "contract_id": contract_id,
             "owner": owner,
         }
-        audit_id = self._record_audit(_AuditParams(
-            record_type="knowledge_claim",
-            record_id=claim_id,
-            action="transition",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.knowledge_transition",
-            details=details,
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="knowledge_claim",
+                record_id=claim_id,
+                action="transition",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.knowledge_transition",
+                details=details,
+            )
+        )
 
         data = {"id": claim_id, "state": updated.state}
         return InterfaceResult(True, enforcement, data, audit_id)
@@ -508,14 +525,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         except Exception as e:
             return InterfaceResult(False, [], {"error": str(e)})
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="knowledge_claim",
-            record_id=claim_id,
-            action="expire",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.knowledge_expire",
-            details={"contract_id": contract_id, "owner": owner},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="knowledge_claim",
+                record_id=claim_id,
+                action="expire",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.knowledge_expire",
+                details={"contract_id": contract_id, "owner": owner},
+            )
+        )
 
         return InterfaceResult(True, [], {"id": claim_id, "state": "EXPIRED"}, audit_id)
 
@@ -529,14 +548,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_K)
         expired = store.check_and_expire_due(owner, contract_id)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="knowledge_claim",
-            record_id="BATCH-EXPIRY",
-            action="check_expiry",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.knowledge_check_expiry",
-            details={"expired_count": len(expired), "contract_id": contract_id},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="knowledge_claim",
+                record_id="BATCH-EXPIRY",
+                action="check_expiry",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.knowledge_check_expiry",
+                details={"expired_count": len(expired), "contract_id": contract_id},
+            )
+        )
 
         return InterfaceResult(True, [], {"expired": [c.id for c in expired]}, audit_id)
 
@@ -563,14 +584,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_M)
         store.save_version(model_id, version, data, parent)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="model",
-            record_id=f"{model_id}:{version}",
-            action="save_version",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.model_save_version",
-            details={"model_id": model_id, "version": version, "parent": parent},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="model",
+                record_id=f"{model_id}:{version}",
+                action="save_version",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.model_save_version",
+                details={"model_id": model_id, "version": version, "parent": parent},
+            )
+        )
 
         data = {"model_id": model_id, "version": version}
         return InterfaceResult(True, enforcement, data, audit_id)
@@ -585,14 +608,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_M)
         result = store.supersede(model_id, version)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="model",
-            record_id=f"{model_id}:{version}",
-            action="supersede",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.model_supersede",
-            details={"model_id": model_id, "version": version, "superseded": result},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="model",
+                record_id=f"{model_id}:{version}",
+                action="supersede",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.model_supersede",
+                details={"model_id": model_id, "version": version, "superseded": result},
+            )
+        )
 
         return InterfaceResult(result, [], {"superseded": result}, audit_id)
 
@@ -606,14 +631,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_M)
         result = store.mark_artifact_deleted(model_id, version)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="model",
-            record_id=f"{model_id}:{version}",
-            action="delete_artifact",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.model_delete_artifact",
-            details={"model_id": model_id, "version": version, "deleted": result},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="model",
+                record_id=f"{model_id}:{version}",
+                action="delete_artifact",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.model_delete_artifact",
+                details={"model_id": model_id, "version": version, "deleted": result},
+            )
+        )
 
         return InterfaceResult(result, [], {"deleted": result}, audit_id)
 
@@ -628,9 +655,7 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         """Append audit record."""
         enforcement = enforce_law_024_accountability(record)
         enforcement.extend(
-            enforce_law_034_responsibility_separation(
-                MemoryClass.MEM_D, MemoryClass.MEM_D
-            )
+            enforce_law_034_responsibility_separation(MemoryClass.MEM_D, MemoryClass.MEM_D)
         )
 
         ok, _failed = self._check_enforcement(enforcement)
@@ -640,14 +665,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_D)
         store.append(record)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="audit_record",
-            record_id=record.id,
-            action="append",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.decision_append",
-            details={"record_type": record.record_type, "action": record.action},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="audit_record",
+                record_id=record.id,
+                action="append",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.decision_append",
+                details={"record_type": record.record_type, "action": record.action},
+            )
+        )
 
         return InterfaceResult(True, enforcement, {"id": record.id}, audit_id)
 
@@ -675,14 +702,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_P)
         record_id = store.append_step(process_id, step, input_data, output_data, status)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="process_step",
-            record_id=record_id,
-            action="append_step",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.process_append_step",
-            details={"process_id": process_id, "step": step, "status": status},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="process_step",
+                record_id=record_id,
+                action="append_step",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.process_append_step",
+                details={"process_id": process_id, "step": step, "status": status},
+            )
+        )
 
         return InterfaceResult(True, enforcement, {"record_id": record_id}, audit_id)
 
@@ -709,14 +738,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_U)
         record_id = store.mirror(domain, scope, knowledge, source)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="domain_mirror",
-            record_id=record_id,
-            action="mirror",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.domain_mirror",
-            details={"domain": domain, "scope": scope, "source": source},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="domain_mirror",
+                record_id=record_id,
+                action="mirror",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.domain_mirror",
+                details={"domain": domain, "scope": scope, "source": source},
+            )
+        )
 
         return InterfaceResult(True, enforcement, {"record_id": record_id}, audit_id)
 
@@ -732,14 +763,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_U)
         record_id = store.refresh_from_source(domain, scope, knowledge, source)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="domain_mirror",
-            record_id=record_id,
-            action="refresh",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.domain_refresh",
-            details={"domain": domain, "scope": scope, "source": source},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="domain_mirror",
+                record_id=record_id,
+                action="refresh",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.domain_refresh",
+                details={"domain": domain, "scope": scope, "source": source},
+            )
+        )
 
         return InterfaceResult(True, [], {"record_id": record_id}, audit_id)
 
@@ -753,7 +786,8 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
     ) -> InterfaceResult:
         """Create a new recommendation (advisory only)."""
         enforcement = enforce_law_034_responsibility_separation(
-            MemoryClass.MEM_D, MemoryClass.MEM_D  # Stored in decision memory
+            MemoryClass.MEM_D,
+            MemoryClass.MEM_D,  # Stored in decision memory
         )
 
         ok, _failed = self._check_enforcement(enforcement)
@@ -761,14 +795,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
             return InterfaceResult(False, enforcement)
 
         # Store as audit record in decision memory
-        audit_id = self._record_audit(_AuditParams(
-            record_type="recommendation",
-            record_id=recommendation.id,
-            action="create",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.recommendation_create",
-            details={},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="recommendation",
+                record_id=recommendation.id,
+                action="create",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.recommendation_create",
+                details={},
+            )
+        )
 
         data = {"id": recommendation.id, "status": recommendation.status.value}
         return InterfaceResult(True, enforcement, data, audit_id)
@@ -788,14 +824,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         if not record:
             return InterfaceResult(False, [], {"error": "Recommendation not found"})
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="recommendation",
-            record_id=recommendation_id,
-            action="accept",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.recommendation_accept",
-            details={"reviewer": reviewer, "notes": notes},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="recommendation",
+                record_id=recommendation_id,
+                action="accept",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.recommendation_accept",
+                details={"reviewer": reviewer, "notes": notes},
+            )
+        )
 
         return InterfaceResult(True, [], {"accepted": True}, audit_id)
 
@@ -811,14 +849,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_M)
         deleted = store.check_and_delete_artifacts(retention_days)  # type: ignore[attr-defined]
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="model",
-            record_id="BATCH-ARTIFACT-DELETE",
-            action="retention_cleanup",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.retention_enforce_model_artifacts",
-            details={"deleted_count": len(deleted), "retention_days": retention_days},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="model",
+                record_id="BATCH-ARTIFACT-DELETE",
+                action="retention_cleanup",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.retention_enforce_model_artifacts",
+                details={"deleted_count": len(deleted), "retention_days": retention_days},
+            )
+        )
 
         return InterfaceResult(True, [], {"deleted": deleted}, audit_id)
 
@@ -843,18 +883,20 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
             else:
                 results[mc.value] = {"retention": "permanent"}
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="retention",
-            record_id="STATUS",
-            action="get_status",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.retention_get_status",
-            details={},
-                ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="retention",
+                record_id="STATUS",
+                action="get_status",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.retention_get_status",
+                details={},
+            )
+        )
 
         return InterfaceResult(True, [], results, audit_id)
 
-    def halt_status(self) -> "ConstitutionalHalt":
+    def halt_status(self) -> ConstitutionalHalt:
         """Get constitutional halt status."""
         return get_constitutional_halt()
 
@@ -874,14 +916,16 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         # Request review lift
         granted = request_review_lift(reviewer_identity, reason)
 
-        audit_id = self._record_audit(_AuditParams(
-            record_type="constitutional_halt",
-            record_id="REVIEW",
-            action=f"review_{decision.lower()}",
-            caller_identity=caller_identity,
-            authorising_interface="governed_interface.halt_review",
-            details={"reviewer": reviewer_identity, "decision": decision, "reason": reason},
-        ))
+        audit_id = self._record_audit(
+            _AuditParams(
+                record_type="constitutional_halt",
+                record_id="REVIEW",
+                action=f"review_{decision.lower()}",
+                caller_identity=caller_identity,
+                authorising_interface="governed_interface.halt_review",
+                details={"reviewer": reviewer_identity, "decision": decision, "reason": reason},
+            )
+        )
 
         halt = get_constitutional_halt()
         return InterfaceResult(

@@ -6,12 +6,13 @@ import json
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 
 class DatetimeEncoder(json.JSONEncoder):
     """JSON encoder that handles datetime objects."""
+
     def default(self, obj):
         if isinstance(obj, datetime):
             return obj.isoformat()
@@ -20,7 +21,7 @@ class DatetimeEncoder(json.JSONEncoder):
         return super().default(obj)
 
 
-class DPAStatus(str, Enum):
+class DPAStatus(StrEnum):
     """DPA acceptance status."""
 
     PENDING = "pending"  # Not yet presented to customer
@@ -31,7 +32,7 @@ class DPAStatus(str, Enum):
     WITHDRAWN = "withdrawn"  # Customer withdrew acceptance
 
 
-class DataSubjectRequestType(str, Enum):
+class DataSubjectRequestType(StrEnum):
     """GDPR data subject request types."""
 
     ACCESS = "access"  # Art. 15 - Right of access
@@ -43,7 +44,7 @@ class DataSubjectRequestType(str, Enum):
     AUTOMATED_DECISION = "automated_decision"  # Art. 22 - Automated decision-making
 
 
-class DataSubjectRequestStatus(str, Enum):
+class DataSubjectRequestStatus(StrEnum):
     """Data subject request processing status."""
 
     SUBMITTED = "submitted"
@@ -146,7 +147,9 @@ class DataSubjectRequest:
     # Request details
     request_type: DataSubjectRequestType = DataSubjectRequestType.ACCESS
     description: str = ""
-    scope: dict[str, Any] = field(default_factory=dict)  # Specific memory classes, date ranges, etc.
+    scope: dict[str, Any] = field(
+        default_factory=dict
+    )  # Specific memory classes, date ranges, etc.
 
     # Processing
     status: DataSubjectRequestStatus = DataSubjectRequestStatus.SUBMITTED

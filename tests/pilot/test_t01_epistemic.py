@@ -5,7 +5,6 @@ and items with SIMULATED status submitted as observations are quarantined.
 """
 
 import pytest
-from datetime import UTC, datetime
 
 from ucies.enforce import enforce_epistemic_status
 from ucies.models import AcquiredItem
@@ -70,9 +69,20 @@ class TestT1EpistemicStatusEnforcement:
     def test_all_14_statuses_handled(self):
         """T1: all 14 valid epistemic statuses must be recognized."""
         valid_statuses = [
-            "OBSERVED", "REPORTED", "RECORDED", "INFERRED", "HYPOTHESISED", "ASSUMED",
-            "SIMULATED", "EXPERIMENTALLY_VALIDATED", "INDEPENDENTLY_VERIFIED",
-            "DISPUTED", "UNKNOWN", "INACCESSIBLE", "UNOBSERVABLE", "INAPPLICABLE",
+            "OBSERVED",
+            "REPORTED",
+            "RECORDED",
+            "INFERRED",
+            "HYPOTHESISED",
+            "ASSUMED",
+            "SIMULATED",
+            "EXPERIMENTALLY_VALIDATED",
+            "INDEPENDENTLY_VERIFIED",
+            "DISPUTED",
+            "UNKNOWN",
+            "INACCESSIBLE",
+            "UNOBSERVABLE",
+            "INAPPLICABLE",
         ]
 
         for status in valid_statuses:

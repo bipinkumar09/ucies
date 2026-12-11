@@ -2,20 +2,18 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from dataclasses import dataclass, field
-from typing import Any
-from functools import wraps
 import os
+from contextlib import contextmanager, suppress
+from dataclasses import dataclass
+from functools import wraps
+from typing import Any
 
 try:
     from opentelemetry import trace
     from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
-    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter as OTLPHTTPExporter
-    from opentelemetry.sdk.trace import TracerProvider
-    from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
-    from opentelemetry.sdk.resources import Resource, SERVICE_NAME, SERVICE_VERSION
-    from opentelemetry.trace import SpanKind, Status, StatusCode
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
+        OTLPSpanExporter as OTLPHTTPExporter,
+    )
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
     from opentelemetry.instrumentation.requests import RequestsInstrumentor
     from opentelemetry.instrumentation.sqlite3 import SQLite3Instrumentor
@@ -23,6 +21,11 @@ try:
     from opentelemetry.propagators.b3 import B3MultiFormat
     from opentelemetry.propagators.composite import CompositeHTTPPropagator
     from opentelemetry.propagators.jaeger import JaegerPropagator
+    from opentelemetry.sdk.resources import SERVICE_NAME, SERVICE_VERSION, Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
+    from opentelemetry.trace import SpanKind, Status, StatusCode
+
     OTEL_AVAILABLE = True
 except ImportError:
     OTEL_AVAILABLE = False
@@ -35,6 +38,7 @@ except ImportError:
 
 class _MockSpanKind:
     """Mock SpanKind when OTEL not available."""
+
     INTERNAL = "INTERNAL"
     SERVER = "SERVER"
     CLIENT = "CLIENT"
@@ -44,12 +48,14 @@ class _MockSpanKind:
 
 class _MockStatusCode:
     """Mock StatusCode when OTEL not available."""
+
     OK = "OK"
     ERROR = "ERROR"
 
 
 class _MockStatus:
     """Mock Status when OTEL not available."""
+
     def __init__(self, code, description=""):
         self.code = code
         self.description = description
@@ -64,6 +70,7 @@ _Status = Status if OTEL_AVAILABLE else _MockStatus
 @dataclass
 class TracingConfig:
     """Configuration for distributed tracing."""
+
     enabled: bool = True
     service_name: str = "ucies-api"
     service_version: str = "1.0.0"
@@ -89,11 +96,13 @@ class UCITracer:
     def _init_tracing(self):
         """Initialize OpenTelemetry tracing."""
         # Create resource
-        resource = Resource.create({
-            SERVICE_NAME: self.config.service_name,
-            SERVICE_VERSION: self.config.service_version,
-            "deployment.environment": os.getenv("UCIES_ENVIRONMENT", "production"),
-        })
+        resource = Resource.create(
+            {
+                SERVICE_NAME: self.config.service_name,
+                SERVICE_VERSION: self.config.service_version,
+                "deployment.environment": os.getenv("UCIES_ENVIRONMENT", "production"),
+            }
+        )
 
         # Create tracer provider
         self._tracer_provider = TracerProvider(
@@ -122,10 +131,12 @@ class UCITracer:
 
         # Configure propagators
         if self.config.propagate_headers:
-            propagator = CompositeHTTPPropagator([
-                B3MultiFormat(),
-                JaegerPropagator(),
-            ])
+            propagator = CompositeHTTPPropagator(
+                [
+                    B3MultiFormat(),
+                    JaegerPropagator(),
+                ]
+            )
             set_global_textmap(propagator)
 
         # Get tracer
@@ -139,18 +150,12 @@ class UCITracer:
 
     def _auto_instrument(self):
         """Auto-instrument common libraries."""
-        try:
+        with suppress(Exception):
             FastAPIInstrumentor.instrument()
-        except Exception:
-            pass
-        try:
+        with suppress(Exception):
             RequestsInstrumentor.instrument()
-        except Exception:
-            pass
-        try:
+        with suppress(Exception):
             SQLite3Instrumentor.instrument()
-        except Exception:
-            pass
 
     def get_tracer(self):
         """Get the tracer instance."""
@@ -307,7 +312,9 @@ class UCITracer:
             },
         )
 
-    def record_gate_result(self, span, gate_id: str, passed: bool, score: float, violations: list[str] | None = None):
+    def record_gate_result(
+        self, span, gate_id: str, passed: bool, score: float, violations: list[str] | None = None
+    ):
         """Record gate evaluation result on span."""
         if not span or not self._enabled:
             return
@@ -336,7 +343,9 @@ class UCITracer:
         if not passed:
             span.set_status(_Status(_StatusCode.ERROR, f"Law {law_id} violated: {details}"))
 
-    def record_constitutional_halt(self, span, assessment_id: str, reason: str, law_id: str = "LAW-030"):
+    def record_constitutional_halt(
+        self, span, assessment_id: str, reason: str, law_id: str = "LAW-030"
+    ):
         """Record constitutional halt on span."""
         if not span or not self._enabled:
             return
@@ -346,11 +355,14 @@ class UCITracer:
         span.set_attribute("ucies.halt_law", law_id)
         span.set_attribute("ucies.assessment_id", assessment_id)
         span.set_status(_Status(_StatusCode.ERROR, f"Constitutional halt: {reason}"))
-        span.add_event("constitutional_halt", {
-            "assessment_id": assessment_id,
-            "reason": reason,
-            "law_id": law_id,
-        })
+        span.add_event(
+            "constitutional_halt",
+            {
+                "assessment_id": assessment_id,
+                "reason": reason,
+                "law_id": law_id,
+            },
+        )
 
     def record_review_decision(self, span, review_id: str, decision: str, authority_level: str):
         """Record review decision on span."""
@@ -360,11 +372,14 @@ class UCITracer:
         span.set_attribute("ucies.review_id", review_id)
         span.set_attribute("ucies.review_decision", decision)
         span.set_attribute("ucies.review_authority", authority_level)
-        span.add_event("review_decision", {
-            "review_id": review_id,
-            "decision": decision,
-            "authority_level": authority_level,
-        })
+        span.add_event(
+            "review_decision",
+            {
+                "review_id": review_id,
+                "decision": decision,
+                "authority_level": authority_level,
+            },
+        )
 
     def record_remediation_action(self, span, action_id: str, action_type: str, status: str):
         """Record remediation action on span."""
@@ -374,18 +389,21 @@ class UCITracer:
         span.set_attribute("ucies.action_id", action_id)
         span.set_attribute("ucies.action_type", action_type)
         span.set_attribute("ucies.action_status", status)
-        span.add_event("remediation_action", {
-            "action_id": action_id,
-            "action_type": action_type,
-            "status": status,
-        })
+        span.add_event(
+            "remediation_action",
+            {
+                "action_id": action_id,
+                "action_type": action_type,
+                "status": status,
+            },
+        )
 
     def record_error(self, span, error: Exception, message: str = ""):
         """Record error on span."""
         if not span or not self._enabled:
             return
 
-        if hasattr(span, 'record_exception'):
+        if hasattr(span, "record_exception"):
             span.record_exception(error)
         span.set_status(_Status(_StatusCode.ERROR, message or str(error)))
 
@@ -417,6 +435,7 @@ def init_tracing(config: TracingConfig | None = None) -> UCITracer:
 # Decorators for automatic tracing
 def trace_assessment(assessment_type: str):
     """Decorator to trace assessment function."""
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -438,12 +457,15 @@ def trace_assessment(assessment_type: str):
                 except Exception as e:
                     tracer.record_error(span, e, "Assessment failed")
                     raise
+
         return wrapper
+
     return decorator
 
 
 def trace_gate_evaluation(gate_id: str, gate_name: str, laws: list[str]):
     """Decorator to trace gate evaluation."""
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -457,7 +479,8 @@ def trace_gate_evaluation(gate_id: str, gate_name: str, laws: list[str]):
                 try:
                     result = func(*args, **kwargs)
                     tracer.record_gate_result(
-                        span, gate_id,
+                        span,
+                        gate_id,
                         getattr(result, "passed", False),
                         getattr(result, "score", 0.0),
                         getattr(result, "violations", None),
@@ -466,12 +489,15 @@ def trace_gate_evaluation(gate_id: str, gate_name: str, laws: list[str]):
                 except Exception as e:
                     tracer.record_error(span, e, f"Gate {gate_id} evaluation failed")
                     raise
+
         return wrapper
+
     return decorator
 
 
 def trace_law_enforcement(law_id: str):
     """Decorator to trace law enforcement."""
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -486,7 +512,8 @@ def trace_law_enforcement(law_id: str):
                 try:
                     result = func(*args, **kwargs)
                     tracer.record_law_result(
-                        span, law_id,
+                        span,
+                        law_id,
                         getattr(result, "passed", False),
                         getattr(result, "details", ""),
                     )
@@ -494,12 +521,15 @@ def trace_law_enforcement(law_id: str):
                 except Exception as e:
                     tracer.record_error(span, e, f"Law {law_id} enforcement failed")
                     raise
+
         return wrapper
+
     return decorator
 
 
 def trace_database_operation(operation: str, memory_class: str):
     """Decorator to trace database operation."""
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -518,7 +548,9 @@ def trace_database_operation(operation: str, memory_class: str):
                         span.set_attribute("ucies.db_success", False)
                     tracer.record_error(span, e, f"Database {operation} failed")
                     raise
+
         return wrapper
+
     return decorator
 
 

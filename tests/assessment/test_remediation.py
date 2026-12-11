@@ -2,23 +2,27 @@
 
 from __future__ import annotations
 
-import pytest
-from unittest.mock import Mock, patch
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
 
+import pytest
+
+from ucies.assessment.conditional import (
+    ConditionalPass,
+    ConditionalStatus,
+    ConditionType,
+    RemediationCondition,
+)
+from ucies.assessment.engine import GateEvaluationDetail
 from ucies.assessment.remediation import (
+    RemediationAction,
+    RemediationActionType,
     RemediationEngine,
     RemediationPlan,
-    RemediationAction,
-    RemediationStatus,
-    RemediationActionType,
     RemediationPriority,
+    RemediationStatus,
 )
-from ucies.assessment.conditional import ConditionalPass, RemediationCondition, ConditionType, ConditionalStatus
-from ucies.assessment.engine import GateEvaluationDetail
-from ucies.models import AuthorityLevel
 from ucies.caca_gates import GateEnforcementResult
+from ucies.models import AuthorityLevel
 
 
 class TestRemediationEngine:
@@ -34,21 +38,30 @@ class TestRemediationEngine:
         """Create sample gate evaluation details with failures."""
         return {
             "G1": GateEvaluationDetail(
-                gate_id="G1", gate_name="Provenance Chain",
+                gate_id="G1",
+                gate_name="Provenance Chain",
                 laws=["LAW-001", "LAW-002", "LAW-003"],
-                passed=False, score=0.0, critical=True,
+                passed=False,
+                score=0.0,
+                critical=True,
                 violations=["Missing provenance chain"],
             ),
             "G5": GateEvaluationDetail(
-                gate_id="G5", gate_name="Epistemic Integrity",
+                gate_id="G5",
+                gate_name="Epistemic Integrity",
                 laws=["LAW-010", "LAW-011"],
-                passed=False, score=0.0, critical=True,
+                passed=False,
+                score=0.0,
+                critical=True,
                 violations=["Invalid epistemic status"],
             ),
             "G2": GateEvaluationDetail(
-                gate_id="G2", gate_name="Cross-Domain Consistency",
+                gate_id="G2",
+                gate_name="Cross-Domain Consistency",
                 laws=["LAW-004", "LAW-005"],
-                passed=True, score=1.0, critical=False,
+                passed=True,
+                score=1.0,
+                critical=False,
             ),
         }
 
@@ -105,10 +118,22 @@ class TestRemediationEngine:
     def test_generate_plan_no_failures(self, engine):
         """Test generating plan when all gates pass."""
         gate_details = {
-            "G1": GateEvaluationDetail(gate_id="G1", gate_name="Test", laws=["LAW-001"],
-                                       passed=True, score=1.0, critical=True),
-            "G2": GateEvaluationDetail(gate_id="G2", gate_name="Test", laws=["LAW-004"],
-                                       passed=True, score=1.0, critical=False),
+            "G1": GateEvaluationDetail(
+                gate_id="G1",
+                gate_name="Test",
+                laws=["LAW-001"],
+                passed=True,
+                score=1.0,
+                critical=True,
+            ),
+            "G2": GateEvaluationDetail(
+                gate_id="G2",
+                gate_name="Test",
+                laws=["LAW-004"],
+                passed=True,
+                score=1.0,
+                critical=False,
+            ),
         }
 
         plan = engine.generate_plan(
@@ -248,7 +273,9 @@ class TestRemediationEngine:
         engine.start_action(plan_id, action_id, "worker")
 
         success, msg = engine.complete_action(
-            plan_id, action_id, "worker",
+            plan_id,
+            action_id,
+            "worker",
             completion_evidence=["EVD-NEW-001"],
         )
 
@@ -288,12 +315,18 @@ class TestRemediationEngine:
         # Gates now pass
         gate_results = {
             "G1": GateEnforcementResult(
-                gate_id="G1", gate_name="Provenance Chain", passed=True,
-                enforcement_results=[], details={}
+                gate_id="G1",
+                gate_name="Provenance Chain",
+                passed=True,
+                enforcement_results=[],
+                details={},
             ),
             "G5": GateEnforcementResult(
-                gate_id="G5", gate_name="Epistemic Integrity", passed=True,
-                enforcement_results=[], details={}
+                gate_id="G5",
+                gate_name="Epistemic Integrity",
+                passed=True,
+                enforcement_results=[],
+                details={},
             ),
         }
 
@@ -315,8 +348,11 @@ class TestRemediationEngine:
         # Gates still fail
         gate_results = {
             "G1": GateEnforcementResult(
-                gate_id="G1", gate_name="Provenance Chain", passed=False,
-                enforcement_results=[], details={"error": "Still failing"}
+                gate_id="G1",
+                gate_name="Provenance Chain",
+                passed=False,
+                enforcement_results=[],
+                details={"error": "Still failing"},
             ),
         }
 
@@ -375,19 +411,26 @@ class TestRemediationEngine:
     def test_get_by_conditional_pass(self, engine):
         """Test getting plans by conditional pass."""
         from ucies.assessment.conditional import ConditionalPassHandler
+
         handler = ConditionalPassHandler()
 
         cp1 = handler.create_from_review(
-            review_id="REV-1", assessment_id="ASM-1",
-            reviewer_id="r", reviewer_authority=AuthorityLevel.A5,
-            rationale="Test", conditions=[{"type": "EVIDENCE_REQUIRED", "description": "Test", "gate_id": "G1"}],
-            original_failures=["G1"]
+            review_id="REV-1",
+            assessment_id="ASM-1",
+            reviewer_id="r",
+            reviewer_authority=AuthorityLevel.A5,
+            rationale="Test",
+            conditions=[{"type": "EVIDENCE_REQUIRED", "description": "Test", "gate_id": "G1"}],
+            original_failures=["G1"],
         )
         cp2 = handler.create_from_review(
-            review_id="REV-2", assessment_id="ASM-2",
-            reviewer_id="r", reviewer_authority=AuthorityLevel.A5,
-            rationale="Test", conditions=[{"type": "EVIDENCE_REQUIRED", "description": "Test", "gate_id": "G1"}],
-            original_failures=["G1"]
+            review_id="REV-2",
+            assessment_id="ASM-2",
+            reviewer_id="r",
+            reviewer_authority=AuthorityLevel.A5,
+            rationale="Test",
+            conditions=[{"type": "EVIDENCE_REQUIRED", "description": "Test", "gate_id": "G1"}],
+            original_failures=["G1"],
         )
 
         engine.generate_from_conditional_pass(cp1, "user")

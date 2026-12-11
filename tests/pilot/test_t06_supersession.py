@@ -5,8 +5,9 @@ and deleted-looking state shows tombstone + lineage, not absence.
 """
 
 import pytest
+
 from ucies.enforce import enforce_supersession
-from ucies.models import KnowledgeClaim, EvidenceRecord
+from ucies.models import EvidenceRecord, KnowledgeClaim
 
 
 class TestT6AuditSupersession:

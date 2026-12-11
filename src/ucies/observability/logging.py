@@ -6,16 +6,16 @@ import json
 import logging
 import sys
 import traceback
-from dataclasses import dataclass, field, asdict
+from contextvars import ContextVar
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
-from contextvars import ContextVar
-from uuid import uuid4
 
 
 class LogLevel(StrEnum):
     """Log levels."""
+
     DEBUG = "DEBUG"
     INFO = "INFO"
     WARNING = "WARNING"
@@ -25,17 +25,18 @@ class LogLevel(StrEnum):
 
 class LogCategory(StrEnum):
     """Log categories for filtering and routing."""
-    AUDIT = "audit"                    # Constitutional audit trail
-    ASSESSMENT = "assessment"          # Gate evaluations, assessments
-    GATE = "gate"                      # Individual gate operations
-    LAW = "law"                        # Law enforcement
-    REVIEW = "review"                  # Review workflow
-    REMEDIATION = "remediation"        # Remediation actions
-    EVIDENCE = "evidence"              # Evidence operations
-    DATABASE = "database"              # Database operations
-    API = "api"                        # HTTP API requests
-    SECURITY = "security"              # Security events
-    SYSTEM = "system"                  # System events
+
+    AUDIT = "audit"  # Constitutional audit trail
+    ASSESSMENT = "assessment"  # Gate evaluations, assessments
+    GATE = "gate"  # Individual gate operations
+    LAW = "law"  # Law enforcement
+    REVIEW = "review"  # Review workflow
+    REMEDIATION = "remediation"  # Remediation actions
+    EVIDENCE = "evidence"  # Evidence operations
+    DATABASE = "database"  # Database operations
+    API = "api"  # HTTP API requests
+    SECURITY = "security"  # Security events
+    SYSTEM = "system"  # System events
     CONSTITUTIONAL = "constitutional"  # Constitutional halts, reviews
 
 
@@ -52,6 +53,7 @@ span_id_var: ContextVar[str | None] = ContextVar("span_id", default=None)
 @dataclass
 class LogRecord:
     """Structured log record."""
+
     timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     level: str = "INFO"
     category: str = "system"
@@ -121,12 +123,33 @@ class JSONFormatter(logging.Formatter):
         if self.include_extra:
             for key, value in record.__dict__.items():
                 if key not in {
-                    "name", "msg", "args", "levelname", "levelno", "pathname",
-                    "filename", "module", "lineno", "created", "msecs",
-                    "relativeCreated", "thread", "threadName", "processName",
-                    "process", "message", "exc_info", "exc_text", "stack_info",
-                    "category", "event_type", "event_outcome", "duration_ms",
-                    "law_id", "constitutional_halt", "review_required",
+                    "name",
+                    "msg",
+                    "args",
+                    "levelname",
+                    "levelno",
+                    "pathname",
+                    "filename",
+                    "module",
+                    "lineno",
+                    "created",
+                    "msecs",
+                    "relativeCreated",
+                    "thread",
+                    "threadName",
+                    "processName",
+                    "process",
+                    "message",
+                    "exc_info",
+                    "exc_text",
+                    "stack_info",
+                    "category",
+                    "event_type",
+                    "event_outcome",
+                    "duration_ms",
+                    "law_id",
+                    "constitutional_halt",
+                    "review_required",
                 }:
                     log_record.extra[key] = value
 
@@ -135,7 +158,9 @@ class JSONFormatter(logging.Formatter):
             log_record.extra["exception"] = {
                 "type": record.exc_info[0].__name__ if record.exc_info[0] else None,
                 "message": str(record.exc_info[1]) if record.exc_info[1] else None,
-                "traceback": traceback.format_exception(*record.exc_info) if record.exc_info else None,
+                "traceback": traceback.format_exception(*record.exc_info)
+                if record.exc_info
+                else None,
             }
 
         return log_record.to_json()
@@ -178,9 +203,9 @@ def configure_logging(
         if json_format:
             console_handler.setFormatter(JSONFormatter())
         else:
-            console_handler.setFormatter(logging.Formatter(
-                "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
-            ))
+            console_handler.setFormatter(
+                logging.Formatter("%(asctime)s | %(levelname)-8s | %(name)s | %(message)s")
+            )
         root_logger.addHandler(console_handler)
 
     # File handler

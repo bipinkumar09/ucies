@@ -5,12 +5,10 @@ with authoriser identity, and recommendations never directly mutate state.
 """
 
 import pytest
-from datetime import UTC, datetime
 
 from ucies.enforce import enforce_law_034_responsibility_separation
-from ucies.interface import GovernedInterface, InterfaceResult
+from ucies.interface import GovernedInterface
 from ucies.models import MemoryClass, Recommendation, RecommendationStatus, RecommendationType
-from ucies.stores import get_store_registry
 
 
 class TestT4DecisionExecutionSeparation:
@@ -92,15 +90,11 @@ class TestT4DecisionExecutionSeparation:
     def test_responsibility_separation_enforced(self):
         """T4: LAW-034 responsibility separation must be enforced."""
         # Cross-class access must fail
-        results = enforce_law_034_responsibility_separation(
-            MemoryClass.MEM_E, MemoryClass.MEM_K
-        )
+        results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_K)
         assert not results[0].passed, "Cross-class access must fail"
 
         # Same-class access must pass
-        results = enforce_law_034_responsibility_separation(
-            MemoryClass.MEM_E, MemoryClass.MEM_E
-        )
+        results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_E)
         assert results[0].passed, "Same-class access must pass"
 
     def test_cross_class_operations_rejected(self):
@@ -109,20 +103,14 @@ class TestT4DecisionExecutionSeparation:
         from ucies.models import MemoryClass
 
         # Test that cross-class access is rejected at enforcement level
-        results = enforce_law_034_responsibility_separation(
-            MemoryClass.MEM_E, MemoryClass.MEM_K
-        )
+        results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_K)
         assert not results[0].passed, "Cross-class MEM_E -> MEM_K must be rejected"
 
-        results = enforce_law_034_responsibility_separation(
-            MemoryClass.MEM_W, MemoryClass.MEM_E
-        )
+        results = enforce_law_034_responsibility_separation(MemoryClass.MEM_W, MemoryClass.MEM_E)
         assert not results[0].passed, "Cross-class MEM_W -> MEM_E must be rejected"
 
         # Same-class access must pass
-        results = enforce_law_034_responsibility_separation(
-            MemoryClass.MEM_E, MemoryClass.MEM_E
-        )
+        results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_E)
         assert results[0].passed, "Same-class MEM_E -> MEM_E must pass"
 
     def test_audit_records_authoriser_identity(self):

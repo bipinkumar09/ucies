@@ -5,7 +5,6 @@ and complete evidence objects are accepted with all fields recorded.
 """
 
 import pytest
-from datetime import UTC, datetime
 
 from ucies.enforce import enforce_evidence, enforce_evidence_integrity
 from ucies.models import EvidenceRecord

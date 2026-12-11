@@ -4,22 +4,22 @@ Legal execution tracking service for UCIES Ω∞.
 Manages legal items, persists to storage, integrates with MEM-D audit trail.
 """
 
-from dataclasses import dataclass, asdict
-from datetime import datetime
-from pathlib import Path
-from typing import Optional, List, Dict, Any
 import json
-import uuid
+from dataclasses import asdict, dataclass
+from datetime import datetime
+from enum import Enum
+from pathlib import Path
+from typing import Any
 
 from .models import (
-    LegalExecutionItem,
-    LegalExecutionType,
-    LegalExecutionStatus,
-    LegalExecutionPriority,
     DEFAULT_LEGAL_ITEMS,
     AttorneyInfo,
-    FilingInfo,
     DatetimeEncoder,
+    FilingInfo,
+    LegalExecutionItem,
+    LegalExecutionPriority,
+    LegalExecutionStatus,
+    LegalExecutionType,
 )
 
 
@@ -38,11 +38,11 @@ class LegalTrackingService:
     Integrates with UCIES MEM-D for audit trail of status changes.
     """
 
-    def __init__(self, config: Optional[LegalTrackingConfig] = None):
+    def __init__(self, config: LegalTrackingConfig | None = None):
         self.config = config or LegalTrackingConfig()
         self.config.storage_path.mkdir(parents=True, exist_ok=True)
 
-        self._items: Dict[str, LegalExecutionItem] = {}
+        self._items: dict[str, LegalExecutionItem] = {}
         self._load_data()
 
         if self.config.auto_create_defaults and not self._items:
@@ -53,7 +53,7 @@ class LegalTrackingService:
         items_dir = self.config.storage_path / "items"
         if items_dir.exists():
             for file in items_dir.glob("*.json"):
-                with open(file) as f:
+                with Path(file).open() as f:
                     data = json.load(f)
                     item = self._deserialize_item(data)
                     self._items[item.item_id] = item
@@ -64,7 +64,7 @@ class LegalTrackingService:
         items_dir.mkdir(parents=True, exist_ok=True)
 
         file_path = items_dir / f"{item.item_id}.json"
-        with open(file_path, "w") as f:
+        with Path(file_path).open("w") as f:
             json.dump(asdict(item), f, cls=DatetimeEncoder, indent=2)
 
         self._items[item.item_id] = item
@@ -76,7 +76,7 @@ class LegalTrackingService:
         """Store legal item status change in MEM-D (Decision Memory) for audit trail."""
         try:
             from ucies.interface import recommendation_create
-            from ucies.models import CallerIdentity, AuthorityLevel
+            from ucies.models import AuthorityLevel, CallerIdentity
 
             caller = CallerIdentity(
                 identity=f"legal-tracking-{item.owner}",
@@ -97,8 +97,12 @@ class LegalTrackingService:
                     "priority": item.priority.value,
                     "owner": item.owner,
                     "assignee": item.assignee,
-                    "target_filing_date": item.target_filing_date.isoformat() if item.target_filing_date else None,
-                    "actual_filing_date": item.actual_filing_date.isoformat() if item.actual_filing_date else None,
+                    "target_filing_date": item.target_filing_date.isoformat()
+                    if item.target_filing_date
+                    else None,
+                    "actual_filing_date": item.actual_filing_date.isoformat()
+                    if item.actual_filing_date
+                    else None,
                 },
             )
         except ImportError:
@@ -106,18 +110,23 @@ class LegalTrackingService:
         except Exception as e:
             print(f"Warning: Failed to store legal item in MEM-D: {e}")
 
-    def _deserialize_item(self, data: Dict[str, Any]) -> LegalExecutionItem:
+    def _deserialize_item(self, data: dict[str, Any]) -> LegalExecutionItem:
         """Deserialize LegalExecutionItem with proper datetime/enum parsing."""
         # Parse datetime fields
         datetime_fields = [
-            "created_at", "updated_at", "target_filing_date", "actual_filing_date",
-            "estimated_completion", "actual_completion", "next_action_date",
-            "response_deadline", "budget_approval_date",
+            "created_at",
+            "updated_at",
+            "target_filing_date",
+            "actual_filing_date",
+            "estimated_completion",
+            "actual_completion",
+            "next_action_date",
+            "response_deadline",
+            "budget_approval_date",
         ]
         for field_name in datetime_fields:
-            if field_name in data and data[field_name]:
-                if isinstance(data[field_name], str):
-                    data[field_name] = datetime.fromisoformat(data[field_name])
+            if data.get(field_name) and isinstance(data[field_name], str):
+                data[field_name] = datetime.fromisoformat(data[field_name])
 
         # Parse invoice dates
         if "invoices" in data:
@@ -136,15 +145,17 @@ class LegalTrackingService:
         # Parse nested objects
         if "attorney" in data and isinstance(data["attorney"], dict):
             attorney_data = data["attorney"]
-            if "engagement_letter_date" in attorney_data and attorney_data["engagement_letter_date"]:
+            if attorney_data.get("engagement_letter_date"):
                 if isinstance(attorney_data["engagement_letter_date"], str):
-                    attorney_data["engagement_letter_date"] = datetime.fromisoformat(attorney_data["engagement_letter_date"])
+                    attorney_data["engagement_letter_date"] = datetime.fromisoformat(
+                        attorney_data["engagement_letter_date"]
+                    )
             data["attorney"] = AttorneyInfo(**attorney_data)
 
         if "filing" in data and isinstance(data["filing"], dict):
             filing_data = data["filing"]
             for field_name in ["filing_date", "publication_date", "grant_date"]:
-                if field_name in filing_data and filing_data[field_name]:
+                if filing_data.get(field_name):
                     if isinstance(filing_data[field_name], str):
                         filing_data[field_name] = datetime.fromisoformat(filing_data[field_name])
             if "maintenance_fees_due" in filing_data:
@@ -174,9 +185,9 @@ class LegalTrackingService:
         priority: LegalExecutionPriority = LegalExecutionPriority.MEDIUM,
         owner: str = "",
         assignee: str = "",
-        target_filing_date: Optional[datetime] = None,
+        target_filing_date: datetime | None = None,
         estimated_cost: float = 0.0,
-        tags: Optional[List[str]] = None,
+        tags: list[str] | None = None,
         created_by: str = "system",
     ) -> LegalExecutionItem:
         """Create a new legal execution item."""
@@ -195,11 +206,11 @@ class LegalTrackingService:
         self._save_item(item)
         return item
 
-    def get_item(self, item_id: str) -> Optional[LegalExecutionItem]:
+    def get_item(self, item_id: str) -> LegalExecutionItem | None:
         """Get legal item by ID."""
         return self._items.get(item_id)
 
-    def get_item_by_type(self, execution_type: LegalExecutionType) -> Optional[LegalExecutionItem]:
+    def get_item_by_type(self, execution_type: LegalExecutionType) -> LegalExecutionItem | None:
         """Get first item of a specific type."""
         for item in self._items.values():
             if item.execution_type == execution_type:
@@ -208,13 +219,13 @@ class LegalTrackingService:
 
     def list_items(
         self,
-        status: Optional[LegalExecutionStatus] = None,
-        execution_type: Optional[LegalExecutionType] = None,
-        priority: Optional[LegalExecutionPriority] = None,
-        owner: Optional[str] = None,
-        assignee: Optional[str] = None,
+        status: LegalExecutionStatus | None = None,
+        execution_type: LegalExecutionType | None = None,
+        priority: LegalExecutionPriority | None = None,
+        owner: str | None = None,
+        assignee: str | None = None,
         include_completed: bool = True,
-    ) -> List[LegalExecutionItem]:
+    ) -> list[LegalExecutionItem]:
         """List legal items with optional filters."""
         items = list(self._items.values())
 
@@ -341,7 +352,7 @@ class LegalTrackingService:
     # Dashboard / Reporting
     # =========================================================================
 
-    def get_dashboard_data(self) -> Dict[str, Any]:
+    def get_dashboard_data(self) -> dict[str, Any]:
         """Get data for legal execution dashboard."""
         items = list(self._items.values())
 
@@ -368,14 +379,16 @@ class LegalTrackingService:
         for i in items:
             days = i.days_until_next_action()
             if days is not None and 0 <= days <= 30:
-                upcoming.append({
-                    "item_id": i.item_id,
-                    "title": i.title,
-                    "type": i.execution_type.value,
-                    "days_until": days,
-                    "next_action": i.next_action_description,
-                    "due_date": i.next_action_date.isoformat() if i.next_action_date else None,
-                })
+                upcoming.append(
+                    {
+                        "item_id": i.item_id,
+                        "title": i.title,
+                        "type": i.execution_type.value,
+                        "days_until": days,
+                        "next_action": i.next_action_description,
+                        "due_date": i.next_action_date.isoformat() if i.next_action_date else None,
+                    }
+                )
         upcoming.sort(key=lambda x: x["days_until"])
 
         # Financial summary
@@ -386,22 +399,31 @@ class LegalTrackingService:
         timeline = []
         for item in items:
             for event in item.get_timeline_summary():
-                timeline.append({
-                    "item_id": item.item_id,
-                    "title": item.title,
-                    "type": item.execution_type.value,
-                    **event,
-                })
+                timeline.append(
+                    {
+                        "item_id": item.item_id,
+                        "title": item.title,
+                        "type": item.execution_type.value,
+                        **event,
+                    }
+                )
         timeline.sort(key=lambda x: x["date"])
 
         return {
             "summary": {
                 "total_items": len(items),
-                "active_items": len([i for i in items if i.status not in (
-                    LegalExecutionStatus.REGISTERED,
-                    LegalExecutionStatus.ABANDONED,
-                    LegalExecutionStatus.REJECTED,
-                )]),
+                "active_items": len(
+                    [
+                        i
+                        for i in items
+                        if i.status
+                        not in (
+                            LegalExecutionStatus.REGISTERED,
+                            LegalExecutionStatus.ABANDONED,
+                            LegalExecutionStatus.REJECTED,
+                        )
+                    ]
+                ),
                 "overdue_count": len(overdue),
                 "upcoming_deadlines": len(upcoming),
                 "total_estimated_cost": total_estimated,
@@ -424,7 +446,7 @@ class LegalTrackingService:
             "timeline": timeline,
         }
 
-    def get_item_timeline(self, item_id: str) -> List[Dict[str, Any]]:
+    def get_item_timeline(self, item_id: str) -> list[dict[str, Any]]:
         """Get timeline events for a specific item."""
         item = self._items.get(item_id)
         if not item:
@@ -440,6 +462,7 @@ class LegalTrackingService:
         elif format == "csv":
             import csv
             import io
+
             output = io.StringIO()
             if items_data:
                 writer = csv.DictWriter(output, fieldnames=items_data[0].keys())
@@ -482,12 +505,12 @@ class LegalTrackingService:
         }
 
         log_file = log_dir / f"status_changes_{datetime.utcnow().strftime('%Y%m')}.jsonl"
-        with open(log_file, "a") as f:
+        with Path(log_file).open("a") as f:
             f.write(json.dumps(log_entry) + "\n")
 
 
 # Global service instance
-_legal_service: Optional[LegalTrackingService] = None
+_legal_service: LegalTrackingService | None = None
 
 
 def get_legal_tracking_service() -> LegalTrackingService:

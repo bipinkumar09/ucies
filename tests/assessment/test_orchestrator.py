@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-import pytest
-from unittest.mock import Mock, patch, MagicMock
 from datetime import UTC, datetime
-from uuid import uuid4
+from unittest.mock import Mock
+
+import pytest
 
 from ucies.assessment.orchestrator import (
-    AssessmentOrchestrator,
     AssessmentContext,
+    AssessmentOrchestrator,
     AssessmentResult,
     AssessmentStatus,
     AssessmentType,
 )
-from ucies.caca_gates import GateEnforcementResult, EnforcementResult
-from ucies.models import EvidenceRecord
+from ucies.caca_gates import EnforcementResult, GateEnforcementResult
 from ucies.interface import GovernedInterface, InterfaceResult
+from ucies.models import EvidenceRecord
 
 
 class TestAssessmentOrchestrator:
@@ -26,29 +26,35 @@ class TestAssessmentOrchestrator:
     def mock_interface(self):
         """Create mock interface."""
         interface = Mock(spec=GovernedInterface)
-        interface.evidence_get = Mock(return_value=InterfaceResult(
-            success=True,
-            data={"record": EvidenceRecord(
-                id="EVD-TEST-001",
-                source="test",
-                acquisition_method="manual",
-                epistemic_status="EXPERIMENTALLY_VALIDATED",
-                confidence=0.9,
-                supersession_links=[],
-                integrity_hash="abc123",
-            )},
-            results=[],
-            audit_id="AUD-001",
-        ))
-        interface.check_gate_01 = Mock(return_value=GateEnforcementResult(
-            gate_id="G1",
-            gate_name="Constitutional alignment",
-            passed=True,
-            enforcement_results=[
-                EnforcementResult("LAW-001", True, "Provenance chain complete"),
-            ],
-            details={"provenance_complete": True},
-        ))
+        interface.evidence_get = Mock(
+            return_value=InterfaceResult(
+                success=True,
+                data={
+                    "record": EvidenceRecord(
+                        id="EVD-TEST-001",
+                        source="test",
+                        acquisition_method="manual",
+                        epistemic_status="EXPERIMENTALLY_VALIDATED",
+                        confidence=0.9,
+                        supersession_links=[],
+                        integrity_hash="abc123",
+                    )
+                },
+                results=[],
+                audit_id="AUD-001",
+            )
+        )
+        interface.check_gate_01 = Mock(
+            return_value=GateEnforcementResult(
+                gate_id="G1",
+                gate_name="Constitutional alignment",
+                passed=True,
+                enforcement_results=[
+                    EnforcementResult("LAW-001", True, "Provenance chain complete"),
+                ],
+                details={"provenance_complete": True},
+            )
+        )
         return interface
 
     @pytest.fixture
@@ -94,7 +100,11 @@ class TestAssessmentOrchestrator:
 
         assert result.assessment_id == "ASM-TEST-001"
         assert result.assessment_type == AssessmentType.FULL
-        assert result.status in (AssessmentStatus.COMPLETED, AssessmentStatus.FAILED, AssessmentStatus.HALTED)
+        assert result.status in (
+            AssessmentStatus.COMPLETED,
+            AssessmentStatus.FAILED,
+            AssessmentStatus.HALTED,
+        )
         assert result.items_assessed == 1
         assert result.gates_evaluated >= 0
         assert result.started_at is not None
@@ -135,20 +145,24 @@ class TestAssessmentOrchestrator:
 
     def test_assess_evidence_package(self, orchestrator, mock_interface):
         """Test evidence package assessment."""
-        mock_interface.evidence_get = Mock(return_value=InterfaceResult(
-            success=True,
-            data={"record": EvidenceRecord(
-                id="EVD-TEST-002",
-                source="test",
-                acquisition_method="auto",
-                epistemic_status="OBSERVED",
-                confidence=0.8,
-                supersession_links=[],
-                integrity_hash="def456",
-            )},
-            results=[],
-            audit_id="AUD-002",
-        ))
+        mock_interface.evidence_get = Mock(
+            return_value=InterfaceResult(
+                success=True,
+                data={
+                    "record": EvidenceRecord(
+                        id="EVD-TEST-002",
+                        source="test",
+                        acquisition_method="auto",
+                        epistemic_status="OBSERVED",
+                        confidence=0.8,
+                        supersession_links=[],
+                        integrity_hash="def456",
+                    )
+                },
+                results=[],
+                audit_id="AUD-002",
+            )
+        )
 
         result = orchestrator.assess_evidence_package(
             evidence_ids=["EVD-TEST-001", "EVD-TEST-002"],
@@ -161,20 +175,22 @@ class TestAssessmentOrchestrator:
 
     def test_assess_knowledge_claim(self, orchestrator, mock_interface):
         """Test knowledge claim assessment."""
-        from ucies.models import KnowledgeClaim, VALID_KNOWLEDGE_STATES
+        from ucies.models import KnowledgeClaim
 
-        mock_interface.knowledge_get = Mock(return_value=InterfaceResult(
-            success=True,
-            data=KnowledgeClaim(
-                id="KNO-TEST-001",
-                state="VERIFIED",
-                scope="physics",
-                owner="test-user",
-                evidence_ids=["EVD-TEST-001"],
-            ),
-            results=[],
-            audit_id="AUD-003",
-        ))
+        mock_interface.knowledge_get = Mock(
+            return_value=InterfaceResult(
+                success=True,
+                data=KnowledgeClaim(
+                    id="KNO-TEST-001",
+                    state="VERIFIED",
+                    scope="physics",
+                    owner="test-user",
+                    evidence_ids=["EVD-TEST-001"],
+                ),
+                results=[],
+                audit_id="AUD-003",
+            )
+        )
 
         result = orchestrator.assess_knowledge_claim(
             claim_id="KCL-TEST-001",

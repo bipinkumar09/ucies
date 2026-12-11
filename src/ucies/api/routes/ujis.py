@@ -1,14 +1,16 @@
 """UJIS Integration routes (ISS-021 stub)."""
 
 from datetime import datetime
-from fastapi import APIRouter, Request, HTTPException
+
+from fastapi import APIRouter, HTTPException, Request
+
 from ucies.api.schemas import (
     UJISPublishRequest,
     UJISPublishResponse,
     UJISSubscribeRequest,
     UJISSubscribeResponse,
 )
-from ucies.ujis_stub import get_ujis_client, UJISClient
+from ucies.ujis_stub import UJISClient, get_ujis_client
 
 router = APIRouter()
 
@@ -16,8 +18,7 @@ router = APIRouter()
 @router.post("/publish", response_model=UJISPublishResponse)
 async def ujis_publish(request: Request, payload: UJISPublishRequest):
     """Publish message to UJIS (stub implementation)."""
-    caller = request.state.caller_identity
-    client = get_ujis_client()
+    get_ujis_client()
 
     # In real implementation, this would call UJIS API
     # For stub, we just log and return success
@@ -34,8 +35,7 @@ async def ujis_publish(request: Request, payload: UJISPublishRequest):
 @router.post("/subscribe", response_model=UJISSubscribeResponse)
 async def ujis_subscribe(request: Request, payload: UJISSubscribeRequest):
     """Subscribe to UJIS topic (stub implementation)."""
-    caller = request.state.caller_identity
-    client = get_ujis_client()
+    get_ujis_client()
 
     subscription_id = f"UJIS-SUB-{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')[:-3]}"
 
@@ -51,7 +51,6 @@ async def ujis_subscribe(request: Request, payload: UJISSubscribeRequest):
 @router.get("/client/status")
 async def ujis_client_status(request: Request):
     """Get UJIS client status."""
-    caller = request.state.caller_identity
     client = get_ujis_client()
 
     return {
@@ -65,7 +64,6 @@ async def ujis_client_status(request: Request):
 @router.post("/client/configure")
 async def ujis_configure_client(request: Request, endpoint: str, api_key: str):
     """Configure UJIS client endpoint and API key (admin only)."""
-    caller = request.state.caller_identity
     authority_header = request.state.authority_level
 
     # Require A5+ for configuration
@@ -83,6 +81,7 @@ async def ujis_configure_client(request: Request, endpoint: str, api_key: str):
     # In real implementation, this would reconfigure the client
     # For stub, we just return the config
     from ucies.ujis_stub import set_ujis_client
+
     new_client = UJISClient(endpoint=endpoint, api_key=api_key)
     set_ujis_client(new_client)
 

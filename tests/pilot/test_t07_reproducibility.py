@@ -5,9 +5,10 @@ model version field stripped are rejected at write.
 """
 
 import pytest
-from ucies.enforce import enforce_law_019_no_false_completeness, enforce_all
+
+from ucies.enforce import enforce_all, enforce_law_019_no_false_completeness
 from ucies.interface import GovernedInterface
-from ucies.models import MemoryClass, AcquiredItem
+from ucies.models import AcquiredItem
 from ucies.stores import get_store_registry
 
 

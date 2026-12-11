@@ -102,7 +102,9 @@ def check_gate_g1_constitutional_alignment(
     results: list[EnforcementResult] = []
 
     if item is None:
-        results.append(EnforcementResult("G1", False, "No item provided for constitutional alignment check"))
+        results.append(
+            EnforcementResult("G1", False, "No item provided for constitutional alignment check")
+        )
         return GateEnforcementResult(
             gate_id="G1",
             gate_name="Constitutional alignment",
@@ -135,7 +137,9 @@ def check_gate_g2_context_assimilation(
     results: list[EnforcementResult] = []
 
     if item is None:
-        results.append(EnforcementResult("G2", False, "No item provided for context assimilation check"))
+        results.append(
+            EnforcementResult("G2", False, "No item provided for context assimilation check")
+        )
         return GateEnforcementResult(
             gate_id="G2",
             gate_name="Context assimilation",
@@ -146,12 +150,8 @@ def check_gate_g2_context_assimilation(
 
     results.extend(enforce_law_017_express_context(item))
     results.extend(enforce_law_018_context_independence(item))
-    results.extend(
-        enforce_law_031_no_cross_domain_leakage(src_domain, dst_domain, has_gate)
-    )
-    results.extend(
-        enforce_law_032_no_cross_domain_contamination(src_domain, dst_domain, has_gate)
-    )
+    results.extend(enforce_law_031_no_cross_domain_leakage(src_domain, dst_domain, has_gate))
+    results.extend(enforce_law_032_no_cross_domain_contamination(src_domain, dst_domain, has_gate))
 
     passed = _check_all_passed(results)
     return GateEnforcementResult(
@@ -210,7 +210,9 @@ def check_gate_g4_requirement_completeness(
     results: list[EnforcementResult] = []
 
     if item is None:
-        results.append(EnforcementResult("G4", False, "No item provided for requirement completeness check"))
+        results.append(
+            EnforcementResult("G4", False, "No item provided for requirement completeness check")
+        )
         return GateEnforcementResult(
             gate_id="G4",
             gate_name="Requirement completeness",
@@ -241,7 +243,11 @@ def check_gate_g5_canonical_ownership(
     results: list[EnforcementResult] = []
 
     if element_id is None or owners is None:
-        results.append(EnforcementResult("G5", False, "Missing element_id or owners for canonical ownership check"))
+        results.append(
+            EnforcementResult(
+                "G5", False, "Missing element_id or owners for canonical ownership check"
+            )
+        )
         return GateEnforcementResult(
             gate_id="G5",
             gate_name="Canonical ownership",
@@ -271,7 +277,9 @@ def check_gate_g6_duplicate_detection(
     results: list[EnforcementResult] = []
 
     if item is None:
-        results.append(EnforcementResult("G6", False, "No item provided for duplicate detection check"))
+        results.append(
+            EnforcementResult("G6", False, "No item provided for duplicate detection check")
+        )
         return GateEnforcementResult(
             gate_id="G6",
             gate_name="Duplicate detection",
@@ -318,12 +326,8 @@ def check_gate_g7_responsibility_overlap(
     """G7: Responsibility and overlap resolution - no unauthorised
     delegation, cross-class access."""
     results: list[EnforcementResult] = []
-    results.extend(
-        enforce_law_026_no_unauthorised_delegation(element_id, owner, delegate)
-    )
-    results.extend(
-        enforce_law_034_responsibility_separation(reader_class, writer_class)
-    )
+    results.extend(enforce_law_026_no_unauthorised_delegation(element_id, owner, delegate))
+    results.extend(enforce_law_034_responsibility_separation(reader_class, writer_class))
 
     passed = _check_all_passed(results)
     return GateEnforcementResult(
@@ -350,12 +354,8 @@ def check_gate_g8_dependency_completeness(
     """G8: Dependency completeness - accountability and cross-domain gates."""
     results: list[EnforcementResult] = []
     results.extend(enforce_law_024_accountability(record))
-    results.extend(
-        enforce_law_031_no_cross_domain_leakage(src_domain, dst_domain, has_gate)
-    )
-    results.extend(
-        enforce_law_032_no_cross_domain_contamination(src_domain, dst_domain, has_gate)
-    )
+    results.extend(enforce_law_031_no_cross_domain_leakage(src_domain, dst_domain, has_gate))
+    results.extend(enforce_law_032_no_cross_domain_contamination(src_domain, dst_domain, has_gate))
 
     passed = _check_all_passed(results)
     return GateEnforcementResult(
@@ -382,9 +382,7 @@ def check_gate_g9_interface_integration(
     """G9: Interface and integration completeness - cross-class access
     and assessment supremacy."""
     results: list[EnforcementResult] = []
-    results.extend(
-        enforce_law_034_responsibility_separation(reader_class, writer_class)
-    )
+    results.extend(enforce_law_034_responsibility_separation(reader_class, writer_class))
     results.extend(enforce_law_036_assessment_supremacy(gate_passed))
 
     passed = _check_all_passed(results)
@@ -502,7 +500,9 @@ def check_gate_g14_validation_reproducibility(
     results: list[EnforcementResult] = []
 
     if item is None:
-        results.append(EnforcementResult("G14", False, "No item provided for validation reproducibility check"))
+        results.append(
+            EnforcementResult("G14", False, "No item provided for validation reproducibility check")
+        )
         return GateEnforcementResult(
             gate_id="G14",
             gate_name="Validation and reproducibility",
@@ -558,7 +558,9 @@ def check_gate_g16_registration_traceability(
     results: list[EnforcementResult] = []
 
     if item is None:
-        results.append(EnforcementResult("G16", False, "No item provided for registration traceability check"))
+        results.append(
+            EnforcementResult("G16", False, "No item provided for registration traceability check")
+        )
         return GateEnforcementResult(
             gate_id="G16",
             gate_name="Registration, traceability and approval",
@@ -568,7 +570,11 @@ def check_gate_g16_registration_traceability(
         )
 
     if record is None:
-        results.append(EnforcementResult("G16", False, "No audit record provided for registration traceability check"))
+        results.append(
+            EnforcementResult(
+                "G16", False, "No audit record provided for registration traceability check"
+            )
+        )
         return GateEnforcementResult(
             gate_id="G16",
             gate_name="Registration, traceability and approval",
@@ -677,7 +683,9 @@ def check_all_gates(
     # G2: Context assimilation - needs item, src_domain, dst_domain, has_gate
     if item is not None:
         try:
-            results["G2"] = check_gate_g2_context_assimilation(item, src_domain, dst_domain, has_gate)
+            results["G2"] = check_gate_g2_context_assimilation(
+                item, src_domain, dst_domain, has_gate
+            )
         except Exception as e:
             results["G2"] = GateEnforcementResult(
                 gate_id="G2",
@@ -754,7 +762,9 @@ def check_all_gates(
     # G8: Dependency completeness - needs audit, src_domain, dst_domain, has_gate
     if audit is not None:
         try:
-            results["G8"] = check_gate_g8_dependency_completeness(audit, src_domain, dst_domain, has_gate)
+            results["G8"] = check_gate_g8_dependency_completeness(
+                audit, src_domain, dst_domain, has_gate
+            )
         except Exception as e:
             results["G8"] = GateEnforcementResult(
                 gate_id="G8",
@@ -792,6 +802,7 @@ def check_all_gates(
         # Try to use item as evidence proxy
         try:
             from ucies.models import EvidenceRecord
+
             if isinstance(item, EvidenceRecord):
                 results["G10"] = check_gate_g10_data_knowledge_integrity(item)
             else:

@@ -8,13 +8,13 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
-from ucies.models import AuthorityLevel
 from ucies.caca_gates import GateEnforcementResult
-from ucies.assessment.workflow import ReviewDecision
+from ucies.models import AuthorityLevel
 
 
 class ConditionalStatus(StrEnum):
     """Conditional pass status."""
+
     ACTIVE = "ACTIVE"
     IN_PROGRESS = "IN_PROGRESS"
     SATISFIED = "SATISFIED"
@@ -25,6 +25,7 @@ class ConditionalStatus(StrEnum):
 
 class ConditionType(StrEnum):
     """Type of remediation condition."""
+
     EVIDENCE_REQUIRED = "EVIDENCE_REQUIRED"
     GATE_RE_EVALUATION = "GATE_RE_EVALUATION"
     CROSS_DOMAIN_VALIDATION = "CROSS_DOMAIN_VALIDATION"
@@ -37,6 +38,7 @@ class ConditionType(StrEnum):
 @dataclass
 class RemediationCondition:
     """Single remediation condition."""
+
     condition_id: str
     condition_type: ConditionType
     description: str
@@ -55,6 +57,7 @@ class RemediationCondition:
 @dataclass
 class ConditionalPass:
     """Conditional pass record linking review decision to remediation."""
+
     pass_id: str
     assessment_id: str
     review_id: str
@@ -139,7 +142,8 @@ class ConditionalPassHandler:
 
         # Determine expiry based on priority
         from datetime import timedelta
-        if priority == "CONSTITUTIONAL" or priority == "CRITICAL":
+
+        if priority in {"CONSTITUTIONAL", "CRITICAL"}:
             expires_at = datetime.now(UTC) + timedelta(days=self.CRITICAL_EXPIRY_DAYS)
         else:
             expires_at = datetime.now(UTC) + timedelta(days=self.DEFAULT_EXPIRY_DAYS)
@@ -147,18 +151,22 @@ class ConditionalPassHandler:
         # Build remediation conditions
         remediation_conditions = []
         for i, cond in enumerate(conditions):
-            condition_id = f"{pass_id}-C{i+1:02d}"
-            remediation_conditions.append(RemediationCondition(
-                condition_id=condition_id,
-                condition_type=ConditionType(cond.get("type", "CUSTOM")),
-                description=cond.get("description", ""),
-                gate_id=cond.get("gate_id"),
-                law_refs=cond.get("law_refs", []),
-                required_evidence=cond.get("required_evidence", []),
-                success_criteria=cond.get("success_criteria", ""),
-                assigned_to=cond.get("assigned_to"),
-                due_at=datetime.fromisoformat(cond["due_at"]) if cond.get("due_at") else expires_at,
-            ))
+            condition_id = f"{pass_id}-C{i + 1:02d}"
+            remediation_conditions.append(
+                RemediationCondition(
+                    condition_id=condition_id,
+                    condition_type=ConditionType(cond.get("type", "CUSTOM")),
+                    description=cond.get("description", ""),
+                    gate_id=cond.get("gate_id"),
+                    law_refs=cond.get("law_refs", []),
+                    required_evidence=cond.get("required_evidence", []),
+                    success_criteria=cond.get("success_criteria", ""),
+                    assigned_to=cond.get("assigned_to"),
+                    due_at=datetime.fromisoformat(cond["due_at"])
+                    if cond.get("due_at")
+                    else expires_at,
+                )
+            )
 
         conditional_pass = ConditionalPass(
             pass_id=pass_id,
@@ -233,7 +241,8 @@ class ConditionalPassHandler:
 
         # Check if all conditions now have evidence
         all_have_evidence = all(
-            c.satisfaction_evidence for c in cp.conditions
+            c.satisfaction_evidence
+            for c in cp.conditions
             if c.status != ConditionalStatus.SATISFIED
         )
 
@@ -324,7 +333,10 @@ class ConditionalPassHandler:
 
                 # Also check individual condition due dates
                 for condition in cp.conditions:
-                    if condition.status in (ConditionalStatus.ACTIVE, ConditionalStatus.IN_PROGRESS):
+                    if condition.status in (
+                        ConditionalStatus.ACTIVE,
+                        ConditionalStatus.IN_PROGRESS,
+                    ):
                         if condition.due_at and condition.due_at < now:
                             condition.status = ConditionalStatus.EXPIRED
                             cp.updated_at = now
@@ -333,10 +345,25 @@ class ConditionalPassHandler:
 
     def _recalculate_status(self, cp: ConditionalPass) -> None:
         """Recalculate overall conditional pass status."""
-        if cp.status in (ConditionalStatus.SATISFIED, ConditionalStatus.FAILED, ConditionalStatus.EXPIRED, ConditionalStatus.WAIVED):
+        if cp.status in (
+            ConditionalStatus.SATISFIED,
+            ConditionalStatus.FAILED,
+            ConditionalStatus.EXPIRED,
+            ConditionalStatus.WAIVED,
+        ):
             return  # Terminal states
 
-        active_conditions = [c for c in cp.conditions if c.status not in (ConditionalStatus.SATISFIED, ConditionalStatus.WAIVED, ConditionalStatus.EXPIRED, ConditionalStatus.FAILED)]
+        active_conditions = [
+            c
+            for c in cp.conditions
+            if c.status
+            not in (
+                ConditionalStatus.SATISFIED,
+                ConditionalStatus.WAIVED,
+                ConditionalStatus.EXPIRED,
+                ConditionalStatus.FAILED,
+            )
+        ]
 
         if not active_conditions:
             # All conditions satisfied or waived
@@ -381,12 +408,16 @@ class ConditionalPassHandler:
         total = len(self._conditional_passes)
         by_status = {}
         for status in ConditionalStatus:
-            by_status[status.value] = sum(1 for cp in self._conditional_passes.values() if cp.status == status)
+            by_status[status.value] = sum(
+                1 for cp in self._conditional_passes.values() if cp.status == status
+            )
 
         total_conditions = sum(len(cp.conditions) for cp in self._conditional_passes.values())
         satisfied_conditions = sum(
-            1 for cp in self._conditional_passes.values()
-            for c in cp.conditions if c.status == ConditionalStatus.SATISFIED
+            1
+            for cp in self._conditional_passes.values()
+            for c in cp.conditions
+            if c.status == ConditionalStatus.SATISFIED
         )
 
         return {
@@ -394,5 +425,7 @@ class ConditionalPassHandler:
             "by_status": by_status,
             "total_conditions": total_conditions,
             "satisfied_conditions": satisfied_conditions,
-            "completion_rate": satisfied_conditions / total_conditions if total_conditions > 0 else 0,
+            "completion_rate": satisfied_conditions / total_conditions
+            if total_conditions > 0
+            else 0,
         }

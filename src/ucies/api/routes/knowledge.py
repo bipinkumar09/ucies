@@ -1,17 +1,15 @@
 """Knowledge Memory (MEM-K) routes."""
 
-from datetime import datetime
-from typing import List, Optional
-from fastapi import APIRouter, Request, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Request
+
 from ucies.api.schemas import (
     KnowledgeProposeRequest,
-    KnowledgeRecordResponse,
     KnowledgeProposeResponse,
-    KnowledgeTransitionRequest,
-    KnowledgeTransitionResponse,
     KnowledgeQueryRequest,
     KnowledgeQueryResponse,
-    KnowledgeStateStr,
+    KnowledgeRecordResponse,
+    KnowledgeTransitionRequest,
+    KnowledgeTransitionResponse,
 )
 
 router = APIRouter()
@@ -66,7 +64,9 @@ async def propose_knowledge(request: Request, payload: KnowledgeProposeRequest):
 
 
 @router.post("/{knowledge_id}/transition", response_model=KnowledgeTransitionResponse)
-async def transition_knowledge(request: Request, knowledge_id: str, payload: KnowledgeTransitionRequest):
+async def transition_knowledge(
+    request: Request, knowledge_id: str, payload: KnowledgeTransitionRequest
+):
     """Transition knowledge state."""
     interface = request.app.state.interface
     caller = request.state.caller_identity

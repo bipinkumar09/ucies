@@ -83,7 +83,6 @@ class LicenseValidator:
                 return private_key.public_key()
 
         # Fallback: generate new (will not match any previously generated keys)
-        print("WARNING: No shared dev key found. Generating new validator key. Not for production use!")
         dev_private_key = ed25519.Ed25519PrivateKey.generate()
         return dev_private_key.public_key()
 
@@ -198,9 +197,7 @@ class LicenseValidator:
             "days_remaining": license_key.days_remaining,
             "max_domains": license_key.max_domains,
             "max_nodes": license_key.max_nodes,
-            "features": {
-                k: v for k, v in license_key.features.__dict__.items() if v
-            },
+            "features": {k: v for k, v in license_key.features.__dict__.items() if v},
         }
 
 

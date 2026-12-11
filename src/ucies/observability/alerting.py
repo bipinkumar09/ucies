@@ -2,32 +2,35 @@
 
 from __future__ import annotations
 
+import pathlib
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
 
 
 class AlertSeverity(StrEnum):
     """Alert severity levels."""
-    CRITICAL = "critical"    # P1 - Immediate response required
-    WARNING = "warning"      # P2 - Response within 1 hour
-    INFO = "info"            # P3 - Response within 24 hours
+
+    CRITICAL = "critical"  # P1 - Immediate response required
+    WARNING = "warning"  # P2 - Response within 1 hour
+    INFO = "info"  # P3 - Response within 24 hours
 
 
 class AlertCategory(StrEnum):
     """Alert categories."""
+
     CONSTITUTIONAL = "constitutional"  # Constitutional halts, law violations
-    AVAILABILITY = "availability"      # Service uptime, health
-    PERFORMANCE = "performance"        # Latency, throughput
-    CAPACITY = "capacity"              # Resource usage, disk, memory
-    SECURITY = "security"              # Security events
-    DATA_QUALITY = "data_quality"      # Evidence, validation issues
-    OPERATIONAL = "operational"        # Review timeouts, remediation delays
+    AVAILABILITY = "availability"  # Service uptime, health
+    PERFORMANCE = "performance"  # Latency, throughput
+    CAPACITY = "capacity"  # Resource usage, disk, memory
+    SECURITY = "security"  # Security events
+    DATA_QUALITY = "data_quality"  # Evidence, validation issues
+    OPERATIONAL = "operational"  # Review timeouts, remediation delays
 
 
 @dataclass
 class AlertRule:
     """Prometheus alert rule definition."""
+
     name: str
     expr: str
     for_duration: str
@@ -46,14 +49,20 @@ class AlertRule:
             f"          for: {self.for_duration}",
             "          labels:",
         ]
-        for k, v in {**{"severity": self.severity.value, "category": self.category.value}, **self.labels}.items():
+        for k, v in {
+            **{"severity": self.severity.value, "category": self.category.value},
+            **self.labels,
+        }.items():
             # Quote values that contain colons or special chars
             if ":" in v or "{" in v or "}" in v or "|" in v:
                 lines.append(f'            {k}: "{v}"')
             else:
                 lines.append(f"            {k}: {v}")
         lines.append("          annotations:")
-        for k, v in {**{"summary": self.summary, "description": self.description}, **self.annotations}.items():
+        for k, v in {
+            **{"summary": self.summary, "description": self.description},
+            **self.annotations,
+        }.items():
             # Quote values that contain colons or special chars
             if ":" in v or "{" in v or "}" in v or "|" in v:
                 lines.append(f'            {k}: "{v}"')
@@ -67,10 +76,9 @@ ALERT_RULES: list[AlertRule] = [
     # ========================================================================
     # P1 - CRITICAL: Constitutional Alerts (Immediate Response)
     # ========================================================================
-
     AlertRule(
         name="UCIESConstitutionalHaltActive",
-        expr='ucies_constitutional_halt_active == 1',
+        expr="ucies_constitutional_halt_active == 1",
         for_duration="0s",  # Immediate - constitutional halts require instant action
         severity=AlertSeverity.CRITICAL,
         category=AlertCategory.CONSTITUTIONAL,
@@ -85,10 +93,9 @@ ALERT_RULES: list[AlertRule] = [
             "escalation": "immediate",
         },
     ),
-
     AlertRule(
         name="UCIESConstitutionalHaltRate",
-        expr='rate(ucies_constitutional_halts_total[5m]) > 0.1',
+        expr="rate(ucies_constitutional_halts_total[5m]) > 0.1",
         for_duration="1m",
         severity=AlertSeverity.CRITICAL,
         category=AlertCategory.CONSTITUTIONAL,
@@ -102,7 +109,6 @@ ALERT_RULES: list[AlertRule] = [
             "escalation": "immediate",
         },
     ),
-
     AlertRule(
         name="UCIESCriticalGateFailureRate",
         expr='rate(ucies_gate_evaluations_total{result="failed",gate_id=~"G1|G5|G6|G7|G11|G14|G15|G16"}[5m]) > 0.05',
@@ -119,11 +125,9 @@ ALERT_RULES: list[AlertRule] = [
             "escalation": "immediate",
         },
     ),
-
     # ========================================================================
     # P2 - WARNING: Availability & Health
     # ========================================================================
-
     AlertRule(
         name="UCIESApiDown",
         expr='up{job="ucies-api"} == 0',
@@ -134,7 +138,6 @@ ALERT_RULES: list[AlertRule] = [
         description="UCIES API pod {{ $labels.pod }} has been down for 1 minute.",
         labels={"runbook": "api-down"},
     ),
-
     AlertRule(
         name="UCIESApiHighErrorRate",
         expr='rate(ucies_http_requests_total{status_code=~"5.."}[5m]) > 0.05',
@@ -145,10 +148,9 @@ ALERT_RULES: list[AlertRule] = [
         description="API returning {{ $value | humanizePercentage }} 5xx errors. Check logs and dependencies.",
         labels={"runbook": "api-high-errors"},
     ),
-
     AlertRule(
         name="UCIESApiHighLatency",
-        expr='histogram_quantile(0.95, rate(ucies_http_request_duration_seconds_bucket[5m])) > 2',
+        expr="histogram_quantile(0.95, rate(ucies_http_request_duration_seconds_bucket[5m])) > 2",
         for_duration="5m",
         severity=AlertSeverity.WARNING,
         category=AlertCategory.PERFORMANCE,
@@ -156,11 +158,9 @@ ALERT_RULES: list[AlertRule] = [
         description="API p95 latency is {{ $value | humanizeDuration }}. Investigate slow endpoints.",
         labels={"runbook": "api-high-latency"},
     ),
-
     # ========================================================================
     # P2 - WARNING: Review Workflow Alerts
     # ========================================================================
-
     AlertRule(
         name="UCIESReviewTimeoutCritical",
         expr='rate(ucies_review_timeouts_total{priority="CONSTITUTIONAL"}[10m]) > 0',
@@ -174,7 +174,6 @@ ALERT_RULES: list[AlertRule] = [
         ),
         labels={"runbook": "review-timeout-constitutional", "escalation": "A7"},
     ),
-
     AlertRule(
         name="UCIESReviewTimeoutHigh",
         expr='rate(ucies_review_timeouts_total{priority="HIGH"}[15m]) > 0.1',
@@ -188,7 +187,6 @@ ALERT_RULES: list[AlertRule] = [
         ),
         labels={"runbook": "review-timeout-high"},
     ),
-
     AlertRule(
         name="UCIESReviewBacklog",
         expr='ucies_reviews_total{review_status="PENDING"} > 10',
@@ -199,10 +197,9 @@ ALERT_RULES: list[AlertRule] = [
         description="{{ $value }} reviews pending assignment. Consider adding reviewers or escalating.",
         labels={"runbook": "review-backlog"},
     ),
-
     AlertRule(
         name="UCIESReviewEscalationRate",
-        expr='rate(ucies_review_escalations_total[15m]) > 0.05',
+        expr="rate(ucies_review_escalations_total[15m]) > 0.05",
         for_duration="5m",
         severity=AlertSeverity.WARNING,
         category=AlertCategory.OPERATIONAL,
@@ -210,11 +207,9 @@ ALERT_RULES: list[AlertRule] = [
         description="Reviews escalating at {{ $value | humanizeRate }}/min. Reviewer authority gaps detected.",
         labels={"runbook": "review-escalations"},
     ),
-
     # ========================================================================
     # P2 - WARNING: Remediation Alerts
     # ========================================================================
-
     AlertRule(
         name="UCIESRemediationOverdue",
         expr='ucies_remediation_plans_total{remediation_status="IN_PROGRESS"} and (time() - ucies_remediation_plan_started_timestamp) > 86400',
@@ -228,7 +223,6 @@ ALERT_RULES: list[AlertRule] = [
         ),
         labels={"runbook": "remediation-overdue"},
     ),
-
     AlertRule(
         name="UCIESRemediationFailureRate",
         expr='rate(ucies_remediation_verifications_total{result="failed"}[1h]) > 0.1',
@@ -239,11 +233,9 @@ ALERT_RULES: list[AlertRule] = [
         description="Remediation verifications failing at {{ $value | humanizeRate }}/min. Root cause analysis needed.",
         labels={"runbook": "remediation-failures"},
     ),
-
     # ========================================================================
     # P3 - INFO: Capacity & Performance
     # ========================================================================
-
     AlertRule(
         name="UCIESHighMemoryUsage",
         expr='(container_memory_usage_bytes{pod=~"ucies-api-.*"} / container_spec_memory_limit_bytes{pod=~"ucies-api-.*"}) > 0.85',
@@ -254,7 +246,6 @@ ALERT_RULES: list[AlertRule] = [
         description="Pod {{ $labels.pod }} memory usage at {{ $value | humanizePercentage }} of limit.",
         labels={"runbook": "high-memory"},
     ),
-
     AlertRule(
         name="UCIESHighCPUUsage",
         expr='(rate(container_cpu_usage_seconds_total{pod=~"ucies-api-.*"}[5m]) / container_spec_cpu_quota{pod=~"ucies-api-.*"} * container_spec_cpu_period{pod=~"ucies-api-.*"}) > 0.85',
@@ -265,10 +256,9 @@ ALERT_RULES: list[AlertRule] = [
         description="Pod {{ $labels.pod }} CPU usage at {{ $value | humanizePercentage }} of limit.",
         labels={"runbook": "high-cpu"},
     ),
-
     AlertRule(
         name="UCIESDatabaseSizeGrowth",
-        expr='rate(ucies_database_size_bytes[1h]) > 100000000',  # >100MB/hour
+        expr="rate(ucies_database_size_bytes[1h]) > 100000000",  # >100MB/hour
         for_duration="30m",
         severity=AlertSeverity.INFO,
         category=AlertCategory.CAPACITY,
@@ -276,7 +266,6 @@ ALERT_RULES: list[AlertRule] = [
         description="Database {{ $labels.memory_class }} growing at {{ $value | humanize }}/h. Check for evidence accumulation.",
         labels={"runbook": "database-growth"},
     ),
-
     AlertRule(
         name="UCIESDiskSpaceLow",
         expr='(kubelet_volume_stats_available_bytes{persistentvolumeclaim=~"ucies-data-.*"} / kubelet_volume_stats_capacity_bytes{persistentvolumeclaim=~"ucies-data-.*"}) < 0.15',
@@ -287,11 +276,9 @@ ALERT_RULES: list[AlertRule] = [
         description="PVC {{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free space remaining.",
         labels={"runbook": "disk-space-low"},
     ),
-
     # ========================================================================
     # P3 - INFO: Data Quality
     # ========================================================================
-
     AlertRule(
         name="UCIESCrossDomainValidationFailures",
         expr='rate(ucies_cross_domain_validations_total{result="failed"}[15m]) > 0.02',
@@ -302,7 +289,6 @@ ALERT_RULES: list[AlertRule] = [
         description="Cross-domain validations failing at {{ $value | humanizeRate }}/min. Domain alignment issues detected.",
         labels={"runbook": "cross-domain-failures"},
     ),
-
     AlertRule(
         name="UCIESEvidencePackageFailures",
         expr='rate(ucies_evidence_packages_total{result="failed"}[15m]) > 0.01',
@@ -313,7 +299,6 @@ ALERT_RULES: list[AlertRule] = [
         description="Evidence packages failing at {{ $value | humanizeRate }}/min. Check evidence integrity.",
         labels={"runbook": "evidence-package-failures"},
     ),
-
     AlertRule(
         name="UCIESDatabaseOperationErrors",
         expr='rate(ucies_database_operations_total{result="failed"}[5m]) > 0.01',
@@ -324,11 +309,9 @@ ALERT_RULES: list[AlertRule] = [
         description="Database operations failing at {{ $value | humanizeRate }}/min on {{ $labels.memory_class }}.",
         labels={"runbook": "database-errors"},
     ),
-
     # ========================================================================
     # P3 - INFO: Constitutional Compliance Trends
     # ========================================================================
-
     AlertRule(
         name="UCIESLawViolationTrend",
         expr='rate(ucies_law_enforcements_total{result="failed"}[1h]) > 0.1',
@@ -339,7 +322,6 @@ ALERT_RULES: list[AlertRule] = [
         description="Law enforcement failures at {{ $value | humanizeRate }}/min. Law {{ $labels.law_id }} showing violations.",
         labels={"runbook": "law-violations"},
     ),
-
     AlertRule(
         name="UCIESAssessmentFailureRate",
         expr='rate(ucies_assessments_total{result="failed"}[15m]) > 0.1',
@@ -400,12 +382,12 @@ def generate_prometheus_rules_yaml() -> str:
 
 def write_prometheus_rules(file_path: str):
     """Write PrometheusRule to file."""
-    with open(file_path, "w") as f:
+    with pathlib.Path(file_path).open("w") as f:
         f.write(generate_prometheus_rules_yaml())
 
 
 if __name__ == "__main__":
     import sys
+
     output = sys.argv[1] if len(sys.argv) > 1 else "k8s/base/prometheus-rules.yaml"
     write_prometheus_rules(output)
-    print(f"Generated PrometheusRule at {output}")

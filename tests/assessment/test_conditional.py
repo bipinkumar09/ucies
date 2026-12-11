@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
-import pytest
-from unittest.mock import Mock, patch
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+
+import pytest
 
 from ucies.assessment.conditional import (
-    ConditionalPassHandler,
     ConditionalPass,
-    RemediationCondition,
+    ConditionalPassHandler,
     ConditionalStatus,
     ConditionType,
+    RemediationCondition,
 )
-from ucies.assessment.workflow import ReviewDecision
+from ucies.caca_gates import GateEnforcementResult
 from ucies.models import AuthorityLevel
-from ucies.caca_gates import GateEnforcementResult, EnforcementResult
 
 
 class TestConditionalPassHandler:
@@ -218,7 +216,9 @@ class TestConditionalPassHandler:
         )
 
         gate_results = {
-            "G1": GateEnforcementResult(gate_id="G1", gate_name="Test", passed=True, enforcement_results=[], details={}),
+            "G1": GateEnforcementResult(
+                gate_id="G1", gate_name="Test", passed=True, enforcement_results=[], details={}
+            ),
         }
 
         satisfied, msg = handler.evaluate_satisfaction(cp.pass_id, gate_results)
@@ -243,7 +243,9 @@ class TestConditionalPassHandler:
         )
 
         gate_results = {
-            "G1": GateEnforcementResult(gate_id="G1", gate_name="Test", passed=False, enforcement_results=[], details={}),
+            "G1": GateEnforcementResult(
+                gate_id="G1", gate_name="Test", passed=False, enforcement_results=[], details={}
+            ),
         }
 
         satisfied, msg = handler.evaluate_satisfaction(cp.pass_id, gate_results)
@@ -360,9 +362,15 @@ class TestConditionalPassHandler:
         """Test getting passes by assessment."""
         conditions = [{"type": "EVIDENCE_REQUIRED", "description": "Test"}]
 
-        handler.create_from_review("REV-1", "ASM-TEST", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"])
-        handler.create_from_review("REV-2", "ASM-TEST", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G2"])
-        handler.create_from_review("REV-3", "ASM-OTHER", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"])
+        handler.create_from_review(
+            "REV-1", "ASM-TEST", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"]
+        )
+        handler.create_from_review(
+            "REV-2", "ASM-TEST", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G2"]
+        )
+        handler.create_from_review(
+            "REV-3", "ASM-OTHER", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"]
+        )
 
         passes = handler.get_by_assessment("ASM-TEST")
 
@@ -372,8 +380,12 @@ class TestConditionalPassHandler:
         """Test getting passes by status."""
         conditions = [{"type": "EVIDENCE_REQUIRED", "description": "Test"}]
 
-        handler.create_from_review("REV-1", "ASM-1", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"])
-        handler.create_from_review("REV-2", "ASM-2", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"])
+        handler.create_from_review(
+            "REV-1", "ASM-1", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"]
+        )
+        handler.create_from_review(
+            "REV-2", "ASM-2", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"]
+        )
 
         active = handler.get_by_status(ConditionalStatus.ACTIVE)
         assert len(active) == 2
@@ -385,7 +397,9 @@ class TestConditionalPassHandler:
             {"type": "GATE_RE_EVALUATION", "description": "Test 2", "gate_id": "G2"},
         ]
 
-        handler.create_from_review("REV-1", "ASM-1", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1", "G2"])
+        handler.create_from_review(
+            "REV-1", "ASM-1", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1", "G2"]
+        )
 
         active = handler.get_active_conditions()
 
@@ -397,8 +411,12 @@ class TestConditionalPassHandler:
         """Test handler statistics."""
         conditions = [{"type": "EVIDENCE_REQUIRED", "description": "Test"}]
 
-        handler.create_from_review("REV-1", "ASM-1", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"])
-        handler.create_from_review("REV-2", "ASM-2", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"])
+        handler.create_from_review(
+            "REV-1", "ASM-1", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"]
+        )
+        handler.create_from_review(
+            "REV-2", "ASM-2", "reviewer-a5", AuthorityLevel.A5, "Test", conditions, ["G1"]
+        )
 
         stats = handler.get_statistics()
 

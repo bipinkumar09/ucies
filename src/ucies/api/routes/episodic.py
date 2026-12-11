@@ -1,14 +1,15 @@
 """Episodic Memory (MEM-P) routes."""
 
 from datetime import datetime
-from typing import List, Optional
-from fastapi import APIRouter, Request, HTTPException, Query
+
+from fastapi import APIRouter, HTTPException, Request
+
 from ucies.api.schemas import (
     EpisodicAppendRequest,
-    EpisodicRecordResponse,
     EpisodicAppendResponse,
     EpisodicQueryRequest,
     EpisodicQueryResponse,
+    EpisodicRecordResponse,
 )
 
 router = APIRouter()

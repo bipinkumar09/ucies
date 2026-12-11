@@ -271,7 +271,7 @@ class TestEvidenceMemoryStore:
         store = EvidenceMemoryStore(temp_dir)
         for i in range(3):
             record = EvidenceRecord(
-                id=f"EV-{1000+i}",
+                id=f"EV-{1000 + i}",
                 source=f"source-{i}",
                 acquisition_method="manual",
                 timestamp=datetime.now(UTC),
@@ -368,7 +368,7 @@ class TestKnowledgeMemoryStore:
         store = KnowledgeMemoryStore(temp_dir)
         for i, state in enumerate(["NEWLY_ACQUIRED", "UNDER_ASSESSMENT", "NEWLY_ACQUIRED"]):
             claim = KnowledgeClaim(
-                id=f"KNO-{1000+i}",
+                id=f"KNO-{1000 + i}",
                 state=state,
                 scope="test-scope",
                 owner="test-owner",
@@ -670,7 +670,7 @@ class TestDecisionMemoryStore:
         store = DecisionMemoryStore(temp_dir)
         for i, action in enumerate(["create", "transition", "transition"]):
             record = AuditRecord(
-                id=f"AUD-{1000+i}",
+                id=f"AUD-{1000 + i}",
                 record_type="knowledge_claim",
                 record_id="KNO-1000",
                 action=action,
@@ -687,9 +687,9 @@ class TestDecisionMemoryStore:
         store = DecisionMemoryStore(temp_dir)
         for i, caller in enumerate(["user-1", "user-2", "user-1"]):
             record = AuditRecord(
-                id=f"AUD-{1000+i}",
+                id=f"AUD-{1000 + i}",
                 record_type="knowledge_claim",
-                record_id=f"KNO-{1000+i}",
+                record_id=f"KNO-{1000 + i}",
                 action="create",
                 caller_identity=caller,
                 authorising_interface="cli",
@@ -731,9 +731,7 @@ class TestDomainMemoryStore:
 
     def test_mirror_and_get(self, temp_dir):
         store = DomainMemoryStore(temp_dir)
-        record_id = store.mirror(
-            "finance", "budget", {"total": 1000}, "ujis-finance"
-        )
+        record_id = store.mirror("finance", "budget", {"total": 1000}, "ujis-finance")
         assert record_id.startswith("UJIS-finance-budget-")
         knowledge = store.get("finance", "budget")
         assert len(knowledge) == 1
@@ -771,9 +769,7 @@ class TestDomainMemoryStore:
         store = DomainMemoryStore(temp_dir)
         store.mirror("finance", "budget", {"total": 1000}, "ujis-finance")
         # Refresh from source
-        new_id = store.refresh_from_source(
-            "finance", "budget", {"total": 1200}, "ujis-finance-v2"
-        )
+        new_id = store.refresh_from_source("finance", "budget", {"total": 1200}, "ujis-finance-v2")
         # Old records marked stale
         stale = store.get_stale("finance")
         assert len(stale) == 1
@@ -874,14 +870,16 @@ class TestStoresIntegration:
 
         # 4. Audit trail recorded (MEM-D)
         audit_store = reg.get(MemoryClass.MEM_D)
-        for i, (action, from_state, to_state) in enumerate([
-            ("create", None, "NEWLY_ACQUIRED"),
-            ("transition", "NEWLY_ACQUIRED", "UNDER_ASSESSMENT"),
-            ("transition", "UNDER_ASSESSMENT", "VERIFIED"),
-            ("transition", "VERIFIED", "ACCEPTED_WITHIN_SCOPE"),
-        ]):
+        for i, (action, from_state, to_state) in enumerate(
+            [
+                ("create", None, "NEWLY_ACQUIRED"),
+                ("transition", "NEWLY_ACQUIRED", "UNDER_ASSESSMENT"),
+                ("transition", "UNDER_ASSESSMENT", "VERIFIED"),
+                ("transition", "VERIFIED", "ACCEPTED_WITHIN_SCOPE"),
+            ]
+        ):
             audit = AuditRecord(
-                id=f"AUD-{1000+i}",
+                id=f"AUD-{1000 + i}",
                 record_type="knowledge_claim",
                 record_id="KNO-1000",
                 action=action,
@@ -903,6 +901,46 @@ class TestStoresIntegration:
 
         # 7. Evidence integrity verified
         assert evidence_store.verify_integrity("EV-1000") is True
+
+
+class TestHealthCheck:
+    """Health-check probe behaviour (P0: /health must really probe stores)."""
+
+    def test_all_healthy_with_real_stores(self, tmp_path):
+        """Fresh registry on a temp dir: every store probes healthy."""
+        registry = StoreRegistry(tmp_path)
+        statuses = registry.health_check()
+        assert set(statuses) == set(MemoryClass)
+        assert all(s == "healthy" for s in statuses.values())
+
+    def test_unhealthy_when_probe_raises(self, tmp_path):
+        """A store whose probe raises is reported unhealthy, others healthy."""
+        registry = StoreRegistry(tmp_path)
+        # Break one store: point its DB at a path that cannot be opened
+        broken = registry.get(MemoryClass.MEM_E)
+        broken.db_path = Path(tmp_path / "no" / "such" / "dir" / "mem_e.db")
+
+        statuses = registry.health_check()
+        assert statuses[MemoryClass.MEM_E].startswith("unhealthy")
+        healthy = {mc: s for mc, s in statuses.items() if mc != MemoryClass.MEM_E}
+        assert all(s == "healthy" for s in healthy.values())
+
+    def test_unhealthy_when_db_file_is_a_directory(self, tmp_path):
+        """Boundary case: DB path exists but is a directory (not a DB file)."""
+        registry = StoreRegistry(tmp_path)
+        blocker = tmp_path / "data" / "mem_k.db"
+        blocker.mkdir(parents=True)
+
+        statuses = registry.health_check()
+        assert statuses[MemoryClass.MEM_K].startswith("unhealthy")
+
+    def test_empty_registry_dir_reports_healthy(self, tmp_path):
+        """Empty data dir (no prior files) still probes healthy — stores self-create."""
+        empty = tmp_path / "empty-data"
+        registry = StoreRegistry(empty)
+        statuses = registry.health_check()
+        assert all(s == "healthy" for s in statuses.values())
+        assert (empty / "data").exists()
 
 
 if __name__ == "__main__":

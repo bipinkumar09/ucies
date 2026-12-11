@@ -1,12 +1,13 @@
 """CACA Gates routes."""
 
 from datetime import datetime
-from typing import List, Optional
-from fastapi import APIRouter, Request, HTTPException, Query
+
+from fastapi import APIRouter, HTTPException, Request
+
 from ucies.api.schemas import (
+    AllGatesEvaluationResponse,
     GateEvaluationRequest,
     GateEvaluationResponse,
-    AllGatesEvaluationResponse,
     GateResultResponse,
 )
 
@@ -56,8 +57,14 @@ async def evaluate_gates(request: Request, payload: GateEvaluationRequest):
     elif payload.item_type == "episodic":
         # Episodic doesn't have direct get, use query
         result = interface.episodic_query(
-            session_id=None, event_type=None, start_time=None, end_time=None,
-            tags=None, limit=100, offset=0, caller_identity=caller
+            session_id=None,
+            event_type=None,
+            start_time=None,
+            end_time=None,
+            tags=None,
+            limit=100,
+            offset=0,
+            caller_identity=caller,
         )
         if result.success:
             matching = [r for r in result.data if r.id == payload.item_id]

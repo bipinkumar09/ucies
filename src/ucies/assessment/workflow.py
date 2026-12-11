@@ -8,13 +8,13 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
-from ucies.models import AuthorityLevel
 from ucies.assessment.orchestrator import AssessmentResult
-from ucies.assessment.report import AssessmentReport
+from ucies.models import AuthorityLevel
 
 
 class ReviewStatus(StrEnum):
     """Review workflow status."""
+
     PENDING = "PENDING"
     ASSIGNED = "ASSIGNED"
     IN_REVIEW = "IN_REVIEW"
@@ -27,6 +27,7 @@ class ReviewStatus(StrEnum):
 
 class ReviewDecision(StrEnum):
     """Review decision outcome."""
+
     APPROVE = "APPROVE"
     REJECT = "REJECT"
     CONDITIONAL_PASS = "CONDITIONAL_PASS"
@@ -36,6 +37,7 @@ class ReviewDecision(StrEnum):
 
 class ReviewPriority(StrEnum):
     """Review priority level."""
+
     LOW = "LOW"
     NORMAL = "NORMAL"
     HIGH = "HIGH"
@@ -46,6 +48,7 @@ class ReviewPriority(StrEnum):
 @dataclass
 class ReviewAssignment:
     """Reviewer assignment details."""
+
     reviewer_id: str
     reviewer_authority: AuthorityLevel
     assigned_at: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -56,6 +59,7 @@ class ReviewAssignment:
 @dataclass
 class ReviewComment:
     """Reviewer comment."""
+
     comment_id: str
     reviewer_id: str
     reviewer_authority: AuthorityLevel
@@ -67,6 +71,7 @@ class ReviewComment:
 @dataclass
 class ReviewRecord:
     """Complete review record for an assessment."""
+
     review_id: str
     assessment_id: str
     status: ReviewStatus
@@ -104,11 +109,11 @@ class ReviewerWorkflow:
 
     # Review timeouts (in hours)
     REVIEW_TIMEOUTS = {
-        ReviewPriority.CONSTITUTIONAL: 4,   # 4 hours for constitutional halt
-        ReviewPriority.CRITICAL: 24,         # 24 hours
-        ReviewPriority.HIGH: 72,             # 3 days
-        ReviewPriority.NORMAL: 168,          # 7 days
-        ReviewPriority.LOW: 336,             # 14 days
+        ReviewPriority.CONSTITUTIONAL: 4,  # 4 hours for constitutional halt
+        ReviewPriority.CRITICAL: 24,  # 24 hours
+        ReviewPriority.HIGH: 72,  # 3 days
+        ReviewPriority.NORMAL: 168,  # 7 days
+        ReviewPriority.LOW: 336,  # 14 days
     }
 
     def __init__(self):
@@ -150,13 +155,11 @@ class ReviewerWorkflow:
             priority = ReviewPriority.CONSTITUTIONAL
         elif not assessment_result.overall_passed:
             critical_failures = sum(
-                1 for r in assessment_result.gate_results.values()
-                if not r.passed and hasattr(r, 'details') and r.details.get('critical', False)
+                1
+                for r in assessment_result.gate_results.values()
+                if not r.passed and hasattr(r, "details") and r.details.get("critical", False)
             )
-            if critical_failures > 0:
-                priority = ReviewPriority.CRITICAL
-            else:
-                priority = ReviewPriority.HIGH
+            priority = ReviewPriority.CRITICAL if critical_failures > 0 else ReviewPriority.HIGH
 
         record = ReviewRecord(
             review_id=review_id,
@@ -193,8 +196,11 @@ class ReviewerWorkflow:
 
         # Assign primary reviewer (highest authority available)
         primary_authority = max(
-            (a for a in [AuthorityLevel.A7, AuthorityLevel.A6, AuthorityLevel.A5]
-             if a >= record.required_authority and self._reviewer_pool.get(a)),
+            (
+                a
+                for a in [AuthorityLevel.A7, AuthorityLevel.A6, AuthorityLevel.A5]
+                if a >= record.required_authority and self._reviewer_pool.get(a)
+            ),
             default=record.required_authority,
         )
 
@@ -212,6 +218,7 @@ class ReviewerWorkflow:
     def _calculate_due_date(self, priority: ReviewPriority) -> datetime:
         """Calculate review due date based on priority."""
         from datetime import timedelta
+
         hours = self.REVIEW_TIMEOUTS.get(priority, 168)
         return datetime.now(UTC) + timedelta(hours=hours)
 
@@ -225,10 +232,7 @@ class ReviewerWorkflow:
         if not record:
             return False, "Review not found"
 
-        assignment = next(
-            (a for a in record.assignments if a.reviewer_id == reviewer_id),
-            None
-        )
+        assignment = next((a for a in record.assignments if a.reviewer_id == reviewer_id), None)
         if not assignment:
             return False, "Reviewer not assigned to this review"
 
@@ -253,16 +257,16 @@ class ReviewerWorkflow:
         if not record:
             return False, "Review not found"
 
-        assignment = next(
-            (a for a in record.assignments if a.reviewer_id == reviewer_id),
-            None
-        )
+        assignment = next((a for a in record.assignments if a.reviewer_id == reviewer_id), None)
         if not assignment:
             return False, "Reviewer not assigned to this review"
 
         # Verify authority
         if assignment.reviewer_authority < record.required_authority:
-            return False, f"Insufficient authority: {assignment.reviewer_authority} < {record.required_authority}"
+            return (
+                False,
+                f"Insufficient authority: {assignment.reviewer_authority} < {record.required_authority}",
+            )
 
         # Record decision
         comment = ReviewComment(
@@ -297,7 +301,11 @@ class ReviewerWorkflow:
             record.status = ReviewStatus.IN_REVIEW
 
         record.updated_at = datetime.now(UTC)
-        if record.status in (ReviewStatus.APPROVED, ReviewStatus.REJECTED, ReviewStatus.CONDITIONAL):
+        if record.status in (
+            ReviewStatus.APPROVED,
+            ReviewStatus.REJECTED,
+            ReviewStatus.CONDITIONAL,
+        ):
             record.completed_at = datetime.now(UTC)
 
         return True, f"Decision recorded: {decision.value}"
@@ -305,8 +313,7 @@ class ReviewerWorkflow:
     def _escalate_review(self, record: ReviewRecord) -> None:
         """Escalate review to higher authority."""
         current_max = max(
-            (a.reviewer_authority for a in record.assignments),
-            default=AuthorityLevel.A5
+            (a.reviewer_authority for a in record.assignments), default=AuthorityLevel.A5
         )
 
         next_authority = AuthorityLevel.A7
@@ -340,10 +347,7 @@ class ReviewerWorkflow:
         if not record:
             return False, "Review not found"
 
-        assignment = next(
-            (a for a in record.assignments if a.reviewer_id == reviewer_id),
-            None
-        )
+        assignment = next((a for a in record.assignments if a.reviewer_id == reviewer_id), None)
         if not assignment:
             return False, "Reviewer not assigned"
 
@@ -392,7 +396,8 @@ class ReviewerWorkflow:
     def get_reviews_by_reviewer(self, reviewer_id: str) -> list[ReviewRecord]:
         """Get all reviews assigned to a reviewer."""
         return [
-            r for r in self._reviews.values()
+            r
+            for r in self._reviews.values()
             if any(a.reviewer_id == reviewer_id for a in r.assignments)
         ]
 
@@ -403,7 +408,8 @@ class ReviewerWorkflow:
     def get_pending_reviews(self) -> list[ReviewRecord]:
         """Get all pending reviews."""
         return [
-            r for r in self._reviews.values()
+            r
+            for r in self._reviews.values()
             if r.status in (ReviewStatus.PENDING, ReviewStatus.ASSIGNED, ReviewStatus.IN_REVIEW)
         ]
 
@@ -416,13 +422,13 @@ class ReviewerWorkflow:
 
         by_priority = {}
         for priority in ReviewPriority:
-            by_priority[priority.value] = sum(1 for r in self._reviews.values() if r.priority == priority)
+            by_priority[priority.value] = sum(
+                1 for r in self._reviews.values() if r.priority == priority
+            )
 
         return {
             "total_reviews": total,
             "by_status": by_status,
             "by_priority": by_priority,
-            "reviewer_pool": {
-                auth.value: len(pool) for auth, pool in self._reviewer_pool.items()
-            },
+            "reviewer_pool": {auth.value: len(pool) for auth, pool in self._reviewer_pool.items()},
         }

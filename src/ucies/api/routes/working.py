@@ -1,12 +1,13 @@
 """Working Memory (MEM-W) routes."""
 
 from datetime import datetime
-from typing import Optional
-from fastapi import APIRouter, Request, HTTPException, Query
+
+from fastapi import APIRouter, HTTPException, Request
+
 from ucies.api.schemas import (
-    WorkingPutRequest,
-    WorkingGetResponse,
     WorkingDeleteResponse,
+    WorkingGetResponse,
+    WorkingPutRequest,
     WorkingSessionResponse,
 )
 

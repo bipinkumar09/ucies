@@ -3,12 +3,10 @@
 import warnings
 from datetime import UTC, datetime, timedelta
 
-import pytest
-
 from ucies.ujis_stub import (
-    UJISAuthorityLevel,
     UJISAuthorisationRequest,
     UJISAuthorisationResponse,
+    UJISAuthorityLevel,
     UJISClient,
     UJISIdentity,
     get_ujis_client,
@@ -129,11 +127,13 @@ class TestUJISClient:
     def test_init_custom(self):
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
-            client = UJISClient(endpoint="https://ujis.example.com", api_key="real-key")
+            client = UJISClient(
+                endpoint="https://ujis.example.com", api_key="stub-real-key"
+            )  # euron: ignore-security - test value
             assert len(w) == 1
 
         assert client.endpoint == "https://ujis.example.com"
-        assert client.api_key == "real-key"
+        assert client.api_key == "stub-real-key"
 
     def test_verify_identity(self):
         with warnings.catch_warnings(record=True) as w:
@@ -220,7 +220,8 @@ class TestGlobalClient:
 
     def test_get_ujis_client_creates_stub(self):
         # Reset global
-        import ucies.ujis_stub as ujis_stub
+        from ucies import ujis_stub
+
         ujis_stub._stub_client = None
 
         with warnings.catch_warnings(record=True) as w:
@@ -231,7 +232,8 @@ class TestGlobalClient:
         assert isinstance(client, UJISClient)
 
     def test_get_ujis_client_returns_same(self):
-        import ucies.ujis_stub as ujis_stub
+        from ucies import ujis_stub
+
         ujis_stub._stub_client = None
 
         client1 = get_ujis_client()
@@ -239,7 +241,8 @@ class TestGlobalClient:
         assert client1 is client2
 
     def test_set_ujis_client(self):
-        import ucies.ujis_stub as ujis_stub
+        from ucies import ujis_stub
+
         ujis_stub._stub_client = None
 
         custom_client = UJISClient(endpoint="custom://endpoint", api_key="custom")
@@ -250,7 +253,8 @@ class TestGlobalClient:
         assert client.endpoint == "custom://endpoint"
 
     def test_set_ujis_client_none(self):
-        import ucies.ujis_stub as ujis_stub
+        from ucies import ujis_stub
+
         ujis_stub._stub_client = None
 
         set_ujis_client(None)

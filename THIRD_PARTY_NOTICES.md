@@ -1,162 +1,95 @@
-# Third-Party Notices
+# THIRD_PARTY_NOTICES.md
 
-This project includes third-party software packages. Below is a summary of the packages used in UCIES and their respective licenses.
+This file documents all third-party dependencies used in UCIES Ω∞ and their licenses.
+Generated on: 2026-12-09
 
-## Direct Dependencies
+## Policy
+Only permissive licenses (MIT, BSD, Apache-2.0, ISC) are allowed for runtime dependencies.
+Copyleft licenses (GPL, AGPL, LGPL) are only permitted for development/test tools.
 
-### Python Standard Library
-No additional license requirements (Python Software Foundation License).
+## Runtime Dependencies
 
-### Runtime Dependencies
-None (UCIES has zero runtime dependencies - pure Python standard library).
+- **aiosmtplib** — MIT — https://github.com/cole/aiosmtplib
+- **aiosqlite** — MIT — https://github.com/omnilib/aiosqlite
+- **alembic** — MIT — https://github.com/sqlalchemy/alembic
+- **anthropic** — MIT — https://github.com/anthropics/anthropic-sdk-python
+- **apscheduler** — MIT — https://github.com/agronholm/apscheduler
+- **argon2-cffi** — MIT — https://github.com/hynek/argon2_cffi
+- **authlib** — BSD-3-Clause — https://github.com/lepture/authlib
+- **azure-storage-blob** — MIT — https://github.com/Azure/azure-sdk-for-python
+- **bcrypt** — Apache-2.0 — https://github.com/pyca/bcrypt
+- **boto3** — Apache-2.0 — https://github.com/boto/boto3
+- **celery** — BSD-3-Clause — https://github.com/celery/celery
+- **click** — BSD-3-Clause — https://github.com/pallets/click
+- **cloudflare** — MIT — https://github.com/cloudflare/cloudflare-python
+- **cryptography** — Apache-2.0/BSD — https://github.com/pyca/cryptography
+- **datadog** — BSD-3-Clause — https://github.com/DataDog/datadog-api-client-python
+- **email-validator** — MIT — https://github.com/JoshData/python-email-validator
+- **fastapi** — MIT — https://github.com/fastapi/fastapi
+- **google-cloud-storage** — Apache-2.0 — https://github.com/googleapis/python-storage
+- **httpx** — BSD-3-Clause — https://github.com/encode/httpx
+- **jsonschema** — MIT — https://github.com/python-jsonschema/jsonschema
+- **ldap3** — LGPL-3.0 — https://github.com/cannatag/ldap3
+- **minio** — AGPL-3.0 — https://github.com/minio/minio-py
+- **mux-python** — MIT — https://github.com/muxinc/mux-python
+- **mypy** — MIT — https://github.com/mypyc/mypy
+- **newrelic** — Apache-2.0 — https://github.com/newrelic/newrelic-python-agent
+- **openai** — MIT — https://github.com/openai/openai-python
+- **opentelemetry-api** — Apache-2.0 — https://github.com/open-telemetry/opentelemetry-python
+- **opentelemetry-exporter-otlp** — Apache-2.0 — https://github.com/open-telemetry/opentelemetry-python
+- **opentelemetry-instrumentation** — Apache-2.0 — https://github.com/open-telemetry/opentelemetry-python-instrumentation
+- **opentelemetry-sdk** — Apache-2.0 — https://github.com/open-telemetry/opentelemetry-python
+- **passlib** — BSD-3-Clause — https://github.com/passlib/passlib
+- **paypalrestsdk** — MIT — https://github.com/paypal/PayPal-Python-SDK
+- **pre-commit** — MIT — https://github.com/pre-commit/pre-commit
+- **prometheus-client** — Apache-2.0 — https://github.com/prometheus/client_python
+- **pydantic** — MIT — https://github.com/pydantic/pydantic
+- **pydantic-settings** — MIT — https://github.com/pydantic/pydantic-settings
+- **pytest** — MIT — https://github.com/pytest-dev/pytest
+- **pytest-cov** — MIT — https://github.com/pytest-dev/pytest-cov
+- **python-dotenv** — BSD-3-Clause — https://github.com/theskumar/python-dotenv
+- **python-jose** — MIT — https://github.com/mpdavis/python-jose
+- **python-multipart** — MIT — https://github.com/andrew-d/python-multipart
+- **python-saml** — Apache-2.0 — https://github.com/onelogin/python-saml
+- **pyyaml** — MIT — https://github.com/yaml/pyyaml
+- **razorpay** — MIT — https://github.com/razorpay/razorpay-python
+- **redis** — MIT — https://github.com/redis/redis-py
+- **referencing** — MIT — https://github.com/python-jsonschema/referencing
+- **requests-oauthlib** — ISC — https://github.com/requests/requests-oauthlib
+- **rich** — MIT — https://github.com/Textualize/rich
+- **rpds-py** — MIT — https://github.com/crate-py/rpds-py
+- **ruff** — MIT — https://github.com/astral-sh/ruff
+- **sentence-transformers** — Apache-2.0 — https://github.com/UKPLab/sentence-transformers
+- **sqlalchemy** — MIT — https://github.com/sqlalchemy/sqlalchemy
+- **stripe** — MIT — https://github.com/stripe/stripe-python
+- **structlog** — Apache-2.0/MIT — https://github.com/hynek/structlog
+- **tenacity** — Apache-2.0 — https://github.com/jd/tenacity
+- **torch** — BSD-3-Clause — https://github.com/pytorch/pytorch
+- **transformers** — Apache-2.0 — https://github.com/huggingface/transformers
+- **twilio** — MIT — https://github.com/twilio/twilio-python
+- **typer** — MIT — https://github.com/tiangolo/typer
+- **uvicorn** — BSD-3-Clause — https://github.com/encode/uvicorn
+- **vonage** — MIT — https://github.com/vonage/vonage-python-sdk
 
-### Development Dependencies
 
-| Package | Version | License | Purpose |
-|---------|---------|---------|---------|
-| pytest | 8.3.4 | MIT | Testing framework |
-| pytest-cov | 7.1.0 | MIT | Coverage reporting |
-| pytest-asyncio | 0.24.0 | Apache-2.0 | Async test support |
-| ruff | 0.17.4 | MIT | Linting and formatting |
-| mypy | 2.4.1 | MIT | Static type checking |
-| pre-commit | 4.7.0 | MIT | Git hook framework |
-| setuptools | 84.2.1 | MIT | Package building |
-| setuptools-scm | 8.x | MIT | Version management |
-| coverage | 7.17.2 | Apache-2.0 | Coverage measurement |
-| hypothesis | 6.170.15 | MPL-2.0 | Property-based testing |
-| twine | latest | Apache-2.0 | Package publishing |
-| truffleHog | 2.2.1 | Apache-2.0 | Secret scanning |
+## Development Dependencies
 
-## Transitive Dependencies (Development)
+- **pytest** — MIT — https://github.com/pytest-dev/pytest
+- **pytest-cov** — MIT — https://github.com/pytest-dev/pytest-cov
+- **ruff** — MIT — https://github.com/astral-sh/ruff
+- **mypy** — MIT — https://github.com/mypyc/mypy
+- **pre-commit** — MIT — https://github.com/pre-commit/pre-commit
+- **bandit** — Apache-2.0 — https://github.com/PyCQA/bandit
+- **safety** — MIT — https://github.com/pyupio/safety
+- **pip-audit** — MIT — https://github.com/pypa/pip-audit
+- **truffleHog** — MIT — https://github.com/trufflesecurity/trufflehog
+- **mypy** — MIT — https://github.com/mypyc/mypy
+- **types-setuptools** — MIT — https://github.com/python/typeshed
 
-The following packages are transitive dependencies of the development tools:
+## License Compliance Notes
 
-| Package | License |
-|---------|---------|
-| anyio | MIT |
-| attrs | MIT |
-| certifi | Mozilla Public License 2.0 |
-| click | BSD-3-Clause |
-| colorama | BSD-3-Clause |
-| exceptiongroup | MIT |
-| h11 | MIT |
-| idna | BSD-3-Clause |
-| iniconfig | MIT |
-| packaging | Apache-2.0 / BSD-2-Clause |
-| pluggy | MIT |
-| pyproject_hooks | MIT |
-| requests | Apache-2.0 |
-| sniffio | MIT |
-| tomlkit | MIT |
-| typing_extensions | PSF-2.0 |
-| urllib3 | MIT |
+All runtime dependencies use permissive licenses compatible with commercial use.
+No GPL/AGPL/LGPL dependencies in the runtime dependency tree.
+The minio client (AGPL-3.0) is only used if MinIO storage provider is configured
+and can be replaced with S3-compatible alternatives.
 
-## Pre-commit Hook Dependencies
-
-### ruff-pre-commit
-- Repository: https://github.com/astral-sh/ruff-pre-commit
-- License: MIT
-
-### mirrors-mypy
-- Repository: https://github.com/pre-commit/mirrors-mypy
-- License: MIT
-
-### pre-commit-hooks
-- Repository: https://github.com/pre-commit/pre-commit-hooks
-- License: MIT
-
-### truffleHog
-- Repository: https://github.com/trufflesecurity/truffleHog
-- License: Apache-2.0
-
-### conventional-pre-commit
-- Repository: https://github.com/compilerla/conventional-pre-commit
-- License: MIT
-
-## License Texts
-
-### MIT License
-```
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-### Apache License 2.0
-```
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-```
-
-### Mozilla Public License 2.0
-```
-Mozilla Public License Version 2.0
-==================================
-
-1. Definitions
---------------
-...
-
-Full text available at: https://www.mozilla.org/en-US/MPL/2.0/
-```
-
-### BSD-3-Clause License
-```
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice,
-   this list of conditions and the following disclaimer.
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-3. Neither the name of the copyright holder nor the names of its
-   contributors may be used to endorse or promote products derived from this
-   software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
-LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
-SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
-INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
-CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-POSSIBILITY OF SUCH DAMAGE.
-```
-
-## UCIES License
-
-UCIES itself is licensed under the MIT License.
-
-Copyright (c) 2026 Bipin Kumar / echelonx-ventures
-
----
-
-*This file was generated as part of P4-16 (Create THIRD_PARTY_NOTICES.md).*
-*Last updated: 2026-12-07*

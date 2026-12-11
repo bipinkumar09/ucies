@@ -2,23 +2,20 @@
 
 from __future__ import annotations
 
-import pytest
-from unittest.mock import Mock, patch
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
 
-from ucies.assessment.workflow import (
-    ReviewerWorkflow,
-    ReviewRecord,
-    ReviewAssignment,
-    ReviewComment,
-    ReviewStatus,
-    ReviewDecision,
-    ReviewPriority,
-)
+import pytest
+
 from ucies.assessment.orchestrator import AssessmentResult, AssessmentStatus, AssessmentType
+from ucies.assessment.workflow import (
+    ReviewDecision,
+    ReviewerWorkflow,
+    ReviewPriority,
+    ReviewRecord,
+    ReviewStatus,
+)
+from ucies.caca_gates import EnforcementResult, GateEnforcementResult
 from ucies.models import AuthorityLevel
-from ucies.caca_gates import GateEnforcementResult, EnforcementResult
 
 
 class TestReviewerWorkflow:
@@ -39,9 +36,11 @@ class TestReviewerWorkflow:
             overall_passed=False,
             gate_results={
                 "G1": GateEnforcementResult(
-                    gate_id="G1", gate_name="Constitutional alignment", passed=False,
+                    gate_id="G1",
+                    gate_name="Constitutional alignment",
+                    passed=False,
                     enforcement_results=[EnforcementResult("LAW-001", False, "Prov missing")],
-                    details={}
+                    details={},
                 ),
             },
             items_assessed=1,
@@ -237,7 +236,9 @@ class TestReviewerWorkflow:
         """Test submitting decision with insufficient authority."""
         workflow.register_reviewer("reviewer-a5", AuthorityLevel.A5)
 
-        record = workflow.trigger_review(sample_assessment_result, "Test", required_authority=AuthorityLevel.A5)
+        record = workflow.trigger_review(
+            sample_assessment_result, "Test", required_authority=AuthorityLevel.A5
+        )
         review_id = record.review_id
 
         # Try to submit decision with a reviewer who wasn't assigned
@@ -275,7 +276,9 @@ class TestReviewerWorkflow:
         workflow.register_reviewer("reviewer-a5", AuthorityLevel.A5)
         workflow.register_reviewer("reviewer-a6", AuthorityLevel.A6)
 
-        record = workflow.trigger_review(sample_assessment_result, "Test", priority=ReviewPriority.CRITICAL)
+        record = workflow.trigger_review(
+            sample_assessment_result, "Test", priority=ReviewPriority.CRITICAL
+        )
         review_id = record.review_id
 
         # Acknowledge the review first
@@ -333,7 +336,11 @@ class TestReviewerWorkflow:
         pending = workflow.get_pending_reviews()
 
         assert len(pending) == 1
-        assert pending[0].status in (ReviewStatus.PENDING, ReviewStatus.ASSIGNED, ReviewStatus.IN_REVIEW)
+        assert pending[0].status in (
+            ReviewStatus.PENDING,
+            ReviewStatus.ASSIGNED,
+            ReviewStatus.IN_REVIEW,
+        )
 
     def test_get_statistics(self, workflow, sample_assessment_result):
         """Test workflow statistics."""

@@ -5,10 +5,9 @@ illegal transitions are rejected, and superseded items remain retrievable.
 """
 
 import pytest
-from datetime import UTC, datetime
 
 from ucies.enforce import enforce_knowledge
-from ucies.models import KnowledgeClaim, LEGAL_TRANSITIONS, VALID_KNOWLEDGE_STATES
+from ucies.models import LEGAL_TRANSITIONS, VALID_KNOWLEDGE_STATES, KnowledgeClaim
 
 
 class TestT3KnowledgeStateMachine:
@@ -57,8 +56,12 @@ class TestT3KnowledgeStateMachine:
         history = claim.state_history
         states = [h.from_state for h in history] + [history[-1].to_state]
         expected = [
-            "NEWLY_ACQUIRED", "UNDER_ASSESSMENT", "VERIFIED",
-            "ACCEPTED_WITHIN_SCOPE", "DEPRECATED", "SUPERSEDED"
+            "NEWLY_ACQUIRED",
+            "UNDER_ASSESSMENT",
+            "VERIFIED",
+            "ACCEPTED_WITHIN_SCOPE",
+            "DEPRECATED",
+            "SUPERSEDED",
         ]
         assert states == expected
 

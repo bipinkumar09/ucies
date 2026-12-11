@@ -1,16 +1,17 @@
 """Evidence (MEM-E) routes."""
 
 from datetime import datetime
-from typing import List, Optional
-from fastapi import APIRouter, Request, HTTPException, Query
-from ucies.models import EvidenceRecord, VALID_EPISTEMIC_STATUSES
+
+from fastapi import APIRouter, HTTPException, Query, Request
+
 from ucies.api.schemas import (
-    EvidenceRecordRequest,
-    EvidenceRecordResponse,
     EvidenceAppendResponse,
     EvidenceGetResponse,
     EvidenceListResponse,
+    EvidenceRecordRequest,
+    EvidenceRecordResponse,
 )
+from ucies.models import EvidenceRecord
 
 router = APIRouter()
 
@@ -22,7 +23,9 @@ def _to_response(record: EvidenceRecord | dict) -> EvidenceRecordResponse:
             id=record["id"],
             source=record["source"],
             acquisition_method=record["acquisition_method"],
-            timestamp=datetime.fromisoformat(record["timestamp"]) if isinstance(record["timestamp"], str) else record["timestamp"],
+            timestamp=datetime.fromisoformat(record["timestamp"])
+            if isinstance(record["timestamp"], str)
+            else record["timestamp"],
             epistemic_status=record["epistemic_status"],
             confidence=record["confidence"],
             supersession_links=record["supersession_links"],
@@ -102,8 +105,8 @@ async def list_evidence(
     request: Request,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=100),
-    source: Optional[str] = None,
-    epistemic_status: Optional[str] = None,
+    source: str | None = None,
+    epistemic_status: str | None = None,
 ):
     """List evidence records with pagination and filters."""
     interface = request.app.state.interface

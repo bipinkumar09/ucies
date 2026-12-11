@@ -2,23 +2,26 @@
 
 from __future__ import annotations
 
-import pytest
-from unittest.mock import Mock, patch
 from datetime import UTC, datetime
-from uuid import uuid4
 
+import pytest
+
+from ucies.assessment.cross_domain import (
+    CrossDomainCheckType,
+    CrossDomainValidationResult,
+    ValidationStatus,
+)
+from ucies.assessment.engine import GateEvaluationDetail, GateEvaluationResult
+from ucies.assessment.orchestrator import AssessmentResult, AssessmentStatus, AssessmentType
+from ucies.assessment.package import EvidencePackage, PackageStatus, PackageType
 from ucies.assessment.report import (
-    AssessmentReportGenerator,
     AssessmentReport,
+    AssessmentReportGenerator,
     ReportFormat,
     ReportType,
 )
-from ucies.assessment.orchestrator import AssessmentResult, AssessmentStatus, AssessmentType
-from ucies.assessment.engine import GateEvaluationDetail, GateEvaluationResult
-from ucies.assessment.package import EvidencePackage, PackageType, PackageStatus
-from ucies.assessment.cross_domain import CrossDomainValidationResult, ValidationStatus, CrossDomainCheckType
+from ucies.caca_gates import EnforcementResult, GateEnforcementResult
 from ucies.models import EvidenceRecord
-from ucies.caca_gates import GateEnforcementResult, EnforcementResult
 
 
 class TestAssessmentReportGenerator:
@@ -39,14 +42,22 @@ class TestAssessmentReportGenerator:
             overall_passed=True,
             gate_results={
                 "ASM-TEST-001_123_G1": GateEnforcementResult(
-                    gate_id="G1", gate_name="Constitutional alignment", passed=True,
-                    enforcement_results=[EnforcementResult("LAW-001", True, "Provenance chain complete")],
-                    details={"provenance_complete": True}
+                    gate_id="G1",
+                    gate_name="Constitutional alignment",
+                    passed=True,
+                    enforcement_results=[
+                        EnforcementResult("LAW-001", True, "Provenance chain complete")
+                    ],
+                    details={"provenance_complete": True},
                 ),
                 "ASM-TEST-001_123_G5": GateEnforcementResult(
-                    gate_id="G5", gate_name="Canonical ownership", passed=True,
-                    enforcement_results=[EnforcementResult("LAW-033", True, "Epistemic status valid")],
-                    details={"epistemic_status_valid": True}
+                    gate_id="G5",
+                    gate_name="Canonical ownership",
+                    passed=True,
+                    enforcement_results=[
+                        EnforcementResult("LAW-033", True, "Epistemic status valid")
+                    ],
+                    details={"epistemic_status_valid": True},
                 ),
             },
             items_assessed=1,
@@ -60,19 +71,28 @@ class TestAssessmentReportGenerator:
         """Create sample gate evaluation details."""
         return {
             "G1": GateEvaluationDetail(
-                gate_id="G1", gate_name="Provenance Chain",
+                gate_id="G1",
+                gate_name="Provenance Chain",
                 laws=["LAW-001", "LAW-002", "LAW-003"],
-                passed=True, score=1.0, critical=True,
+                passed=True,
+                score=1.0,
+                critical=True,
             ),
             "G5": GateEvaluationDetail(
-                gate_id="G5", gate_name="Epistemic Integrity",
+                gate_id="G5",
+                gate_name="Epistemic Integrity",
                 laws=["LAW-010", "LAW-011"],
-                passed=True, score=1.0, critical=True,
+                passed=True,
+                score=1.0,
+                critical=True,
             ),
             "G2": GateEvaluationDetail(
-                gate_id="G2", gate_name="Cross-Domain Consistency",
+                gate_id="G2",
+                gate_name="Cross-Domain Consistency",
                 laws=["LAW-004", "LAW-005"],
-                passed=False, score=0.0, critical=False,
+                passed=False,
+                score=0.0,
+                critical=False,
                 violations=["Domain mismatch"],
             ),
         }
@@ -87,9 +107,15 @@ class TestAssessmentReportGenerator:
             primary_item_id="EVD-001",
             primary_item_type="evidence",
             evidence_records=[
-                EvidenceRecord(id="EVD-001", source="test", acquisition_method="manual",
-                              epistemic_status="VERIFIED", confidence=0.9,
-                              supersession_links=[], integrity_hash="abc"),
+                EvidenceRecord(
+                    id="EVD-001",
+                    source="test",
+                    acquisition_method="manual",
+                    epistemic_status="VERIFIED",
+                    confidence=0.9,
+                    supersession_links=[],
+                    integrity_hash="abc",
+                ),
             ],
             integrity_hash="hash123",
             created_at=datetime.now(UTC),
@@ -109,7 +135,9 @@ class TestAssessmentReportGenerator:
             validated_at=datetime.now(UTC),
         )
 
-    def test_generate_detailed_report(self, generator, sample_assessment_result, sample_gate_details):
+    def test_generate_detailed_report(
+        self, generator, sample_assessment_result, sample_gate_details
+    ):
         """Test generating detailed report."""
         report = generator.generate(
             assessment_result=sample_assessment_result,
@@ -262,7 +290,9 @@ class TestAssessmentReportGenerator:
         assert "<html>" in html
         assert "<body>" in html
 
-    def test_gate_summary_includes_laws(self, generator, sample_assessment_result, sample_gate_details):
+    def test_gate_summary_includes_laws(
+        self, generator, sample_assessment_result, sample_gate_details
+    ):
         """Test gate summary includes law references."""
         report = generator.generate(
             assessment_result=sample_assessment_result,
@@ -339,7 +369,13 @@ class TestAssessmentReport:
             items_assessed=1,
             gates_evaluated=16,
             gate_summary={
-                "G1": {"name": "Provenance Chain", "passed": True, "score": 1.0, "critical": True, "laws": ["LAW-001"]},
+                "G1": {
+                    "name": "Provenance Chain",
+                    "passed": True,
+                    "score": 1.0,
+                    "critical": True,
+                    "laws": ["LAW-001"],
+                },
             },
         )
 

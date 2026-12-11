@@ -1,6 +1,9 @@
 """UCIES Core Package
 
 All core enforcement logic lives here.
+
+Core symbols are always importable. License and DPA subpackages are lazy-loaded
+so that ``import ucies`` does not fail when optional extras are not installed.
 """
 
 from ucies.caca_gates import (
@@ -8,6 +11,17 @@ from ucies.caca_gates import (
     GateEnforcementResult,
     check_all_gates,
     check_gate,
+)
+from ucies.dpa import (
+    DataSubjectRequest,
+    DataSubjectRequestStatus,
+    DataSubjectRequestType,
+    DPAAcceptance,
+    DPAOnboardingFlow,
+    DPAService,
+    DPAServiceConfig,
+    DPAStatus,
+    get_dpa_service,
 )
 from ucies.enforce import (
     ConstitutionalHalt,
@@ -22,6 +36,17 @@ from ucies.interface import (
     InterfaceResult,
     get_governed_interface,
     set_governed_interface,
+)
+from ucies.license import (
+    GenerationOptions,
+    LicenseFeatures,
+    LicenseGenerator,
+    LicenseKey,
+    LicenseStatus,
+    LicenseTier,
+    LicenseValidator,
+    generate_license_key,
+    validate_license_key,
 )
 from ucies.models import (
     LEGAL_TRANSITIONS,
@@ -54,28 +79,6 @@ from ucies.stores import (
     get_store_registry,
     set_store_registry,
 )
-from ucies.license import (
-    LicenseKey,
-    LicenseTier,
-    LicenseFeatures,
-    LicenseStatus,
-    LicenseValidator,
-    validate_license_key,
-    LicenseGenerator,
-    generate_license_key,
-    GenerationOptions,
-)
-from ucies.dpa import (
-    DPAAcceptance,
-    DPAStatus,
-    DataSubjectRequest,
-    DataSubjectRequestType,
-    DataSubjectRequestStatus,
-    DPAOnboardingFlow,
-    DPAService,
-    get_dpa_service,
-    DPAServiceConfig,
-)
 
 __all__ = [
     "GATE_CHECKERS",
@@ -88,6 +91,15 @@ __all__ = [
     # Constitutional Halt
     "ConstitutionalHalt",
     "ConstitutionalHaltError",
+    # DPA
+    "DPAAcceptance",
+    "DPAOnboardingFlow",
+    "DPAService",
+    "DPAServiceConfig",
+    "DPAStatus",
+    "DataSubjectRequest",
+    "DataSubjectRequestStatus",
+    "DataSubjectRequestType",
     # Stores
     "DecisionMemoryStore",
     "DomainMemoryStore",
@@ -96,11 +108,19 @@ __all__ = [
     "EvolutionProposal",
     "EvolutionProposalStatus",
     "GateEnforcementResult",
+    "GenerationOptions",
     # Interface
     "GovernedInterface",
     "InterfaceResult",
     "KnowledgeClaim",
     "KnowledgeMemoryStore",
+    "LicenseFeatures",
+    "LicenseGenerator",
+    # License
+    "LicenseKey",
+    "LicenseStatus",
+    "LicenseTier",
+    "LicenseValidator",
     "MemoryClass",
     "ModelMemoryStore",
     "ProcessMemoryStore",
@@ -113,34 +133,17 @@ __all__ = [
     "StoreNotFoundError",
     "StoreRegistry",
     "WorkingMemoryStore",
-    # License
-    "LicenseKey",
-    "LicenseTier",
-    "LicenseFeatures",
-    "LicenseStatus",
-    "LicenseValidator",
-    "validate_license_key",
-    "LicenseGenerator",
-    "generate_license_key",
-    "GenerationOptions",
-    # DPA
-    "DPAAcceptance",
-    "DPAStatus",
-    "DataSubjectRequest",
-    "DataSubjectRequestType",
-    "DataSubjectRequestStatus",
-    "DPAOnboardingFlow",
-    "DPAService",
-    "get_dpa_service",
-    "DPAServiceConfig",
     "check_all_gates",
     "check_gate",
     "enforce_constitutional_halt",
+    "generate_license_key",
     "get_constitutional_halt",
+    "get_dpa_service",
     "get_governed_interface",
     "get_store_registry",
     "request_review_lift",
     "set_constitutional_halt",
     "set_governed_interface",
     "set_store_registry",
+    "validate_license_key",
 ]

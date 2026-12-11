@@ -39,10 +39,13 @@ USER ucies
 # Expose port
 EXPOSE 8000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import ucies; print('OK')" || exit 1
+# Health check — hits the /health HTTP endpoint (the real store probe).
+# Requires curl (slim image ships it).
+HEALTHCHECK --interval=30s --timeout=10s --start-period=8s --retries=3 \
+    CMD python -c "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=5)" || exit 1
 
-# Entry point
-ENTRYPOINT ["python", "-m", "ucies.cli"]
-CMD ["--help"]
+# API server (the primary entry point for production)
+ENTRYPOINT ["uvicorn", "ucies.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD []
+
+# CLI usage: docker run --rm ucies/api python -m ucies.cli [command]

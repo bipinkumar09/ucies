@@ -49,6 +49,7 @@ def test_missing_epistemic_status():
 # Knowledge state checks (LAW-015)
 # ---------------------------------------------------------------------------
 
+
 def test_valid_knowledge_state():
     claim = {"id": "KNO-0001", "state": "NEWLY_ACQUIRED", "owner": "test"}
     errors = check_knowledge_state(claim)
@@ -65,6 +66,7 @@ def test_invalid_knowledge_state():
 # ---------------------------------------------------------------------------
 # Memory class checks (plan/09)
 # ---------------------------------------------------------------------------
+
 
 def test_valid_memory_class():
     record = {"id": "MEM-E-0001", "memory_class": "MEM-E", "owner": "test"}
@@ -83,6 +85,7 @@ def test_invalid_memory_class():
 # Gate checks (LAW-036)
 # ---------------------------------------------------------------------------
 
+
 def test_valid_gate():
     gate = {"id": "G1", "name": "Baseline", "status": "PASSED"}
     errors = check_gate(gate)
@@ -99,6 +102,7 @@ def test_invalid_gate_status():
 # ---------------------------------------------------------------------------
 # Evidence checks (LAW-006)
 # ---------------------------------------------------------------------------
+
 
 def test_valid_evidence():
     evidence = {
@@ -129,6 +133,7 @@ def test_missing_evidence_source():
 # Ownership checks (LAW-002)
 # ---------------------------------------------------------------------------
 
+
 def test_valid_ownership():
     element = {"id": "test", "owner": "test-owner"}
     errors = check_ownership(element)
@@ -148,6 +153,7 @@ def test_missing_ownership():
 # duplicated with file 2's prefix).
 # ---------------------------------------------------------------------------
 
+
 def test_validate_json_dir_error_aggregation(tmp_path):
     """Bug fix: errors from each file must be prefixed only with that file's name."""
     # Create two files with errors
@@ -155,18 +161,26 @@ def test_validate_json_dir_error_aggregation(tmp_path):
     acquired_dir.mkdir()
 
     file1 = acquired_dir / "item-1.json"
-    file1.write_text(json.dumps({
-        "id": "AIT-0001",
-        "epistemic_status": "INVALID_1",
-        "owner": "test",
-    }))
+    file1.write_text(
+        json.dumps(
+            {
+                "id": "AIT-0001",
+                "epistemic_status": "INVALID_1",
+                "owner": "test",
+            }
+        )
+    )
 
     file2 = acquired_dir / "item-2.json"
-    file2.write_text(json.dumps({
-        "id": "AIT-0002",
-        "epistemic_status": "INVALID_2",
-        "owner": "test",
-    }))
+    file2.write_text(
+        json.dumps(
+            {
+                "id": "AIT-0002",
+                "epistemic_status": "INVALID_2",
+                "owner": "test",
+            }
+        )
+    )
 
     error_count, errors = validate_json_dir(tmp_path)
 
@@ -190,23 +204,31 @@ def test_validate_json_dir_mixed_valid_invalid(tmp_path):
 
     # Valid file
     valid_file = acquired_dir / "valid.json"
-    valid_file.write_text(json.dumps({
-        "id": "AIT-0001",
-        "epistemic_status": "OBSERVED",
-        "source": "Test",
-        "timestamp": "2026-12-05T10:00:00Z",
-        "owner": "test",
-    }))
+    valid_file.write_text(
+        json.dumps(
+            {
+                "id": "AIT-0001",
+                "epistemic_status": "OBSERVED",
+                "source": "Test",
+                "timestamp": "2026-12-05T10:00:00Z",
+                "owner": "test",
+            }
+        )
+    )
 
     # Invalid file
     invalid_file = acquired_dir / "invalid.json"
-    invalid_file.write_text(json.dumps({
-        "id": "AIT-0002",
-        "epistemic_status": "INVALID",
-        "source": "Test",
-        "timestamp": "2026-12-05T10:00:00Z",
-        "owner": "test",
-    }))
+    invalid_file.write_text(
+        json.dumps(
+            {
+                "id": "AIT-0002",
+                "epistemic_status": "INVALID",
+                "source": "Test",
+                "timestamp": "2026-12-05T10:00:00Z",
+                "owner": "test",
+            }
+        )
+    )
 
     error_count, errors = validate_json_dir(tmp_path)
 

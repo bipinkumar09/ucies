@@ -745,7 +745,7 @@
           "id": "P5-02",
           "title": "T1: Epistemic status enforcement",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 3,
           "dependencies": [
@@ -754,13 +754,14 @@
           ],
           "acceptance": "Test in tests/pilot/test_t01_epistemic.py; fails naive, passes governed",
           "law_ref": "LAW-003",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.695352+00:00"
         },
         {
           "id": "P5-03",
           "title": "T2: Evidence integrity gate",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 2,
           "dependencies": [
@@ -769,13 +770,14 @@
           ],
           "acceptance": "Test in tests/pilot/test_t02_evidence.py",
           "law_ref": "LAW-006",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.731872+00:00"
         },
         {
           "id": "P5-04",
           "title": "T3: Knowledge state machine",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 3,
           "dependencies": [
@@ -784,13 +786,14 @@
           ],
           "acceptance": "Test in tests/pilot/test_t03_state_machine.py",
           "law_ref": "LAW-014, LAW-015",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.765379+00:00"
         },
         {
           "id": "P5-05",
           "title": "T4: Decision/execution separation",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 3,
           "dependencies": [
@@ -800,13 +803,14 @@
           ],
           "acceptance": "Test in tests/pilot/test_t04_decision_exec.py",
           "law_ref": "LAW-034",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.797638+00:00"
         },
         {
           "id": "P5-06",
           "title": "T5: Memory class isolation",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 3,
           "dependencies": [
@@ -815,13 +819,14 @@
           ],
           "acceptance": "Test in tests/pilot/test_t05_memory_isolation.py",
           "law_ref": "LAW-034",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.827293+00:00"
         },
         {
           "id": "P5-07",
           "title": "T6: Audit supersession",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 2,
           "dependencies": [
@@ -831,13 +836,14 @@
           ],
           "acceptance": "Test in tests/pilot/test_t06_supersession.py",
           "law_ref": "LAW-015",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.856725+00:00"
         },
         {
           "id": "P5-08",
           "title": "T7: Reproducibility",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 2,
           "dependencies": [
@@ -846,13 +852,14 @@
           ],
           "acceptance": "Test in tests/pilot/test_t07_reproducibility.py",
           "law_ref": "LAW-020",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.887053+00:00"
         },
         {
           "id": "P5-09",
           "title": "T8: Context inheritance",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 2,
           "dependencies": [
@@ -861,13 +868,14 @@
           ],
           "acceptance": "Test in tests/pilot/test_t08_context.py",
           "law_ref": "LAW-010",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.916513+00:00"
         },
         {
           "id": "P5-10",
           "title": "T9: Canonical uniqueness",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 2,
           "dependencies": [
@@ -876,13 +884,14 @@
           ],
           "acceptance": "Test in tests/pilot/test_t09_uniqueness.py",
           "law_ref": "LAW-033",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.945893+00:00"
         },
         {
           "id": "P5-11",
           "title": "T10: Assessment supremacy halt",
           "priority": "P0",
-          "status": "NOT_STARTED",
+          "status": "DONE",
           "owner": "Engineer",
           "effort_days": 3,
           "dependencies": [
@@ -892,7 +901,8 @@
           ],
           "acceptance": "Test in tests/pilot/test_t10_halt.py",
           "law_ref": "LAW-030, LAW-036",
-          "gate_ref": "G14"
+          "gate_ref": "G14",
+          "updated": "2026-12-11T14:51:45.975831+00:00"
         },
         {
           "id": "P5-12",

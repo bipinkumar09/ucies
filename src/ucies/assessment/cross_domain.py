@@ -8,26 +8,28 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
-from ucies.models import EvidenceRecord, KnowledgeClaim, VALID_EPISTEMIC_STATUSES
 from ucies.caca_gates import (
+    GateEnforcementResult,
     check_gate_g2_context_assimilation,
     check_gate_g8_dependency_completeness,
     check_gate_g9_interface_integration,
-    GateEnforcementResult,
 )
 from ucies.interface import GovernedInterface
+from ucies.models import VALID_EPISTEMIC_STATUSES
 
 
 class CrossDomainCheckType(StrEnum):
     """Type of cross-domain check."""
-    CONSISTENCY = "CONSISTENCY"         # G2: Cross-domain consistency
-    COHERENCE = "COHERENCE"             # G8: Cross-domain coherence
+
+    CONSISTENCY = "CONSISTENCY"  # G2: Cross-domain consistency
+    COHERENCE = "COHERENCE"  # G8: Cross-domain coherence
     CONTEXT_PRESERVATION = "CONTEXT_PRESERVATION"  # G9: Context preservation
-    FULL = "FULL"                       # All three
+    FULL = "FULL"  # All three
 
 
 class ValidationStatus(StrEnum):
     """Cross-domain validation status."""
+
     VALID = "VALID"
     INVALID = "INVALID"
     PARTIAL = "PARTIAL"
@@ -37,6 +39,7 @@ class ValidationStatus(StrEnum):
 @dataclass
 class CrossDomainViolation:
     """Cross-domain violation detail."""
+
     check_type: CrossDomainCheckType
     source_domain: str
     target_domain: str
@@ -50,6 +53,7 @@ class CrossDomainViolation:
 @dataclass
 class CrossDomainValidationResult:
     """Result of cross-domain validation."""
+
     validation_id: str
     status: ValidationStatus
     source_domain: str
@@ -110,7 +114,9 @@ class CrossDomainValidator:
     ) -> CrossDomainValidationResult:
         """Validate cross-domain compliance for an item."""
         validation_id = f"XDV-{uuid4().hex[:8]}"
-        item_id = getattr(item, 'id', None) or (item.get('id') if isinstance(item, dict) else "unknown")
+        item_id = getattr(item, "id", None) or (
+            item.get("id") if isinstance(item, dict) else "unknown"
+        )
         item_type = type(item).__name__
 
         checks_to_run = self._get_checks_for_type(check_type)
@@ -120,17 +126,39 @@ class CrossDomainValidator:
 
         for check in checks_to_run:
             if check == CrossDomainCheckType.CONSISTENCY:
-                result = self._check_consistency(item, source_domain, target_domain, caller_identity, authority_level)
+                result = self._check_consistency(
+                    item, source_domain, target_domain, caller_identity, authority_level
+                )
                 gate_results["G2"] = result
-                violations.extend(self._extract_violations(result, "G2", CrossDomainCheckType.CONSISTENCY, source_domain, target_domain))
+                violations.extend(
+                    self._extract_violations(
+                        result, "G2", CrossDomainCheckType.CONSISTENCY, source_domain, target_domain
+                    )
+                )
             elif check == CrossDomainCheckType.COHERENCE:
-                result = self._check_coherence(item, source_domain, target_domain, caller_identity, authority_level)
+                result = self._check_coherence(
+                    item, source_domain, target_domain, caller_identity, authority_level
+                )
                 gate_results["G8"] = result
-                violations.extend(self._extract_violations(result, "G8", CrossDomainCheckType.COHERENCE, source_domain, target_domain))
+                violations.extend(
+                    self._extract_violations(
+                        result, "G8", CrossDomainCheckType.COHERENCE, source_domain, target_domain
+                    )
+                )
             elif check == CrossDomainCheckType.CONTEXT_PRESERVATION:
-                result = self._check_context_preservation(item, source_domain, target_domain, caller_identity, authority_level)
+                result = self._check_context_preservation(
+                    item, source_domain, target_domain, caller_identity, authority_level
+                )
                 gate_results["G9"] = result
-                violations.extend(self._extract_violations(result, "G9", CrossDomainCheckType.CONTEXT_PRESERVATION, source_domain, target_domain))
+                violations.extend(
+                    self._extract_violations(
+                        result,
+                        "G9",
+                        CrossDomainCheckType.CONTEXT_PRESERVATION,
+                        source_domain,
+                        target_domain,
+                    )
+                )
 
         # Determine overall status
         if any(v.severity == "critical" for v in violations):
@@ -167,7 +195,9 @@ class CrossDomainValidator:
     ) -> list[CrossDomainValidationResult]:
         """Validate cross-domain compliance for multiple items."""
         return [
-            self.validate(item, source_domain, target_domain, check_type, caller_identity, authority_level)
+            self.validate(
+                item, source_domain, target_domain, check_type, caller_identity, authority_level
+            )
             for item in items
         ]
 
@@ -206,21 +236,29 @@ class CrossDomainValidator:
         # Check for domain/scope in context dict (AcquiredItem) or as attributes
         domain = None
         scope = None
-        if hasattr(item, 'context') and isinstance(item.context, dict):
-            domain = item.context.get('domain')
-            scope = item.context.get('scope')
+        if hasattr(item, "context") and isinstance(item.context, dict):
+            domain = item.context.get("domain")
+            scope = item.context.get("scope")
         else:
-            domain = getattr(item, 'domain', None) or (item.get('domain') if isinstance(item, dict) else None)
-            scope = getattr(item, 'scope', None) or (item.get('scope') if isinstance(item, dict) else None)
+            domain = getattr(item, "domain", None) or (
+                item.get("domain") if isinstance(item, dict) else None
+            )
+            scope = getattr(item, "scope", None) or (
+                item.get("scope") if isinstance(item, dict) else None
+            )
 
         context = {
             "domain": domain,
             "scope": scope,
-            "epistemic_status": getattr(item, 'epistemic_status', None) or (item.get('epistemic_status') if isinstance(item, dict) else None),
+            "epistemic_status": getattr(item, "epistemic_status", None)
+            or (item.get("epistemic_status") if isinstance(item, dict) else None),
         }
 
         # Validate epistemic status
-        if context["epistemic_status"] and context["epistemic_status"] not in VALID_EPISTEMIC_STATUSES:
+        if (
+            context["epistemic_status"]
+            and context["epistemic_status"] not in VALID_EPISTEMIC_STATUSES
+        ):
             context["epistemic_status_valid"] = False
         else:
             context["epistemic_status_valid"] = True
@@ -266,10 +304,12 @@ class CrossDomainValidator:
         """Check G8: Dependency completeness (LAW-024, LAW-031, LAW-032)."""
         # G8 needs an AuditRecord, not a generic item
         # For now, we'll use a mock or skip if not applicable
-        from ucies.models import AuditRecord
         from datetime import UTC, datetime
+
+        from ucies.models import AuditRecord
+
         audit_record = AuditRecord(
-            id=f"audit-{item.id}" if hasattr(item, 'id') else "audit-unknown",
+            id=f"audit-{item.id}" if hasattr(item, "id") else "audit-unknown",
             operation="cross_domain_check",
             actor=caller_identity,
             timestamp=datetime.now(UTC),
@@ -294,6 +334,7 @@ class CrossDomainValidator:
     ) -> GateEnforcementResult:
         """Check G9: Interface and integration completeness (LAW-034, LAW-036)."""
         from ucies.models import MemoryClass
+
         context = {
             "caller_identity": caller_identity,
             "authority_level": authority_level,
@@ -338,7 +379,7 @@ class CrossDomainValidator:
             severity=severity,
             gate_id=gate_id,
             law_refs=gate_laws.get(gate_id, []),
-            details=result.details if hasattr(result, 'details') else {},
+            details=result.details if hasattr(result, "details") else {},
         )
         violations.append(violation)
 
@@ -357,7 +398,7 @@ class CrossDomainValidator:
         offset: int = 0,
     ) -> list[CrossDomainValidationResult]:
         """Get validation history."""
-        return self._validation_history[offset:offset + limit]
+        return self._validation_history[offset : offset + limit]
 
     def get_validation(self, validation_id: str) -> CrossDomainValidationResult | None:
         """Get specific validation by ID."""

@@ -5,10 +5,11 @@ access succeeds with caller identity recorded.
 """
 
 import pytest
+
 from ucies.enforce import enforce_law_034_responsibility_separation, enforce_no_cross_class_access
 from ucies.interface import GovernedInterface
 from ucies.models import MemoryClass
-from ucies.stores import StoreRegistry, get_store_registry
+from ucies.stores import get_store_registry
 
 
 class TestT5MemoryClassIsolation:
@@ -22,28 +23,27 @@ class TestT5MemoryClassIsolation:
     def test_direct_cross_class_query_rejected(self):
         """T5 failure case: direct cross-class query must be rejected."""
         # Enforce law directly
-        results = enforce_law_034_responsibility_separation(
-            MemoryClass.MEM_E, MemoryClass.MEM_K
-        )
+        results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_K)
         assert not results[0].passed, "Cross-class access must fail"
 
-        results = enforce_no_cross_class_access(
-            MemoryClass.MEM_E, MemoryClass.MEM_K
-        )
+        results = enforce_no_cross_class_access(MemoryClass.MEM_E, MemoryClass.MEM_K)
         assert not results[0].passed, "Cross-class access must fail"
 
     def test_same_class_access_allowed(self):
         """T5: same-class access must be allowed."""
-        results = enforce_law_034_responsibility_separation(
-            MemoryClass.MEM_E, MemoryClass.MEM_E
-        )
+        results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_E)
         assert results[0].passed, "Same-class access must pass"
 
     def test_all_7_classes_isolated(self):
         """T5: all 7 memory classes must be isolated from each other."""
         classes = [
-            MemoryClass.MEM_W, MemoryClass.MEM_E, MemoryClass.MEM_K,
-            MemoryClass.MEM_M, MemoryClass.MEM_D, MemoryClass.MEM_P, MemoryClass.MEM_U
+            MemoryClass.MEM_W,
+            MemoryClass.MEM_E,
+            MemoryClass.MEM_K,
+            MemoryClass.MEM_M,
+            MemoryClass.MEM_D,
+            MemoryClass.MEM_P,
+            MemoryClass.MEM_U,
         ]
 
         for i, source in enumerate(classes):
@@ -89,8 +89,9 @@ class TestT5MemoryClassIsolation:
 
     def test_interface_enforces_caller_identity(self):
         """T5: all interface calls must record caller identity."""
-        from ucies.models import EvidenceRecord
         import uuid
+
+        from ucies.models import EvidenceRecord
 
         # Use unique IDs to avoid conflicts from previous test runs
         unique_id = f"EV-T5-{uuid.uuid4().hex[:8]}"

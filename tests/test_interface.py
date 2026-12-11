@@ -164,9 +164,7 @@ class TestGovernedInterface:
         )
         interface.evidence_append(record, "user-1")
 
-        result = interface.evidence_tombstone(
-            "EV-1000", "legal-reviewer", "GDPR-ART17", "user-1"
-        )
+        result = interface.evidence_tombstone("EV-1000", "legal-reviewer", "GDPR-ART17", "user-1")
         assert result.success is True
         assert result.data["tombstoned"] is True
 
@@ -287,10 +285,14 @@ class TestGovernedInterface:
 
     def test_domain_mirror_and_refresh(self, interface):
         """Test domain mirror and refresh."""
-        result = interface.domain_mirror("finance", "budget", {"total": 1000}, "ujis-finance", "user-1")
+        result = interface.domain_mirror(
+            "finance", "budget", {"total": 1000}, "ujis-finance", "user-1"
+        )
         assert result.success is True
 
-        result = interface.domain_refresh("finance", "budget", {"total": 1200}, "ujis-finance-v2", "user-1")
+        result = interface.domain_refresh(
+            "finance", "budget", {"total": 1200}, "ujis-finance-v2", "user-1"
+        )
         assert result.success is True
 
         # Check current
@@ -331,6 +333,7 @@ class TestGovernedInterface:
         """Test global interface getter/setter."""
         reg = StoreRegistry(temp_dir)
         import ucies.stores as stores_module
+
         old_registry = stores_module._registry
         set_store_registry(reg)
         set_governed_interface(GovernedInterface(reg))

@@ -1,29 +1,29 @@
 """API routes package."""
 
 from . import (
-    health,
-    evidence,
-    working,
     episodic,
-    knowledge,
-    semantic,
-    procedural,
-    utility,
+    evidence,
     gates,
     halt,
+    health,
+    knowledge,
+    procedural,
     recommendations,
+    semantic,
+    utility,
+    working,
 )
 
 __all__ = [
-    "health",
-    "evidence",
-    "working",
     "episodic",
-    "knowledge",
-    "semantic",
-    "procedural",
-    "utility",
+    "evidence",
     "gates",
     "halt",
+    "health",
+    "knowledge",
+    "procedural",
     "recommendations",
+    "semantic",
+    "utility",
+    "working",
 ]

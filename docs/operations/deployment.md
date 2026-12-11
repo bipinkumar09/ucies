@@ -194,12 +194,11 @@ docker build -t ucies/api:1.0.0 .
 The Dockerfile implements:
 - **Multi-stage build** (builder → runtime)
 - **Non-root user** (UID 1000)
-- **Read-only root filesystem**
-- **Dropped capabilities** (ALL)
-- **No shell** in final image
-- **Distroless base** (gcr.io/distroless/python3)
-- **SBOM generation** (Syft)
-- **Vulnerability scan** (Trivy)
+- **Read-only root filesystem** (optional, can be added via k8s `readOnlyRootFilesystem: true`)
+- **Dropped capabilities** (ALL) via k8s security context
+- **Python 3.13-slim** base image
+- **SBOM generation** (Syft, via CI)
+- **Vulnerability scan** (pip-audit + bandit, via CI)
 
 ---
 
@@ -519,10 +518,10 @@ lifecycle:
 kubectl get pods -n ucies -l app.kubernetes.io/component=api
 
 # 2. Check health
-kubectl exec -n ucies deployment/ucies-api -- curl localhost:8000/health/ready
+kubectl exec -n ucies deployment/ucies-api -- curl localhost:8000/health
 
 # 3. Check constitutional halt
-kubectl exec -n ucies deployment/ucies-api -- curl localhost:8000/health/ready | jq .constitutional_halt_active
+kubectl exec -n ucies deployment/ucies-api -- curl localhost:8000/health | jq .constitutional_halt_active
 
 # 4. Run test assessment
 kubectl exec -n ucies deployment/ucies-api -- python -m ucies.test_smoke
@@ -556,7 +555,7 @@ print(f"✅ Smoke test passed: {result.assessment_id}")
 |-------|-----------|------------|
 | Pods CrashLoopBackOff | Check logs | `kubectl logs -n ucies -l app=ucies-api --previous` |
 | PVC Pending | StorageClass missing | Verify CSI driver and StorageClass |
-| Constitutional Halt Active | Check `/health/ready` | Investigate critical gate failures |
+| Constitutional Halt Active | Check `/health` | Investigate critical gate failures |
 | High Memory | Check metrics | Scale HPA or increase limits |
 | Gate Timeouts | Check gate engine logs | Increase timeout or optimize queries |
 

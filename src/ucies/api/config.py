@@ -1,7 +1,6 @@
 """API configuration using pydantic-settings."""
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List
 
 
 class Settings(BaseSettings):
@@ -20,7 +19,7 @@ class Settings(BaseSettings):
     port: int = 8000
 
     # CORS
-    cors_origins: List[str] = ["*"]
+    cors_origins: list[str] = ["*"]
 
     # Database
     data_dir: str = "./data"

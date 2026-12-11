@@ -2,12 +2,12 @@
 Legal execution tracking models for UCIES Ω∞.
 """
 
-from dataclasses import dataclass, field, is_dataclass, asdict
+import json
+import uuid
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
-from typing import Optional, List, Dict, Any
-import uuid
-import json
+from typing import Any
 
 
 class DatetimeEncoder(json.JSONEncoder):
@@ -73,7 +73,7 @@ class AttorneyInfo:
     email: str = ""
     phone: str = ""
     address: str = ""
-    engagement_letter_date: Optional[datetime] = None
+    engagement_letter_date: datetime | None = None
     engagement_letter_path: str = ""
     billing_rate: str = ""  # e.g., "$500/hr" or "flat $15,000"
     retainer_paid: bool = False
@@ -86,17 +86,17 @@ class FilingInfo:
     """Filing-specific information."""
 
     application_number: str = ""
-    filing_date: Optional[datetime] = None
+    filing_date: datetime | None = None
     confirmation_number: str = ""
     authority: str = ""  # USPTO, EPO, BIS, etc.
     docket_number: str = ""
     examiner_name: str = ""
     art_unit: str = ""
-    publication_date: Optional[datetime] = None
-    grant_date: Optional[datetime] = None
+    publication_date: datetime | None = None
+    grant_date: datetime | None = None
     registration_number: str = ""
-    maintenance_fees_due: List[datetime] = field(default_factory=list)
-    related_applications: List[str] = field(default_factory=list)  # Prior/family apps
+    maintenance_fees_due: list[datetime] = field(default_factory=list)
+    related_applications: list[str] = field(default_factory=list)  # Prior/family apps
 
 
 @dataclass
@@ -130,33 +130,33 @@ class LegalExecutionItem:
     # Timeline
     created_at: datetime = field(default_factory=datetime.utcnow)
     updated_at: datetime = field(default_factory=datetime.utcnow)
-    target_filing_date: Optional[datetime] = None
-    actual_filing_date: Optional[datetime] = None
-    estimated_completion: Optional[datetime] = None
-    actual_completion: Optional[datetime] = None
+    target_filing_date: datetime | None = None
+    actual_filing_date: datetime | None = None
+    estimated_completion: datetime | None = None
+    actual_completion: datetime | None = None
 
     # Key dates
-    next_action_date: Optional[datetime] = None
+    next_action_date: datetime | None = None
     next_action_description: str = ""
-    response_deadline: Optional[datetime] = None
+    response_deadline: datetime | None = None
 
     # Financial
     estimated_cost: float = 0.0
     actual_cost: float = 0.0
     budget_approved: bool = False
-    budget_approval_date: Optional[datetime] = None
-    invoices: List[Dict[str, Any]] = field(default_factory=list)
+    budget_approval_date: datetime | None = None
+    invoices: list[dict[str, Any]] = field(default_factory=list)
 
     # Dependencies
-    depends_on: List[str] = field(default_factory=list)  # Other item_ids
-    blocks: List[str] = field(default_factory=list)  # Other item_ids
+    depends_on: list[str] = field(default_factory=list)  # Other item_ids
+    blocks: list[str] = field(default_factory=list)  # Other item_ids
 
     # Documents
-    document_paths: List[str] = field(default_factory=list)  # Paths to drafts, filings, etc.
+    document_paths: list[str] = field(default_factory=list)  # Paths to drafts, filings, etc.
 
     # Metadata
-    tags: List[str] = field(default_factory=list)
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    tags: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
 
     # Audit
     created_by: str = ""
@@ -177,45 +177,73 @@ class LegalExecutionItem:
         if modified_by:
             self.last_modified_by = modified_by
 
-    def add_invoice(self, amount: float, date: datetime, description: str, invoice_number: str = "") -> None:
+    def add_invoice(
+        self, amount: float, date: datetime, description: str, invoice_number: str = ""
+    ) -> None:
         """Add invoice record."""
-        self.invoices.append({
-            "amount": amount,
-            "date": date.isoformat(),
-            "description": description,
-            "invoice_number": invoice_number,
-        })
+        self.invoices.append(
+            {
+                "amount": amount,
+                "date": date.isoformat(),
+                "description": description,
+                "invoice_number": invoice_number,
+            }
+        )
         self.actual_cost += amount
         self.updated_at = datetime.utcnow()
 
     def is_overdue(self) -> bool:
         """Check if next action is overdue."""
-        if self.next_action_date and self.status not in (LegalExecutionStatus.REGISTERED, LegalExecutionStatus.ABANDONED, LegalExecutionStatus.REJECTED):
+        if self.next_action_date and self.status not in (
+            LegalExecutionStatus.REGISTERED,
+            LegalExecutionStatus.ABANDONED,
+            LegalExecutionStatus.REJECTED,
+        ):
             return datetime.utcnow() > self.next_action_date
         return False
 
-    def days_until_next_action(self) -> Optional[int]:
+    def days_until_next_action(self) -> int | None:
         """Days until next action (negative if overdue)."""
         if self.next_action_date:
             delta = self.next_action_date - datetime.utcnow()
             return delta.days
         return None
 
-    def get_timeline_summary(self) -> List[Dict[str, Any]]:
+    def get_timeline_summary(self) -> list[dict[str, Any]]:
         """Get timeline events for display."""
         events = [
             {"date": self.created_at, "event": "Created", "status": self.status.value},
         ]
         if self.attorney.engagement_letter_date:
-            events.append({"date": self.attorney.engagement_letter_date, "event": "Attorney Engaged", "details": self.attorney.firm_name})
+            events.append(
+                {
+                    "date": self.attorney.engagement_letter_date,
+                    "event": "Attorney Engaged",
+                    "details": self.attorney.firm_name,
+                }
+            )
         if self.target_filing_date:
-            events.append({"date": self.target_filing_date, "event": "Target Filing Date", "type": "target"})
+            events.append(
+                {"date": self.target_filing_date, "event": "Target Filing Date", "type": "target"}
+            )
         if self.filing.filing_date:
-            events.append({"date": self.filing.filing_date, "event": "Filed", "details": f"{self.filing.authority} - {self.filing.application_number}"})
+            events.append(
+                {
+                    "date": self.filing.filing_date,
+                    "event": "Filed",
+                    "details": f"{self.filing.authority} - {self.filing.application_number}",
+                }
+            )
         if self.filing.publication_date:
             events.append({"date": self.filing.publication_date, "event": "Published"})
         if self.filing.grant_date:
-            events.append({"date": self.filing.grant_date, "event": "Granted/Registered", "details": self.filing.registration_number})
+            events.append(
+                {
+                    "date": self.filing.grant_date,
+                    "event": "Granted/Registered",
+                    "details": self.filing.registration_number,
+                }
+            )
         if self.actual_completion:
             events.append({"date": self.actual_completion, "event": "Completed"})
         return sorted(events, key=lambda e: e["date"])

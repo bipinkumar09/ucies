@@ -8,14 +8,14 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
-from ucies.caca_gates import check_all_gates, GateEnforcementResult
+from ucies.caca_gates import GateEnforcementResult, check_all_gates
 from ucies.enforce import ConstitutionalHalt, get_constitutional_halt
 from ucies.interface import GovernedInterface
-from ucies.models import MemoryClass, EvidenceRecord, KnowledgeClaim
 
 
 class AssessmentStatus(StrEnum):
     """Assessment execution status."""
+
     PENDING = "PENDING"
     RUNNING = "RUNNING"
     COMPLETED = "COMPLETED"
@@ -26,20 +26,22 @@ class AssessmentStatus(StrEnum):
 
 class AssessmentType(StrEnum):
     """Type of assessment being performed."""
-    FULL = "FULL"                    # All 16 gates
-    TARGETED = "TARGETED"            # Specific gates only
-    EVIDENCE = "EVIDENCE"            # Evidence package assessment
-    KNOWLEDGE = "KNOWLEDGE"          # Knowledge claim assessment
-    CROSS_DOMAIN = "CROSS_DOMAIN"    # Cross-domain validation
-    CONTINUOUS = "CONTINUOUS"        # Continuous monitoring
+
+    FULL = "FULL"  # All 16 gates
+    TARGETED = "TARGETED"  # Specific gates only
+    EVIDENCE = "EVIDENCE"  # Evidence package assessment
+    KNOWLEDGE = "KNOWLEDGE"  # Knowledge claim assessment
+    CROSS_DOMAIN = "CROSS_DOMAIN"  # Cross-domain validation
+    CONTINUOUS = "CONTINUOUS"  # Continuous monitoring
 
 
 @dataclass
 class AssessmentContext:
     """Context for an assessment run."""
+
     assessment_id: str
     assessment_type: AssessmentType
-    target_items: list[Any]           # Items to assess (evidence, knowledge, etc.)
+    target_items: list[Any]  # Items to assess (evidence, knowledge, etc.)
     target_gates: list[int] | None = None  # Specific gates (1-16), None = all
     caller_identity: str = ""
     authority_level: int = 0
@@ -52,6 +54,7 @@ class AssessmentContext:
 @dataclass
 class AssessmentResult:
     """Result of an assessment run."""
+
     assessment_id: str
     assessment_type: AssessmentType
     status: AssessmentStatus
@@ -283,7 +286,7 @@ class AssessmentOrchestrator:
         offset: int = 0,
     ) -> list[AssessmentResult]:
         """Get assessment history."""
-        return self._assessment_history[offset:offset + limit]
+        return self._assessment_history[offset : offset + limit]
 
     def get_assessment(self, assessment_id: str) -> AssessmentResult | None:
         """Get specific assessment by ID."""

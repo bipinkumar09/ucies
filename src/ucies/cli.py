@@ -14,57 +14,36 @@ from typing import Any
 import click
 from click import Context
 
-from ucies.enforce import ConstitutionalHaltError, get_constitutional_halt
+from ucies.dpa import (
+    DataSubjectRequestStatus,
+    DataSubjectRequestType,
+    get_dpa_service,
+)
+from ucies.enforce import get_constitutional_halt
 from ucies.interface import (
     GovernedInterface,
     InterfaceResult,
     get_governed_interface,
-    set_governed_interface,
+)
+from ucies.legal import (
+    LegalExecutionPriority,
+    LegalExecutionStatus,
+    LegalExecutionType,
+    get_legal_tracking_service,
+    get_reminder_scheduler,
+)
+from ucies.license import (
+    GenerationOptions,
+    LicenseGenerator,
+    LicenseTier,
 )
 from ucies.models import (
-    AcquiredItem,
     AuditRecord,
     EvidenceRecord,
     KnowledgeClaim,
-    MemoryClass,
     Recommendation,
-    RecommendationStatus,
     RecommendationType,
 )
-from ucies.stores import get_store_registry
-from ucies.license import (
-    LicenseKey,
-    LicenseTier,
-    LicenseFeatures,
-    LicenseStatus,
-    LicenseValidator,
-    validate_license_key,
-    LicenseGenerator,
-    generate_license_key,
-    GenerationOptions,
-)
-from ucies.dpa import (
-    DPAAcceptance,
-    DPAStatus,
-    DataSubjectRequest,
-    DataSubjectRequestType,
-    DataSubjectRequestStatus,
-    DPAOnboardingFlow,
-    DPAService,
-    get_dpa_service,
-    DPAServiceConfig,
-)
-from ucies.legal import (
-    LegalExecutionItem,
-    LegalExecutionType,
-    LegalExecutionStatus,
-    LegalExecutionPriority,
-    LegalTrackingService,
-    get_legal_tracking_service,
-    ReminderScheduler,
-    get_reminder_scheduler,
-)
-
 
 # ---------------------------------------------------------------------------
 # CLI context and helpers
@@ -74,7 +53,9 @@ from ucies.legal import (
 class CLIContext:
     """CLI execution context."""
 
-    def __init__(self, caller_identity: str = "cli-user", interface: GovernedInterface | None = None):
+    def __init__(
+        self, caller_identity: str = "cli-user", interface: GovernedInterface | None = None
+    ):
         self.caller_identity = caller_identity
         self.interface = interface or get_governed_interface()
 
@@ -308,7 +289,9 @@ def knowledge_transition(
 def knowledge_expire(ctx: Context, claim_id: str, owner: str, contract_id: str) -> int:
     """Transition claim to EXPIRED state."""
     ctx_obj = get_ctx(ctx)
-    result = ctx_obj.interface.knowledge_expire(claim_id, owner, contract_id, ctx_obj.caller_identity)
+    result = ctx_obj.interface.knowledge_expire(
+        claim_id, owner, contract_id, ctx_obj.caller_identity
+    )
     return handle_result(result)
 
 
@@ -335,11 +318,15 @@ def model() -> None:
 @click.argument("data_json")
 @click.option("--parent", help="Parent version")
 @click.pass_context
-def model_save(ctx: Context, model_id: str, version: str, data_json: str, parent: str | None) -> int:
+def model_save(
+    ctx: Context, model_id: str, version: str, data_json: str, parent: str | None
+) -> int:
     """Save a model version."""
     data = json.loads(data_json)
     ctx_obj = get_ctx(ctx)
-    result = ctx_obj.interface.model_save_version(model_id, version, data, parent, ctx_obj.caller_identity)
+    result = ctx_obj.interface.model_save_version(
+        model_id, version, data, parent, ctx_obj.caller_identity
+    )
     return handle_result(result)
 
 
@@ -412,7 +399,9 @@ def domain_mirror(ctx: Context, domain: str, scope: str, knowledge_json: str, so
     """Mirror domain knowledge from UJIS."""
     knowledge = json.loads(knowledge_json)
     ctx_obj = get_ctx(ctx)
-    result = ctx_obj.interface.domain_mirror(domain, scope, knowledge, source, ctx_obj.caller_identity)
+    result = ctx_obj.interface.domain_mirror(
+        domain, scope, knowledge, source, ctx_obj.caller_identity
+    )
     return handle_result(result)
 
 
@@ -426,7 +415,9 @@ def domain_refresh(ctx: Context, domain: str, scope: str, knowledge_json: str, s
     """Refresh domain mirror from source."""
     knowledge = json.loads(knowledge_json)
     ctx_obj = get_ctx(ctx)
-    result = ctx_obj.interface.domain_refresh(domain, scope, knowledge, source, ctx_obj.caller_identity)
+    result = ctx_obj.interface.domain_refresh(
+        domain, scope, knowledge, source, ctx_obj.caller_identity
+    )
     return handle_result(result)
 
 
@@ -540,7 +531,9 @@ def retention_status(ctx: Context) -> int:
 def retention_cleanup(ctx: Context, retention_days: int) -> int:
     """Check and delete model artifacts past retention period."""
     ctx_obj = get_ctx(ctx)
-    result = ctx_obj.interface.retention_enforce_model_artifacts(retention_days, ctx_obj.caller_identity)
+    result = ctx_obj.interface.retention_enforce_model_artifacts(
+        retention_days, ctx_obj.caller_identity
+    )
     return handle_result(result)
 
 
@@ -567,6 +560,7 @@ def halt_status(ctx: Context) -> int:
 def request_review_lift(ctx: Context, reviewer: str, justification: str) -> int:
     """Request review lift for constitutional halt."""
     from ucies.enforce import request_review_lift as rrl
+
     granted = rrl(reviewer, justification)
     print_json({"granted": granted})
     return 0 if granted else 1
@@ -577,6 +571,7 @@ def request_review_lift(ctx: Context, reviewer: str, justification: str) -> int:
 def version(ctx: Context) -> int:
     """Show UCIES version."""
     from importlib.metadata import version as pkg_version
+
     try:
         v = pkg_version("ucies")
     except Exception:
@@ -602,20 +597,27 @@ def license() -> None:
 def license_validate(ctx: Context, key_string: str) -> int:
     """Validate a commercial license key."""
     from ucies.license import get_validator
+
     validator = get_validator()
     result = validator.validate(key_string)
-    print_json({
-        "valid": result.valid,
-        "license_key": result.license_key.to_string() if result.license_key else None,
-        "error": result.error,
-        "warnings": result.warnings,
-        "entitlements": validator.get_entitlements(result.license_key) if result.license_key and result.valid else None,
-    })
+    print_json(
+        {
+            "valid": result.valid,
+            "license_key": result.license_key.to_string() if result.license_key else None,
+            "error": result.error,
+            "warnings": result.warnings,
+            "entitlements": validator.get_entitlements(result.license_key)
+            if result.license_key and result.valid
+            else None,
+        }
+    )
     return 0 if result.valid else 1
 
 
 @license.command("generate")
-@click.option("--tier", type=click.Choice(["enterprise", "oem", "msp", "government"]), default="enterprise")
+@click.option(
+    "--tier", type=click.Choice(["enterprise", "oem", "msp", "government"]), default="enterprise"
+)
 @click.option("--customer-name", required=True)
 @click.option("--customer-email", required=True)
 @click.option("--customer-id")
@@ -636,7 +638,6 @@ def license_generate(
     output: str | None,
 ) -> int:
     """Generate a new commercial license key (requires private key)."""
-    from ucies.license import LicenseGenerator, GenerationOptions, LicenseTier
 
     options = GenerationOptions(
         tier=LicenseTier(tier),
@@ -653,6 +654,7 @@ def license_generate(
 
     if output:
         from pathlib import Path
+
         Path(output).write_text(key_string + "\n")
         click.echo(f"License key saved to {output}")
 
@@ -665,13 +667,13 @@ def license_generate(
 @click.pass_context
 def license_public_key(ctx: Context, output: str | None) -> int:
     """Get public key for license validation (distribute to customers)."""
-    from ucies.license import LicenseGenerator
 
     generator = LicenseGenerator()
     pem = generator.get_public_key_pem()
 
     if output:
         from pathlib import Path
+
         Path(output).write_text(pem)
         click.echo(f"Public key saved to {output}")
 
@@ -698,12 +700,14 @@ def dpa_start_onboarding(ctx: Context, customer_id: str, customer_email: str) ->
     """Start DPA onboarding flow for a new customer."""
     service = get_dpa_service()
     flow = service.start_onboarding(customer_id, customer_email)
-    print_json({
-        "customer_id": flow.customer_id,
-        "current_step": flow.current_step,
-        "total_steps": flow.total_steps,
-        "progress": flow.get_progress(),
-    })
+    print_json(
+        {
+            "customer_id": flow.customer_id,
+            "current_step": flow.current_step,
+            "total_steps": flow.total_steps,
+            "progress": flow.get_progress(),
+        }
+    )
     return 0
 
 
@@ -717,17 +721,19 @@ def dpa_onboarding_status(ctx: Context, customer_id: str) -> int:
     if not flow:
         click.echo(f"No onboarding flow for customer {customer_id}", err=True)
         return 1
-    print_json({
-        "customer_id": flow.customer_id,
-        "customer_email": flow.customer_email,
-        "current_step": flow.current_step,
-        "total_steps": flow.total_steps,
-        "completed_steps": flow.completed_steps,
-        "progress": flow.get_progress(),
-        "organization_name": flow.organization_name,
-        "jurisdiction": flow.jurisdiction,
-        "data_residency_region": flow.data_residency_region,
-    })
+    print_json(
+        {
+            "customer_id": flow.customer_id,
+            "customer_email": flow.customer_email,
+            "current_step": flow.current_step,
+            "total_steps": flow.total_steps,
+            "completed_steps": flow.completed_steps,
+            "progress": flow.get_progress(),
+            "organization_name": flow.organization_name,
+            "jurisdiction": flow.jurisdiction,
+            "data_residency_region": flow.data_residency_region,
+        }
+    )
     return 0
 
 
@@ -739,14 +745,17 @@ def dpa_onboarding_status(ctx: Context, customer_id: str) -> int:
 def dpa_update_onboarding(ctx: Context, customer_id: str, step: int, data_json: str) -> int:
     """Update DPA onboarding flow with step data."""
     import json
+
     service = get_dpa_service()
     data = json.loads(data_json)
     flow = service.update_onboarding_step(customer_id, step, data)
-    print_json({
-        "customer_id": flow.customer_id,
-        "current_step": flow.current_step,
-        "progress": flow.get_progress(),
-    })
+    print_json(
+        {
+            "customer_id": flow.customer_id,
+            "current_step": flow.current_step,
+            "progress": flow.get_progress(),
+        }
+    )
     return 0
 
 
@@ -756,17 +765,21 @@ def dpa_update_onboarding(ctx: Context, customer_id: str, step: int, data_json: 
 @click.option("--ip-address", default="")
 @click.option("--user-agent", default="")
 @click.pass_context
-def dpa_complete_onboarding(ctx: Context, customer_id: str, accepted_by: str, ip_address: str, user_agent: str) -> int:
+def dpa_complete_onboarding(
+    ctx: Context, customer_id: str, accepted_by: str, ip_address: str, user_agent: str
+) -> int:
     """Complete DPA onboarding and record acceptance."""
     service = get_dpa_service()
     acceptance = service.complete_onboarding(customer_id, accepted_by, ip_address, user_agent)
-    print_json({
-        "acceptance_id": acceptance.acceptance_id,
-        "customer_id": acceptance.customer_id,
-        "status": acceptance.status.value,
-        "accepted_at": acceptance.accepted_at.isoformat() if acceptance.accepted_at else None,
-        "data_residency_region": acceptance.data_residency_region,
-    })
+    print_json(
+        {
+            "acceptance_id": acceptance.acceptance_id,
+            "customer_id": acceptance.customer_id,
+            "status": acceptance.status.value,
+            "accepted_at": acceptance.accepted_at.isoformat() if acceptance.accepted_at else None,
+            "data_residency_region": acceptance.data_residency_region,
+        }
+    )
     return 0
 
 
@@ -780,25 +793,42 @@ def dpa_get_acceptance(ctx: Context, customer_id: str) -> int:
     if not acceptance:
         click.echo(f"No valid DPA acceptance for customer {customer_id}", err=True)
         return 1
-    print_json({
-        "acceptance_id": acceptance.acceptance_id,
-        "customer_id": acceptance.customer_id,
-        "customer_name": acceptance.customer_name,
-        "status": acceptance.status.value if hasattr(acceptance.status, 'value') else acceptance.status,
-        "dpa_version": acceptance.dpa_version,
-        "accepted_at": acceptance.accepted_at.isoformat() if acceptance.accepted_at else None,
-        "accepted_by": acceptance.accepted_by,
-        "jurisdiction": acceptance.controller_jurisdiction,
-        "data_residency_region": acceptance.data_residency_region,
-        "sub_processors_accepted": acceptance.sub_processors_accepted,
-    })
+    print_json(
+        {
+            "acceptance_id": acceptance.acceptance_id,
+            "customer_id": acceptance.customer_id,
+            "customer_name": acceptance.customer_name,
+            "status": acceptance.status.value
+            if hasattr(acceptance.status, "value")
+            else acceptance.status,
+            "dpa_version": acceptance.dpa_version,
+            "accepted_at": acceptance.accepted_at.isoformat() if acceptance.accepted_at else None,
+            "accepted_by": acceptance.accepted_by,
+            "jurisdiction": acceptance.controller_jurisdiction,
+            "data_residency_region": acceptance.data_residency_region,
+            "sub_processors_accepted": acceptance.sub_processors_accepted,
+        }
+    )
     return 0
 
 
 @dpa.command("submit-request")
 @click.argument("customer_id")
 @click.argument("subject_identifier")
-@click.argument("request_type", type=click.Choice(["access", "rectification", "erasure", "restriction", "portability", "objection", "automated_decision"]))
+@click.argument(
+    "request_type",
+    type=click.Choice(
+        [
+            "access",
+            "rectification",
+            "erasure",
+            "restriction",
+            "portability",
+            "objection",
+            "automated_decision",
+        ]
+    ),
+)
 @click.option("--description", default="")
 @click.option("--scope-json", default="{}")
 @click.option("--identifier-type", default="email")
@@ -814,7 +844,6 @@ def dpa_submit_request(
 ) -> int:
     """Submit a data subject request (GDPR Art. 15-22)."""
     import json
-    from ucies.dpa import DataSubjectRequestType
 
     service = get_dpa_service()
     request = service.submit_data_subject_request(
@@ -825,14 +854,16 @@ def dpa_submit_request(
         scope=json.loads(scope_json),
         subject_identifier_type=identifier_type,
     )
-    print_json({
-        "request_id": request.request_id,
-        "customer_id": request.customer_id,
-        "subject_identifier": request.subject_identifier,
-        "request_type": request.request_type.value,
-        "status": request.status.value,
-        "submitted_at": request.submitted_at.isoformat(),
-    })
+    print_json(
+        {
+            "request_id": request.request_id,
+            "customer_id": request.customer_id,
+            "subject_identifier": request.subject_identifier,
+            "request_type": request.request_type.value,
+            "status": request.status.value,
+            "submitted_at": request.submitted_at.isoformat(),
+        }
+    )
     return 0
 
 
@@ -855,6 +886,7 @@ def dpa_process_request(
 ) -> int:
     """Process a data subject request (complete or reject)."""
     import json
+
     service = get_dpa_service()
     request = service.process_request(
         request_id=request_id,
@@ -864,24 +896,44 @@ def dpa_process_request(
         result_location=location,
         error_message=error,
     )
-    print_json({
-        "request_id": request.request_id,
-        "status": request.status.value,
-        "completed_at": request.completed_at.isoformat() if request.completed_at else None,
-        "result_location": request.result_location,
-        "error_message": request.error_message,
-    })
+    print_json(
+        {
+            "request_id": request.request_id,
+            "status": request.status.value,
+            "completed_at": request.completed_at.isoformat() if request.completed_at else None,
+            "result_location": request.result_location,
+            "error_message": request.error_message,
+        }
+    )
     return 0
 
 
 @dpa.command("list-requests")
 @click.option("--customer-id")
-@click.option("--status", type=click.Choice(["submitted", "verified", "in_progress", "completed", "rejected", "failed"]))
-@click.option("--type", "request_type", type=click.Choice(["access", "rectification", "erasure", "restriction", "portability", "objection", "automated_decision"]))
+@click.option(
+    "--status",
+    type=click.Choice(["submitted", "verified", "in_progress", "completed", "rejected", "failed"]),
+)
+@click.option(
+    "--type",
+    "request_type",
+    type=click.Choice(
+        [
+            "access",
+            "rectification",
+            "erasure",
+            "restriction",
+            "portability",
+            "objection",
+            "automated_decision",
+        ]
+    ),
+)
 @click.pass_context
-def dpa_list_requests(ctx: Context, customer_id: str | None, status: str | None, request_type: str | None) -> int:
+def dpa_list_requests(
+    ctx: Context, customer_id: str | None, status: str | None, request_type: str | None
+) -> int:
     """List data subject requests."""
-    from ucies.dpa import DataSubjectRequestStatus, DataSubjectRequestType
 
     service = get_dpa_service()
     requests = service.list_requests(
@@ -889,15 +941,20 @@ def dpa_list_requests(ctx: Context, customer_id: str | None, status: str | None,
         status=DataSubjectRequestStatus(status) if status else None,
         request_type=DataSubjectRequestType(request_type) if request_type else None,
     )
-    print_json([{
-        "request_id": r.request_id,
-        "customer_id": r.customer_id,
-        "subject_identifier": r.subject_identifier,
-        "request_type": r.request_type.value,
-        "status": r.status.value,
-        "submitted_at": r.submitted_at.isoformat(),
-        "completed_at": r.completed_at.isoformat() if r.completed_at else None,
-    } for r in requests])
+    print_json(
+        [
+            {
+                "request_id": r.request_id,
+                "customer_id": r.customer_id,
+                "subject_identifier": r.subject_identifier,
+                "request_type": r.request_type.value,
+                "status": r.status.value,
+                "submitted_at": r.submitted_at.isoformat(),
+                "completed_at": r.completed_at.isoformat() if r.completed_at else None,
+            }
+            for r in requests
+        ]
+    )
     return 0
 
 
@@ -933,8 +990,45 @@ def legal() -> None:
 
 
 @legal.command("list")
-@click.option("--status", type=click.Choice(["planning", "attorney_engaged", "drafting", "internal_review", "finalizing", "filed", "pending_examination", "office_action", "responding", "allowed", "registered", "abandoned", "rejected", "on_hold"]))
-@click.option("--type", "exec_type", type=click.Choice(["patent_provisional", "patent_non_provisional", "patent_ep", "patent_international", "trademark_us", "trademark_eu", "trademark_international", "ccats_classification", "export_license", "copyright_registration"]))
+@click.option(
+    "--status",
+    type=click.Choice(
+        [
+            "planning",
+            "attorney_engaged",
+            "drafting",
+            "internal_review",
+            "finalizing",
+            "filed",
+            "pending_examination",
+            "office_action",
+            "responding",
+            "allowed",
+            "registered",
+            "abandoned",
+            "rejected",
+            "on_hold",
+        ]
+    ),
+)
+@click.option(
+    "--type",
+    "exec_type",
+    type=click.Choice(
+        [
+            "patent_provisional",
+            "patent_non_provisional",
+            "patent_ep",
+            "patent_international",
+            "trademark_us",
+            "trademark_eu",
+            "trademark_international",
+            "ccats_classification",
+            "export_license",
+            "copyright_registration",
+        ]
+    ),
+)
 @click.option("--priority", type=click.Choice(["critical", "high", "medium", "low"]))
 @click.option("--owner")
 @click.option("--assignee")
@@ -961,23 +1055,32 @@ def legal_list(
         include_completed=include_completed,
     )
 
-    print_json([{
-        "item_id": item.item_id,
-        "title": item.title,
-        "type": item.execution_type.value,
-        "status": item.status.value,
-        "priority": item.priority.value,
-        "owner": item.owner,
-        "assignee": item.assignee,
-        "target_filing_date": item.target_filing_date.isoformat() if item.target_filing_date else None,
-        "next_action": item.next_action_description,
-        "next_action_date": item.next_action_date.isoformat() if item.next_action_date else None,
-        "days_until_next_action": item.days_until_next_action(),
-        "overdue": item.is_overdue(),
-        "estimated_cost": item.estimated_cost,
-        "actual_cost": item.actual_cost,
-        "tags": item.tags,
-    } for item in items])
+    print_json(
+        [
+            {
+                "item_id": item.item_id,
+                "title": item.title,
+                "type": item.execution_type.value,
+                "status": item.status.value,
+                "priority": item.priority.value,
+                "owner": item.owner,
+                "assignee": item.assignee,
+                "target_filing_date": item.target_filing_date.isoformat()
+                if item.target_filing_date
+                else None,
+                "next_action": item.next_action_description,
+                "next_action_date": item.next_action_date.isoformat()
+                if item.next_action_date
+                else None,
+                "days_until_next_action": item.days_until_next_action(),
+                "overdue": item.is_overdue(),
+                "estimated_cost": item.estimated_cost,
+                "actual_cost": item.actual_cost,
+                "tags": item.tags,
+            }
+            for item in items
+        ]
+    )
     return 0
 
 
@@ -992,66 +1095,110 @@ def legal_get(ctx: Context, item_id: str) -> int:
         click.echo(f"Legal item {item_id} not found", err=True)
         return 1
 
-    print_json({
-        "item_id": item.item_id,
-        "title": item.title,
-        "description": item.description,
-        "type": item.execution_type.value,
-        "status": item.status.value,
-        "priority": item.priority.value,
-        "owner": item.owner,
-        "assignee": item.assignee,
-        "attorney": {
-            "firm_name": item.attorney.firm_name,
-            "attorney_name": item.attorney.attorney_name,
-            "email": item.attorney.email,
-            "phone": item.attorney.phone,
-            "engagement_letter_date": item.attorney.engagement_letter_date.isoformat() if item.attorney.engagement_letter_date else None,
-            "billing_rate": item.attorney.billing_rate,
-            "retainer_paid": item.attorney.retainer_paid,
-            "retainer_amount": item.attorney.retainer_amount,
-        },
-        "filing": {
-            "application_number": item.filing.application_number,
-            "filing_date": item.filing.filing_date.isoformat() if item.filing.filing_date else None,
-            "authority": item.filing.authority,
-            "docket_number": item.filing.docket_number,
-            "examiner_name": item.filing.examiner_name,
-            "publication_date": item.filing.publication_date.isoformat() if item.filing.publication_date else None,
-            "grant_date": item.filing.grant_date.isoformat() if item.filing.grant_date else None,
-            "registration_number": item.filing.registration_number,
-        },
-        "target_filing_date": item.target_filing_date.isoformat() if item.target_filing_date else None,
-        "actual_filing_date": item.actual_filing_date.isoformat() if item.actual_filing_date else None,
-        "estimated_completion": item.estimated_completion.isoformat() if item.estimated_completion else None,
-        "actual_completion": item.actual_completion.isoformat() if item.actual_completion else None,
-        "next_action_description": item.next_action_description,
-        "next_action_date": item.next_action_date.isoformat() if item.next_action_date else None,
-        "response_deadline": item.response_deadline.isoformat() if item.response_deadline else None,
-        "estimated_cost": item.estimated_cost,
-        "actual_cost": item.actual_cost,
-        "budget_approved": item.budget_approved,
-        "budget_approval_date": item.budget_approval_date.isoformat() if item.budget_approval_date else None,
-        "invoices": item.invoices,
-        "depends_on": item.depends_on,
-        "blocks": item.blocks,
-        "document_paths": item.document_paths,
-        "tags": item.tags,
-        "created_at": item.created_at.isoformat(),
-        "updated_at": item.updated_at.isoformat(),
-        "created_by": item.created_by,
-        "last_modified_by": item.last_modified_by,
-        "days_until_next_action": item.days_until_next_action(),
-        "overdue": item.is_overdue(),
-    })
+    print_json(
+        {
+            "item_id": item.item_id,
+            "title": item.title,
+            "description": item.description,
+            "type": item.execution_type.value,
+            "status": item.status.value,
+            "priority": item.priority.value,
+            "owner": item.owner,
+            "assignee": item.assignee,
+            "attorney": {
+                "firm_name": item.attorney.firm_name,
+                "attorney_name": item.attorney.attorney_name,
+                "email": item.attorney.email,
+                "phone": item.attorney.phone,
+                "engagement_letter_date": item.attorney.engagement_letter_date.isoformat()
+                if item.attorney.engagement_letter_date
+                else None,
+                "billing_rate": item.attorney.billing_rate,
+                "retainer_paid": item.attorney.retainer_paid,
+                "retainer_amount": item.attorney.retainer_amount,
+            },
+            "filing": {
+                "application_number": item.filing.application_number,
+                "filing_date": item.filing.filing_date.isoformat()
+                if item.filing.filing_date
+                else None,
+                "authority": item.filing.authority,
+                "docket_number": item.filing.docket_number,
+                "examiner_name": item.filing.examiner_name,
+                "publication_date": item.filing.publication_date.isoformat()
+                if item.filing.publication_date
+                else None,
+                "grant_date": item.filing.grant_date.isoformat()
+                if item.filing.grant_date
+                else None,
+                "registration_number": item.filing.registration_number,
+            },
+            "target_filing_date": item.target_filing_date.isoformat()
+            if item.target_filing_date
+            else None,
+            "actual_filing_date": item.actual_filing_date.isoformat()
+            if item.actual_filing_date
+            else None,
+            "estimated_completion": item.estimated_completion.isoformat()
+            if item.estimated_completion
+            else None,
+            "actual_completion": item.actual_completion.isoformat()
+            if item.actual_completion
+            else None,
+            "next_action_description": item.next_action_description,
+            "next_action_date": item.next_action_date.isoformat()
+            if item.next_action_date
+            else None,
+            "response_deadline": item.response_deadline.isoformat()
+            if item.response_deadline
+            else None,
+            "estimated_cost": item.estimated_cost,
+            "actual_cost": item.actual_cost,
+            "budget_approved": item.budget_approved,
+            "budget_approval_date": item.budget_approval_date.isoformat()
+            if item.budget_approval_date
+            else None,
+            "invoices": item.invoices,
+            "depends_on": item.depends_on,
+            "blocks": item.blocks,
+            "document_paths": item.document_paths,
+            "tags": item.tags,
+            "created_at": item.created_at.isoformat(),
+            "updated_at": item.updated_at.isoformat(),
+            "created_by": item.created_by,
+            "last_modified_by": item.last_modified_by,
+            "days_until_next_action": item.days_until_next_action(),
+            "overdue": item.is_overdue(),
+        }
+    )
     return 0
 
 
 @legal.command("create")
-@click.option("--type", "exec_type", type=click.Choice(["patent_provisional", "patent_non_provisional", "patent_ep", "patent_international", "trademark_us", "trademark_eu", "trademark_international", "ccats_classification", "export_license", "copyright_registration"]), required=True)
+@click.option(
+    "--type",
+    "exec_type",
+    type=click.Choice(
+        [
+            "patent_provisional",
+            "patent_non_provisional",
+            "patent_ep",
+            "patent_international",
+            "trademark_us",
+            "trademark_eu",
+            "trademark_international",
+            "ccats_classification",
+            "export_license",
+            "copyright_registration",
+        ]
+    ),
+    required=True,
+)
 @click.option("--title", required=True)
 @click.option("--description", required=True)
-@click.option("--priority", type=click.Choice(["critical", "high", "medium", "low"]), default="medium")
+@click.option(
+    "--priority", type=click.Choice(["critical", "high", "medium", "low"]), default="medium"
+)
 @click.option("--owner", default="")
 @click.option("--assignee", default="")
 @click.option("--target-filing-date", help="ISO format date")
@@ -1078,6 +1225,7 @@ def legal_create(
     target_date = None
     if target_filing_date:
         from datetime import datetime
+
         target_date = datetime.fromisoformat(target_filing_date)
 
     item = service.create_item(
@@ -1093,30 +1241,54 @@ def legal_create(
         created_by=created_by,
     )
 
-    print_json({
-        "item_id": item.item_id,
-        "title": item.title,
-        "type": item.execution_type.value,
-        "status": item.status.value,
-    })
+    print_json(
+        {
+            "item_id": item.item_id,
+            "title": item.title,
+            "type": item.execution_type.value,
+            "status": item.status.value,
+        }
+    )
     return 0
 
 
 @legal.command("update-status")
 @click.argument("item_id")
-@click.argument("status", type=click.Choice(["planning", "attorney_engaged", "drafting", "internal_review", "finalizing", "filed", "pending_examination", "office_action", "responding", "allowed", "registered", "abandoned", "rejected", "on_hold"]))
+@click.argument(
+    "status",
+    type=click.Choice(
+        [
+            "planning",
+            "attorney_engaged",
+            "drafting",
+            "internal_review",
+            "finalizing",
+            "filed",
+            "pending_examination",
+            "office_action",
+            "responding",
+            "allowed",
+            "registered",
+            "abandoned",
+            "rejected",
+            "on_hold",
+        ]
+    ),
+)
 @click.option("--modified-by", default="cli")
 @click.pass_context
 def legal_update_status(ctx: Context, item_id: str, status: str, modified_by: str) -> int:
     """Update legal item status."""
     service = get_legal_tracking_service()
     item = service.update_status(item_id, LegalExecutionStatus(status), modified_by)
-    print_json({
-        "item_id": item.item_id,
-        "title": item.title,
-        "status": item.status.value,
-        "updated_at": item.updated_at.isoformat(),
-    })
+    print_json(
+        {
+            "item_id": item.item_id,
+            "title": item.title,
+            "status": item.status.value,
+            "updated_at": item.updated_at.isoformat(),
+        }
+    )
     return 0
 
 
@@ -1126,18 +1298,25 @@ def legal_update_status(ctx: Context, item_id: str, status: str, modified_by: st
 @click.argument("due_date")
 @click.option("--modified-by", default="cli")
 @click.pass_context
-def legal_set_next_action(ctx: Context, item_id: str, description: str, due_date: str, modified_by: str) -> int:
+def legal_set_next_action(
+    ctx: Context, item_id: str, description: str, due_date: str, modified_by: str
+) -> int:
     """Set next action for a legal item."""
     from datetime import datetime
+
     service = get_legal_tracking_service()
     due = datetime.fromisoformat(due_date)
     item = service.set_next_action(item_id, description, due, modified_by)
-    print_json({
-        "item_id": item.item_id,
-        "title": item.title,
-        "next_action": item.next_action_description,
-        "next_action_date": item.next_action_date.isoformat() if item.next_action_date else None,
-    })
+    print_json(
+        {
+            "item_id": item.item_id,
+            "title": item.title,
+            "next_action": item.next_action_description,
+            "next_action_date": item.next_action_date.isoformat()
+            if item.next_action_date
+            else None,
+        }
+    )
     return 0
 
 
@@ -1148,16 +1327,23 @@ def legal_set_next_action(ctx: Context, item_id: str, description: str, due_date
 @click.argument("description")
 @click.option("--invoice-number", default="")
 @click.pass_context
-def legal_add_invoice(ctx: Context, item_id: str, amount: float, date: str, description: str, invoice_number: str) -> int:
+def legal_add_invoice(
+    ctx: Context, item_id: str, amount: float, date: str, description: str, invoice_number: str
+) -> int:
     """Add invoice to legal item."""
     from datetime import datetime
+
     service = get_legal_tracking_service()
-    item = service.add_invoice(item_id, amount, datetime.fromisoformat(date), description, invoice_number)
-    print_json({
-        "item_id": item.item_id,
-        "title": item.title,
-        "actual_cost": item.actual_cost,
-    })
+    item = service.add_invoice(
+        item_id, amount, datetime.fromisoformat(date), description, invoice_number
+    )
+    print_json(
+        {
+            "item_id": item.item_id,
+            "title": item.title,
+            "actual_cost": item.actual_cost,
+        }
+    )
     return 0
 
 
@@ -1169,11 +1355,13 @@ def legal_add_document(ctx: Context, item_id: str, document_path: str) -> int:
     """Add document path to legal item."""
     service = get_legal_tracking_service()
     item = service.add_document(item_id, document_path)
-    print_json({
-        "item_id": item.item_id,
-        "title": item.title,
-        "documents": item.document_paths,
-    })
+    print_json(
+        {
+            "item_id": item.item_id,
+            "title": item.title,
+            "documents": item.document_paths,
+        }
+    )
     return 0
 
 
@@ -1208,6 +1396,7 @@ def legal_export(ctx: Context, format: str, output: str | None) -> int:
     data = service.export_items(format)
     if output:
         from pathlib import Path
+
         Path(output).write_text(data)
         click.echo(f"Exported to {output}")
     else:
@@ -1240,10 +1429,14 @@ def legal_reminder_schedule(ctx: Context) -> int:
 @click.option("--message", default="")
 @click.option("--recipients", multiple=True)
 @click.pass_context
-def legal_send_reminder(ctx: Context, item_id: str, message: str, recipients: tuple[str, ...]) -> int:
+def legal_send_reminder(
+    ctx: Context, item_id: str, message: str, recipients: tuple[str, ...]
+) -> int:
     """Send manual reminder for an item."""
     scheduler = get_reminder_scheduler()
-    success = scheduler.send_manual_reminder(item_id, message, list(recipients) if recipients else None)
+    success = scheduler.send_manual_reminder(
+        item_id, message, list(recipients) if recipients else None
+    )
     print_json({"success": success})
     return 0 if success else 1
 

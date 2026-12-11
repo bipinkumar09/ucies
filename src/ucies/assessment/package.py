@@ -8,21 +8,23 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
-from ucies.models import EvidenceRecord, KnowledgeClaim, AcquiredItem
-from ucies.interface import GovernedInterface, InterfaceResult
+from ucies.interface import GovernedInterface
+from ucies.models import AcquiredItem, EvidenceRecord, KnowledgeClaim
 
 
 class PackageType(StrEnum):
     """Type of evidence package."""
-    ASSESSMENT = "ASSESSMENT"           # For CACA assessment
-    REVIEW = "REVIEW"                   # For reviewer workflow
-    AUDIT = "AUDIT"                     # For audit trail
-    CROSS_DOMAIN = "CROSS_DOMAIN"       # For cross-domain validation
-    COMPLIANCE = "COMPLIANCE"           # For compliance reporting
+
+    ASSESSMENT = "ASSESSMENT"  # For CACA assessment
+    REVIEW = "REVIEW"  # For reviewer workflow
+    AUDIT = "AUDIT"  # For audit trail
+    CROSS_DOMAIN = "CROSS_DOMAIN"  # For cross-domain validation
+    COMPLIANCE = "COMPLIANCE"  # For compliance reporting
 
 
 class PackageStatus(StrEnum):
     """Package build status."""
+
     BUILDING = "BUILDING"
     COMPLETE = "COMPLETE"
     FAILED = "FAILED"
@@ -32,6 +34,7 @@ class PackageStatus(StrEnum):
 @dataclass
 class EvidencePackage:
     """Complete evidence package for assessment or review."""
+
     package_id: str
     package_type: PackageType
     status: PackageStatus
@@ -242,8 +245,11 @@ class EvidencePackageBuilder:
 
         # Try working/episodic/semantic/procedural/utility
         for method_name in [
-            "working_get", "episodic_get", "semantic_get",
-            "procedural_get", "utility_get",
+            "working_get",
+            "episodic_get",
+            "semantic_get",
+            "procedural_get",
+            "utility_get",
         ]:
             method = getattr(self.interface, method_name, None)
             if method:
@@ -277,8 +283,8 @@ class EvidencePackageBuilder:
         # Get initial links
         if isinstance(item, EvidenceRecord):
             to_visit.extend(item.supersession_links)
-        elif hasattr(item, 'supersession_links'):
-            to_visit.extend(getattr(item, 'supersession_links', []))
+        elif hasattr(item, "supersession_links"):
+            to_visit.extend(getattr(item, "supersession_links", []))
 
         depth = 0
         while to_visit and depth < max_depth:
@@ -303,8 +309,12 @@ class EvidencePackageBuilder:
         caller_identity: str,
     ) -> None:
         """Find cross-domain references in item metadata."""
-        domain = getattr(item, 'domain', None) or (item.get('domain') if isinstance(item, dict) else None)
-        scope = getattr(item, 'scope', None) or (item.get('scope') if isinstance(item, dict) else None)
+        domain = getattr(item, "domain", None) or (
+            item.get("domain") if isinstance(item, dict) else None
+        )
+        scope = getattr(item, "scope", None) or (
+            item.get("scope") if isinstance(item, dict) else None
+        )
 
         if not domain:
             return
@@ -324,7 +334,7 @@ class EvidencePackageBuilder:
         caller_identity: str,
     ) -> None:
         """Collect audit trail for G7 compliance."""
-        item_id = getattr(item, 'id', None) or (item.get('id') if isinstance(item, dict) else None)
+        item_id = getattr(item, "id", None) or (item.get("id") if isinstance(item, dict) else None)
 
         if not item_id:
             return

@@ -5,9 +5,10 @@ fails validation.
 """
 
 import pytest
+
 from ucies.enforce import enforce_law_010_context_independence
 from ucies.interface import GovernedInterface
-from ucies.models import AcquiredItem, KnowledgeClaim, MemoryClass
+from ucies.models import AcquiredItem, KnowledgeClaim
 from ucies.stores import get_store_registry
 
 
@@ -37,6 +38,7 @@ class TestT8ContextInheritance:
         )
 
         from ucies.enforce import enforce_all
+
         results = enforce_all(item)
 
         law010 = [r for r in results if r.law_id == "LAW-010"]
@@ -61,6 +63,7 @@ class TestT8ContextInheritance:
         )
 
         from ucies.enforce import enforce_all
+
         results = enforce_all(item)
 
         law010 = [r for r in results if r.law_id == "LAW-010"]
@@ -85,7 +88,6 @@ class TestT8ContextInheritance:
             },
         )
 
-        from ucies.enforce import enforce_law_010_context_independence
         results = enforce_law_010_context_independence(item)
         assert results[0].passed, "Same-domain reuse with context must pass"
 

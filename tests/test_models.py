@@ -18,9 +18,9 @@ from ucies.models import (
     Recommendation,
     RecommendationStatus,
     RecommendationType,
-    _TransitionRecord,
     _compute_hash,
     _generate_id,
+    _TransitionRecord,
     _utc_now,
 )
 
@@ -35,7 +35,8 @@ class TestHelpers:
 
     def test_generate_id_creates_unique_ids(self):
         # Reset counter for testing
-        import ucies.models as models
+        from ucies import models
+
         models._generate_id_counters.clear()
 
         id1 = _generate_id("TEST")
@@ -44,7 +45,8 @@ class TestHelpers:
         assert id2 == "TEST-1001"
 
     def test_generate_id_different_prefixes(self):
-        import ucies.models as models
+        from ucies import models
+
         models._generate_id_counters.clear()
 
         id1 = _generate_id("A")
@@ -212,11 +214,22 @@ class TestAcquiredItem:
     def test_all_14_statuses_valid(self):
         assert len(VALID_EPISTEMIC_STATUSES) == 14
         expected = {
-            "OBSERVED", "REPORTED", "RECORDED", "INFERRED", "HYPOTHESISED", "ASSUMED",
-            "SIMULATED", "EXPERIMENTALLY_VALIDATED", "INDEPENDENTLY_VERIFIED",
-            "DISPUTED", "UNKNOWN", "INACCESSIBLE", "UNOBSERVABLE", "INAPPLICABLE",
+            "OBSERVED",
+            "REPORTED",
+            "RECORDED",
+            "INFERRED",
+            "HYPOTHESISED",
+            "ASSUMED",
+            "SIMULATED",
+            "EXPERIMENTALLY_VALIDATED",
+            "INDEPENDENTLY_VERIFIED",
+            "DISPUTED",
+            "UNKNOWN",
+            "INACCESSIBLE",
+            "UNOBSERVABLE",
+            "INAPPLICABLE",
         }
-        assert VALID_EPISTEMIC_STATUSES == expected
+        assert expected == VALID_EPISTEMIC_STATUSES
 
 
 class TestEvidenceRecord:
@@ -609,6 +622,7 @@ class TestEnforcementControl:
 
     def test_create_valid(self):
         from ucies.models import EnforcementControl
+
         control = EnforcementControl(
             id="EC-001",
             law_id="LAW-001",
@@ -621,6 +635,7 @@ class TestEnforcementControl:
 
     def test_invalid_enforcement_point_raises(self):
         from ucies.models import EnforcementControl
+
         with pytest.raises(ValueError):
             EnforcementControl(
                 id="EC-001",
@@ -631,6 +646,7 @@ class TestEnforcementControl:
 
     def test_validate_valid(self):
         from ucies.models import EnforcementControl
+
         control = EnforcementControl(
             id="EC-001",
             law_id="LAW-001",
@@ -643,6 +659,7 @@ class TestEnforcementControl:
 
     def test_validate_missing_id(self):
         from ucies.models import EnforcementControl
+
         control = EnforcementControl(
             id="",
             law_id="LAW-001",
@@ -655,6 +672,7 @@ class TestEnforcementControl:
 
     def test_validate_missing_law_id(self):
         from ucies.models import EnforcementControl
+
         control = EnforcementControl(
             id="EC-001",
             law_id="",
@@ -667,6 +685,7 @@ class TestEnforcementControl:
 
     def test_validate_missing_description(self):
         from ucies.models import EnforcementControl
+
         control = EnforcementControl(
             id="EC-001",
             law_id="LAW-001",
@@ -679,6 +698,7 @@ class TestEnforcementControl:
 
     def test_to_dict(self):
         from ucies.models import EnforcementControl
+
         control = EnforcementControl(
             id="EC-001",
             law_id="LAW-001",

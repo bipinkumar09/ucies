@@ -105,6 +105,7 @@ def create_audit(**kwargs) -> AuditRecord:
 # Epistemic status enforcement (LAW-003, LAW-004)
 # ---------------------------------------------------------------------------
 
+
 def test_valid_epistemic_status_passes():
     item = create_item(epistemic_status="OBSERVED")
     results = enforce_epistemic_status(item)
@@ -118,9 +119,20 @@ def test_invalid_epistemic_status_raises():
 
 def test_all_14_statuses_are_valid():
     expected = {
-        "OBSERVED", "REPORTED", "RECORDED", "INFERRED", "HYPOTHESISED", "ASSUMED",
-        "SIMULATED", "EXPERIMENTALLY_VALIDATED", "INDEPENDENTLY_VERIFIED",
-        "DISPUTED", "UNKNOWN", "INACCESSIBLE", "UNOBSERVABLE", "INAPPLICABLE",
+        "OBSERVED",
+        "REPORTED",
+        "RECORDED",
+        "INFERRED",
+        "HYPOTHESISED",
+        "ASSUMED",
+        "SIMULATED",
+        "EXPERIMENTALLY_VALIDATED",
+        "INDEPENDENTLY_VERIFIED",
+        "DISPUTED",
+        "UNKNOWN",
+        "INACCESSIBLE",
+        "UNOBSERVABLE",
+        "INAPPLICABLE",
     }
     assert expected == VALID_EPISTEMIC_STATUSES
 
@@ -128,6 +140,7 @@ def test_all_14_statuses_are_valid():
 # ---------------------------------------------------------------------------
 # Knowledge state machine (12-state)
 # ---------------------------------------------------------------------------
+
 
 def test_initial_state_is_newly_acquired():
     claim = create_knowledge(state="NEWLY_ACQUIRED")
@@ -156,7 +169,9 @@ def test_terminal_states_have_no_outgoing():
     # SUPERSEDED -> RETRACTED, EXPIRED -> RETRACTED
     terminals = {"RETRACTED", "WITHDRAWN"}
     for state in terminals:
-        assert LEGAL_TRANSITIONS[state] == frozenset(), f"Terminal state {state} should have no outgoing transitions"
+        assert LEGAL_TRANSITIONS[state] == frozenset(), (
+            f"Terminal state {state} should have no outgoing transitions"
+        )
 
     # SUPERSEDED and EXPIRED have one outgoing transition each (to RETRACTED)
     assert LEGAL_TRANSITIONS["SUPERSEDED"] == frozenset({"RETRACTED"})
@@ -166,6 +181,7 @@ def test_terminal_states_have_no_outgoing():
 # ---------------------------------------------------------------------------
 # Memory class system (7 classes)
 # ---------------------------------------------------------------------------
+
 
 def test_same_class_access_passes():
     results = enforce_no_cross_class_access(MemoryClass.MEM_E, MemoryClass.MEM_E)
@@ -187,6 +203,7 @@ def test_all_7_memory_classes_exist():
 # Ownership validator
 # ---------------------------------------------------------------------------
 
+
 def test_single_owner_passes():
     results = enforce_single_owner("test-id", ["owner1"])
     assert results[0].passed
@@ -206,6 +223,7 @@ def test_no_owners_fails():
 # Traceability
 # ---------------------------------------------------------------------------
 
+
 def test_valid_item_passes_traceability():
     item = create_item()
     results = enforce_traceability(item)
@@ -221,6 +239,7 @@ def test_missing_source_fails_traceability():
 # ---------------------------------------------------------------------------
 # Evidence integrity (LAW-006)
 # ---------------------------------------------------------------------------
+
 
 def test_valid_evidence_passes_hash_check():
     record = create_evidence()
@@ -239,6 +258,7 @@ def test_missing_source_fails():
 # Supersession (LAW-015)
 # ---------------------------------------------------------------------------
 
+
 def test_valid_supersession_passes():
     current = create_knowledge(id="KNO-0001")
     superseding = create_knowledge(id="KNO-0002", supersession_links=["KNO-0001"])
@@ -256,6 +276,7 @@ def test_missing_supersession_link_fails():
 # ---------------------------------------------------------------------------
 # Retention (plan/11)
 # ---------------------------------------------------------------------------
+
 
 def test_evidence_is_permanent():
     results = enforce_retention("evidence", MemoryClass.MEM_E, 999)
@@ -276,6 +297,7 @@ def test_working_memory_with_days_fails():
 # LAW-001: Sovereign purpose
 # ---------------------------------------------------------------------------
 
+
 def test_law_001_with_owner_passes():
     item = create_item()
     results = enforce_law_001_sovereign_purpose(item)
@@ -291,6 +313,7 @@ def test_law_001_without_owner_fails():
 # ---------------------------------------------------------------------------
 # LAW-002: Identity continuity
 # ---------------------------------------------------------------------------
+
 
 def test_law_002_valid_identity_passes():
     results = enforce_law_002_identity_continuity("test-id", "test-owner")
@@ -311,6 +334,7 @@ def test_law_002_missing_owner_fails():
 # LAW-034: Responsibility separation
 # ---------------------------------------------------------------------------
 
+
 def test_law_034_same_class_passes():
     results = enforce_law_034_responsibility_separation(MemoryClass.MEM_E, MemoryClass.MEM_E)
     assert results[0].passed
@@ -325,6 +349,7 @@ def test_law_034_different_class_fails():
 # LAW-036: Assessment supremacy
 # ---------------------------------------------------------------------------
 
+
 def test_law_036_gate_passed_passes():
     results = enforce_law_036_assessment_supremacy(True)
     assert results[0].passed
@@ -338,6 +363,7 @@ def test_law_036_gate_not_passed_fails():
 # ---------------------------------------------------------------------------
 # CACA gates
 # ---------------------------------------------------------------------------
+
 
 def test_16_gates_exist():
     tracker = CACAGateTracker()
@@ -399,6 +425,7 @@ def test_validate_all_no_errors():
 # Aggregate enforcement functions
 # ---------------------------------------------------------------------------
 
+
 def test_enforce_all_returns_results():
     item = create_item()
     results = enforce_all(item)
@@ -424,6 +451,7 @@ def test_enforce_knowledge_returns_results():
 # Audit record
 # ---------------------------------------------------------------------------
 
+
 def test_valid_audit_passes_validation():
     record = create_audit()
     valid, _ = record.validate()
@@ -445,6 +473,7 @@ def test_missing_authorising_interface_fails_validation():
 # ---------------------------------------------------------------------------
 # to_dict methods
 # ---------------------------------------------------------------------------
+
 
 def test_acquired_item_to_dict():
     item = create_item()
@@ -474,6 +503,7 @@ def test_knowledge_claim_to_dict():
 # EnforcementResult
 # ---------------------------------------------------------------------------
 
+
 def test_enforcement_result_to_dict():
     result = EnforcementResult("LAW-001", True, "ok")
     d = result.to_dict()
@@ -488,6 +518,7 @@ def test_enforcement_result_repr():
 # ---------------------------------------------------------------------------
 # Edge cases
 # ---------------------------------------------------------------------------
+
 
 def test_acquired_item_with_empty_context():
     item = create_item(context={})
@@ -550,6 +581,7 @@ def test_retention_for_knowledge():
 
 def test_enforce_law_024_accountability():
     from ucies.enforce import enforce_law_024_accountability
+
     record = create_audit()
     results = enforce_law_024_accountability(record)
     assert results[0].passed
@@ -561,6 +593,7 @@ def test_enforce_law_024_accountability():
 
 def test_enforce_law_031_cross_domain():
     from ucies.enforce import enforce_law_031_no_cross_domain_leakage
+
     results = enforce_law_031_no_cross_domain_leakage("domain_a", "domain_b", True)
     assert results[0].passed
 
@@ -573,6 +606,7 @@ def test_enforce_law_031_cross_domain():
 
 def test_enforce_law_032_cross_domain_contamination():
     from ucies.enforce import enforce_law_032_no_cross_domain_contamination
+
     results = enforce_law_032_no_cross_domain_contamination("domain_a", "domain_b", True)
     assert results[0].passed
 
@@ -582,6 +616,7 @@ def test_enforce_law_032_cross_domain_contamination():
 
 def test_enforce_law_008_acquisition_governance():
     from ucies.enforce import enforce_law_008_acquisition_governance
+
     item = create_item()
     results = enforce_law_008_acquisition_governance(item)
     assert results[0].passed
@@ -593,12 +628,14 @@ def test_enforce_law_008_acquisition_governance():
 
 def test_enforce_law_019_no_false_completeness():
     from ucies.enforce import enforce_law_019_no_false_completeness
+
     results = enforce_law_019_no_false_completeness("UNKNOWN")
     assert results[0].passed  # structural pass
 
 
 def test_enforce_law_007_simulation_segregation():
     from ucies.enforce import enforce_law_007_simulation_segregation
+
     results = enforce_law_007_simulation_segregation("SIMULATED")
     assert results[0].passed  # structural pass
 
@@ -788,7 +825,13 @@ def test_constitutional_halt_reset():
 
 def test_enforce_constitutional_halt_function():
     from ucies.caca_gates import GateEnforcementResult
-    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, EnforcementResult, enforce_constitutional_halt, set_constitutional_halt
+    from ucies.enforce import (
+        ConstitutionalHalt,
+        ConstitutionalHaltError,
+        EnforcementResult,
+        enforce_constitutional_halt,
+        set_constitutional_halt,
+    )
 
     halt = ConstitutionalHalt()
     set_constitutional_halt(halt)
@@ -814,7 +857,13 @@ def test_enforce_constitutional_halt_function():
 
 def test_request_review_lift_function():
     from ucies.caca_gates import GateEnforcementResult
-    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, EnforcementResult, request_review_lift, set_constitutional_halt
+    from ucies.enforce import (
+        ConstitutionalHalt,
+        ConstitutionalHaltError,
+        EnforcementResult,
+        request_review_lift,
+        set_constitutional_halt,
+    )
 
     halt = ConstitutionalHalt()
     set_constitutional_halt(halt)

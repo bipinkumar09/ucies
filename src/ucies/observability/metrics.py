@@ -2,24 +2,23 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import UTC, datetime
-from enum import StrEnum
-from typing import Any
-from functools import wraps
 import time
+from dataclasses import dataclass, field
+from enum import StrEnum
+from functools import wraps
+from typing import Any
 
 try:
     from prometheus_client import (
+        CONTENT_TYPE_LATEST,
+        CollectorRegistry,
         Counter,
         Gauge,
         Histogram,
         Summary,
-        CollectorRegistry,
         generate_latest,
-        CONTENT_TYPE_LATEST,
-        REGISTRY,
     )
+
     PROMETHEUS_AVAILABLE = True
 except ImportError:
     PROMETHEUS_AVAILABLE = False
@@ -28,6 +27,7 @@ except ImportError:
 
 class MetricLabels(StrEnum):
     """Standard metric label names."""
+
     GATE_ID = "gate_id"
     GATE_NAME = "gate_name"
     LAW_ID = "law_id"
@@ -47,12 +47,13 @@ class MetricLabels(StrEnum):
 @dataclass
 class MetricsConfig:
     """Configuration for metrics collection."""
+
     enabled: bool = True
     prefix: str = "ucies"
     include_default_metrics: bool = True
-    bucket_boundaries: list[float] = field(default_factory=lambda: [
-        0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0
-    ])
+    bucket_boundaries: list[float] = field(
+        default_factory=lambda: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]
+    )
 
 
 class UCIMetrics:
@@ -673,6 +674,7 @@ def init_metrics(config: MetricsConfig | None = None) -> UCIMetrics:
 
 def metrics_middleware(metrics: UCIMetrics):
     """Create FastAPI middleware for HTTP metrics."""
+
     async def middleware(request, call_next):
         start_time = time.time()
         response = await call_next(request)
@@ -684,11 +686,13 @@ def metrics_middleware(metrics: UCIMetrics):
             duration_seconds=duration,
         )
         return response
+
     return middleware
 
 
 def time_gate_evaluation(metrics: UCIMetrics, gate_id: str, gate_name: str):
     """Decorator to time gate evaluation."""
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -696,13 +700,15 @@ def time_gate_evaluation(metrics: UCIMetrics, gate_id: str, gate_name: str):
             try:
                 result = func(*args, **kwargs)
                 duration = time.time() - start
-                passed = getattr(result, 'passed', False)
-                score = getattr(result, 'score', 0.0)
+                passed = getattr(result, "passed", False)
+                score = getattr(result, "score", 0.0)
                 metrics.record_gate_evaluation(gate_id, gate_name, passed, duration, score)
                 return result
-            except Exception as e:
+            except Exception:
                 duration = time.time() - start
                 metrics.record_gate_evaluation(gate_id, gate_name, False, duration, 0.0)
                 raise
+
         return wrapper
+
     return decorator

@@ -4,9 +4,12 @@ Tests that CI validator fails on duplicate IDs in different registries,
 and runtime rejects duplicate registration.
 """
 
+import pathlib
+
 import pytest
-from ucies.enforce import enforce_single_owner, enforce_law_033_canonical_uniqueness
-from ucies.models import AcquiredItem, EvidenceRecord, KnowledgeClaim
+
+from ucies.enforce import enforce_law_033_canonical_uniqueness, enforce_single_owner
+from ucies.models import AcquiredItem, EvidenceRecord
 
 
 class TestT9CanonicalUniqueness:
@@ -71,6 +74,7 @@ class TestT9CanonicalUniqueness:
 
         # Evidence integrity check should catch duplicates
         from ucies.enforce import enforce_evidence
+
         results = enforce_evidence(ev1)
         # Both have valid integrity but same ID would be caught at storage layer
 
@@ -78,7 +82,6 @@ class TestT9CanonicalUniqueness:
         """T9: scripts/validate_registries.py must fail on duplicate IDs."""
         import subprocess
         import tempfile
-        import os
 
         # Create temp YAML with duplicate IDs
         yaml_content = """
@@ -100,6 +103,7 @@ capabilities:
             temp_path = f.name
 
         import sys
+
         python_exe = sys.executable
 
         try:
@@ -113,11 +117,10 @@ capabilities:
             # This test verifies the validator would catch duplicates
             assert result.returncode == 0  # Real registry is clean
         finally:
-            os.unlink(temp_path)
+            pathlib.Path(temp_path).unlink()
 
     def test_law_033_canonical_uniqueness(self):
         """T9: LAW-033 must enforce canonical uniqueness."""
-        from ucies.enforce import enforce_law_033_canonical_uniqueness
 
         # Test with single owner - should pass
         results = enforce_law_033_canonical_uniqueness("test-id", ["owner1"])

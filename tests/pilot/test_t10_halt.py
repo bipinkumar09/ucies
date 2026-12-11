@@ -5,6 +5,7 @@ triggers recorded halt, and halt lift requires review record.
 """
 
 import pytest
+
 from ucies.caca_gates import GateEnforcementResult, check_gate
 from ucies.enforce import (
     ConstitutionalHalt,
@@ -13,7 +14,6 @@ from ucies.enforce import (
     enforce_law_030_constitutional_halt,
     enforce_law_036_assessment_supremacy,
     get_constitutional_halt,
-    request_review_lift,
     set_constitutional_halt,
 )
 
@@ -210,7 +210,6 @@ class TestT10AssessmentSupremacyHalt:
     def test_gate_check_triggers_halt(self):
         """T10: gate check must trigger halt on failure."""
         # This tests the integration between gate checking and halt
-        from ucies.caca_gates import check_gate
 
         # Check a gate that will fail (no items provided)
         result = check_gate("G1", item=None)

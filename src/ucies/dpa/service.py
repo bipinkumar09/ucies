@@ -53,13 +53,13 @@ def _parse_enum(value: Any, enum_class: type) -> Any:
 def _deserialize_dpa_acceptance(data: dict[str, Any]) -> DPAAcceptance:
     """Deserialize DPAAcceptance with proper datetime/enum parsing."""
     # Parse datetime fields
-    for field_name in ['created_at', 'updated_at', 'accepted_at']:
+    for field_name in ["created_at", "updated_at", "accepted_at"]:
         if field_name in data:
             data[field_name] = _parse_datetime(data[field_name])
 
     # Parse enum fields
-    if 'status' in data:
-        data['status'] = _parse_enum(data['status'], DPAStatus)
+    if "status" in data:
+        data["status"] = _parse_enum(data["status"], DPAStatus)
 
     return DPAAcceptance(**data)
 
@@ -67,28 +67,28 @@ def _deserialize_dpa_acceptance(data: dict[str, Any]) -> DPAAcceptance:
 def _deserialize_data_subject_request(data: dict[str, Any]) -> DataSubjectRequest:
     """Deserialize DataSubjectRequest with proper datetime/enum parsing."""
     # Parse datetime fields
-    for field_name in ['submitted_at', 'verified_at', 'completed_at']:
+    for field_name in ["submitted_at", "verified_at", "completed_at"]:
         if field_name in data:
             data[field_name] = _parse_datetime(data[field_name])
 
     # Parse enum fields
-    if 'request_type' in data:
-        data['request_type'] = _parse_enum(data['request_type'], DataSubjectRequestType)
-    if 'status' in data:
-        data['status'] = _parse_enum(data['status'], DataSubjectRequestStatus)
+    if "request_type" in data:
+        data["request_type"] = _parse_enum(data["request_type"], DataSubjectRequestType)
+    if "status" in data:
+        data["status"] = _parse_enum(data["status"], DataSubjectRequestStatus)
 
     return DataSubjectRequest(**data)
 
 
 def _deserialize_onboarding_flow(data: dict[str, Any]) -> DPAOnboardingFlow:
     """Deserialize DPAOnboardingFlow with proper datetime parsing."""
-    for field_name in ['started_at', 'completed_at']:
+    for field_name in ["started_at", "completed_at"]:
         if field_name in data:
             data[field_name] = _parse_datetime(data[field_name])
 
     # Parse nested DPAAcceptance if present
-    if data.get('dpa_acceptance'):
-        data['dpa_acceptance'] = _deserialize_dpa_acceptance(data['dpa_acceptance'])
+    if data.get("dpa_acceptance"):
+        data["dpa_acceptance"] = _deserialize_dpa_acceptance(data["dpa_acceptance"])
 
     return DPAOnboardingFlow(**data)
 
@@ -116,11 +116,36 @@ class DPAServiceConfig:
     def __post_init__(self):
         if self.authorized_sub_processors is None:
             self.authorized_sub_processors = [
-                {"name": "Amazon Web Services", "purpose": "Compute, Storage, KMS", "location": "Per region", "dpa_status": "executed"},
-                {"name": "GitHub", "purpose": "Source code, CI/CD", "location": "US", "dpa_status": "executed"},
-                {"name": "PagerDuty", "purpose": "Incident alerting", "location": "US/EU", "dpa_status": "executed"},
-                {"name": "Grafana Cloud", "purpose": "Metrics, Logs", "location": "US/EU", "dpa_status": "executed"},
-                {"name": "Stripe", "purpose": "Billing", "location": "US/EU", "dpa_status": "executed"},
+                {
+                    "name": "Amazon Web Services",
+                    "purpose": "Compute, Storage, KMS",
+                    "location": "Per region",
+                    "dpa_status": "executed",
+                },
+                {
+                    "name": "GitHub",
+                    "purpose": "Source code, CI/CD",
+                    "location": "US",
+                    "dpa_status": "executed",
+                },
+                {
+                    "name": "PagerDuty",
+                    "purpose": "Incident alerting",
+                    "location": "US/EU",
+                    "dpa_status": "executed",
+                },
+                {
+                    "name": "Grafana Cloud",
+                    "purpose": "Metrics, Logs",
+                    "location": "US/EU",
+                    "dpa_status": "executed",
+                },
+                {
+                    "name": "Stripe",
+                    "purpose": "Billing",
+                    "location": "US/EU",
+                    "dpa_status": "executed",
+                },
             ]
 
         if self.data_residency_options is None:
@@ -458,7 +483,9 @@ class DPAService:
 
         return sorted(requests, key=lambda r: r.submitted_at, reverse=True)
 
-    def verify_request(self, request_id: str, verification_method: str = "email_link") -> DataSubjectRequest:
+    def verify_request(
+        self, request_id: str, verification_method: str = "email_link"
+    ) -> DataSubjectRequest:
         """Mark request as verified."""
         request = self._requests.get(request_id)
         if not request:
@@ -549,10 +576,31 @@ class DPAService:
                 "title": "Organization Information",
                 "description": "Provide your organization's legal details and DPO contact",
                 "fields": [
-                    {"name": "organization_name", "label": "Legal Entity Name", "type": "text", "required": True},
-                    {"name": "organization_address", "label": "Registered Address", "type": "textarea", "required": True},
-                    {"name": "organization_dpo_email", "label": "DPO Email", "type": "email", "required": True},
-                    {"name": "jurisdiction", "label": "Primary Jurisdiction", "type": "select", "options": ["EU", "UK", "US", "Other"], "required": True},
+                    {
+                        "name": "organization_name",
+                        "label": "Legal Entity Name",
+                        "type": "text",
+                        "required": True,
+                    },
+                    {
+                        "name": "organization_address",
+                        "label": "Registered Address",
+                        "type": "textarea",
+                        "required": True,
+                    },
+                    {
+                        "name": "organization_dpo_email",
+                        "label": "DPO Email",
+                        "type": "email",
+                        "required": True,
+                    },
+                    {
+                        "name": "jurisdiction",
+                        "label": "Primary Jurisdiction",
+                        "type": "select",
+                        "options": ["EU", "UK", "US", "Other"],
+                        "required": True,
+                    },
                 ],
             },
             {
@@ -560,28 +608,46 @@ class DPAService:
                 "title": "Data Processing Details",
                 "description": "Describe the personal data you'll process through UCIES",
                 "fields": [
-                    {"name": "data_categories", "label": "Categories of Personal Data", "type": "multiselect", "options": [
-                        "Contact information (name, email, phone)",
-                        "Identification data (employee ID, user ID)",
-                        "Authentication data (credentials, MFA tokens)",
-                        "Usage/behavioral data (audit logs, assessments)",
-                        "Technical data (IP addresses, device info)",
-                        "Special category data (if applicable)",
-                    ], "required": True},
-                    {"name": "data_subject_categories", "label": "Categories of Data Subjects", "type": "multiselect", "options": [
-                        "Employees",
-                        "Contractors",
-                        "Customers",
-                        "Prospects",
-                        "Website visitors",
-                    ], "required": True},
-                    {"name": "processing_purposes", "label": "Processing Purposes", "type": "multiselect", "options": [
-                        "Evidence ingestion and governance",
-                        "Knowledge management and assessment",
-                        "Audit logging and compliance reporting",
-                        "Security monitoring and incident response",
-                        "Service improvement and analytics",
-                    ], "required": True},
+                    {
+                        "name": "data_categories",
+                        "label": "Categories of Personal Data",
+                        "type": "multiselect",
+                        "options": [
+                            "Contact information (name, email, phone)",
+                            "Identification data (employee ID, user ID)",
+                            "Authentication data (credentials, MFA tokens)",
+                            "Usage/behavioral data (audit logs, assessments)",
+                            "Technical data (IP addresses, device info)",
+                            "Special category data (if applicable)",
+                        ],
+                        "required": True,
+                    },
+                    {
+                        "name": "data_subject_categories",
+                        "label": "Categories of Data Subjects",
+                        "type": "multiselect",
+                        "options": [
+                            "Employees",
+                            "Contractors",
+                            "Customers",
+                            "Prospects",
+                            "Website visitors",
+                        ],
+                        "required": True,
+                    },
+                    {
+                        "name": "processing_purposes",
+                        "label": "Processing Purposes",
+                        "type": "multiselect",
+                        "options": [
+                            "Evidence ingestion and governance",
+                            "Knowledge management and assessment",
+                            "Audit logging and compliance reporting",
+                            "Security monitoring and incident response",
+                            "Service improvement and analytics",
+                        ],
+                        "required": True,
+                    },
                 ],
             },
             {
@@ -589,9 +655,13 @@ class DPAService:
                 "title": "Sub-processor Acknowledgment",
                 "description": "Acknowledge authorized sub-processors (per DPA Section 3.4)",
                 "fields": [
-                    {"name": "sub_processors_acknowledged", "label": "Acknowledged Sub-processors", "type": "multiselect", "options": [
-                        sp["name"] for sp in self.config.authorized_sub_processors
-                    ], "required": True},
+                    {
+                        "name": "sub_processors_acknowledged",
+                        "label": "Acknowledged Sub-processors",
+                        "type": "multiselect",
+                        "options": [sp["name"] for sp in self.config.authorized_sub_processors],
+                        "required": True,
+                    },
                 ],
             },
             {
@@ -599,7 +669,13 @@ class DPAService:
                 "title": "Regional Configuration",
                 "description": "Select data residency region (per DPA Section 6.3)",
                 "fields": [
-                    {"name": "data_residency_region", "label": "Data Residency Region", "type": "select", "options": list(self.config.data_residency_options.keys()), "required": True},
+                    {
+                        "name": "data_residency_region",
+                        "label": "Data Residency Region",
+                        "type": "select",
+                        "options": list(self.config.data_residency_options.keys()),
+                        "required": True,
+                    },
                 ],
             },
             {
@@ -607,13 +683,26 @@ class DPAService:
                 "title": "DPA Acceptance",
                 "description": "Review and accept the Data Processing Addendum",
                 "fields": [
-                    {"name": "accepted_by", "label": "Authorized Signatory Name", "type": "text", "required": True},
-                    {"name": "acceptance_method", "label": "Acceptance Method", "type": "select", "options": ["electronic", "docusign"], "required": True},
+                    {
+                        "name": "accepted_by",
+                        "label": "Authorized Signatory Name",
+                        "type": "text",
+                        "required": True,
+                    },
+                    {
+                        "name": "acceptance_method",
+                        "label": "Acceptance Method",
+                        "type": "select",
+                        "options": ["electronic", "docusign"],
+                        "required": True,
+                    },
                 ],
             },
         ]
 
-    def export_customer_data(self, customer_id: str, subject_identifier: str, format: str = "json") -> dict[str, Any]:
+    def export_customer_data(
+        self, customer_id: str, subject_identifier: str, format: str = "json"
+    ) -> dict[str, Any]:
         """
         Export all personal data for a data subject (Art. 15/20).
 
@@ -632,7 +721,11 @@ class DPAService:
                 "MEM-M": {"description": "Model records", "records": [], "count": 0},
                 "MEM-P": {"description": "Process records", "records": [], "count": 0},
                 "MEM-U": {"description": "Domain records", "records": [], "count": 0},
-                "MEM-W": {"description": "Working memory (session only)", "records": [], "count": 0},
+                "MEM-W": {
+                    "description": "Working memory (session only)",
+                    "records": [],
+                    "count": 0,
+                },
             },
             "retention_schedule": self.config.default_retention,
         }

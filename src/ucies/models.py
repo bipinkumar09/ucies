@@ -2,7 +2,7 @@
 
 Every class here is a first-class entity in the governed interfaces.  IDs follow
 the namespace rules in plan/02 (col 2).  All 14 epistemic statuses are taken from
-registry/ontology/epistemic-statuses.yaml; all 12 knowledge states from
+registry/ontology/epistemic-statuses.yaml; all 13 knowledge states from
 registry/ontology/knowledge-states.yaml; memory classes from plan/09.
 """
 
@@ -19,38 +19,42 @@ from uuid import uuid4
 # Ontology constants  (source of truth: registry YAML files)
 # ---------------------------------------------------------------------------
 
-VALID_EPISTEMIC_STATUSES: frozenset[str] = frozenset({
-    "OBSERVED",
-    "REPORTED",
-    "RECORDED",
-    "INFERRED",
-    "HYPOTHESISED",
-    "ASSUMED",
-    "SIMULATED",
-    "EXPERIMENTALLY_VALIDATED",
-    "INDEPENDENTLY_VERIFIED",
-    "DISPUTED",
-    "UNKNOWN",
-    "INACCESSIBLE",
-    "UNOBSERVABLE",
-    "INAPPLICABLE",
-})
+VALID_EPISTEMIC_STATUSES: frozenset[str] = frozenset(
+    {
+        "OBSERVED",
+        "REPORTED",
+        "RECORDED",
+        "INFERRED",
+        "HYPOTHESISED",
+        "ASSUMED",
+        "SIMULATED",
+        "EXPERIMENTALLY_VALIDATED",
+        "INDEPENDENTLY_VERIFIED",
+        "DISPUTED",
+        "UNKNOWN",
+        "INACCESSIBLE",
+        "UNOBSERVABLE",
+        "INAPPLICABLE",
+    }
+)
 
-VALID_KNOWLEDGE_STATES: frozenset[str] = frozenset({
-    "NEWLY_ACQUIRED",
-    "UNDER_ASSESSMENT",
-    "VERIFIED",
-    "DISPUTED",
-    "ACCEPTED_WITHIN_SCOPE",
-    "CONTRADICTED",
-    "DEPRECATED",
-    "SUPERSEDED",
-    "EXPIRED",
-    "RETRACTED",
-    "WITHDRAWN",
-    "REJECTED",
-    "NOT_APPLICABLE",
-})
+VALID_KNOWLEDGE_STATES: frozenset[str] = frozenset(
+    {
+        "NEWLY_ACQUIRED",
+        "UNDER_ASSESSMENT",
+        "VERIFIED",
+        "DISPUTED",
+        "ACCEPTED_WITHIN_SCOPE",
+        "CONTRADICTED",
+        "DEPRECATED",
+        "SUPERSEDED",
+        "EXPIRED",
+        "RETRACTED",
+        "WITHDRAWN",
+        "REJECTED",
+        "NOT_APPLICABLE",
+    }
+)
 
 # Legal transitions:  from_state -> set of allowed to_states
 LEGAL_TRANSITIONS: dict[str, frozenset[str]] = {
@@ -69,13 +73,15 @@ LEGAL_TRANSITIONS: dict[str, frozenset[str]] = {
     "NOT_APPLICABLE": frozenset(),
 }
 
-VALID_ENFORCEMENT_POINTS: frozenset[str] = frozenset({
-    "acquisition",
-    "transition",
-    "write",
-    "read",
-    "pipeline",
-})
+VALID_ENFORCEMENT_POINTS: frozenset[str] = frozenset(
+    {
+        "acquisition",
+        "transition",
+        "write",
+        "read",
+        "pipeline",
+    }
+)
 
 
 class AuthorityLevel(StrEnum):
@@ -494,12 +500,12 @@ class EnforcementControl:
 class RecommendationType(StrEnum):
     """Types of recommendations that can be made."""
 
-    ACQUIRE = "acquire"           # Recommend acquiring new knowledge/evidence
-    TRANSITION = "transition"     # Recommend state transition
-    SUPERSEDE = "supersede"       # Recommend superseding existing knowledge
-    RETRACT = "retract"           # Recommend retracting knowledge
-    EVOLVE = "evolve"             # Recommend evolution of schema/process
-    COMPLIANCE = "compliance"     # Recommend compliance action
+    ACQUIRE = "acquire"  # Recommend acquiring new knowledge/evidence
+    TRANSITION = "transition"  # Recommend state transition
+    SUPERSEDE = "supersede"  # Recommend superseding existing knowledge
+    RETRACT = "retract"  # Recommend retracting knowledge
+    EVOLVE = "evolve"  # Recommend evolution of schema/process
+    COMPLIANCE = "compliance"  # Recommend compliance action
 
 
 class RecommendationStatus(StrEnum):
@@ -523,8 +529,8 @@ class Recommendation:
 
     id: str = field(default_factory=lambda: _generate_id("REC"))
     recommendation_type: RecommendationType = RecommendationType.ACQUIRE
-    target_id: str = ""                    # ID of item being recommended for action
-    target_type: str = ""                  # "knowledge_claim", "evidence", etc.
+    target_id: str = ""  # ID of item being recommended for action
+    target_type: str = ""  # "knowledge_claim", "evidence", etc.
     proposed_by: str = ""
     proposed_at: datetime = field(default_factory=_utc_now)
     rationale: str = ""
@@ -532,7 +538,7 @@ class Recommendation:
     reviewed_by: str | None = None
     reviewed_at: datetime | None = None
     review_notes: str = ""
-    authority_level_required: str = "A4"   # Minimum authority to act on this
+    authority_level_required: str = "A4"  # Minimum authority to act on this
     expiry: datetime | None = None
 
     def __post_init__(self) -> None:

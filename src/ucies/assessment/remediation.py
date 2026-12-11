@@ -8,14 +8,15 @@ from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
-from ucies.models import AuthorityLevel
-from ucies.caca_gates import GateEnforcementResult
+from ucies.assessment.conditional import ConditionalPass, ConditionType
 from ucies.assessment.engine import GateEvaluationDetail
-from ucies.assessment.conditional import ConditionalPass, RemediationCondition, ConditionType
+from ucies.caca_gates import GateEnforcementResult
+from ucies.models import AuthorityLevel
 
 
 class RemediationStatus(StrEnum):
     """Remediation plan status."""
+
     DRAFT = "DRAFT"
     PENDING_APPROVAL = "PENDING_APPROVAL"
     APPROVED = "APPROVED"
@@ -27,6 +28,7 @@ class RemediationStatus(StrEnum):
 
 class RemediationActionType(StrEnum):
     """Type of remediation action."""
+
     ADD_EVIDENCE = "ADD_EVIDENCE"
     CORRECT_EVIDENCE = "CORRECT_EVIDENCE"
     UPDATE_METADATA = "UPDATE_METADATA"
@@ -43,6 +45,7 @@ class RemediationActionType(StrEnum):
 
 class RemediationPriority(StrEnum):
     """Remediation priority."""
+
     LOW = "LOW"
     MEDIUM = "MEDIUM"
     HIGH = "HIGH"
@@ -53,6 +56,7 @@ class RemediationPriority(StrEnum):
 @dataclass
 class RemediationAction:
     """Single remediation action."""
+
     action_id: str
     action_type: RemediationActionType
     description: str
@@ -72,6 +76,7 @@ class RemediationAction:
 @dataclass
 class RemediationPlan:
     """Complete remediation plan for failed gates."""
+
     plan_id: str
     assessment_id: str
     conditional_pass_id: str | None = None
@@ -119,7 +124,9 @@ class RemediationPlan:
             "approved_at": self.approved_at.isoformat() if self.approved_at else None,
             "started_at": self.started_at.isoformat() if self.started_at else None,
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
-            "target_completion": self.target_completion.isoformat() if self.target_completion else None,
+            "target_completion": self.target_completion.isoformat()
+            if self.target_completion
+            else None,
         }
 
 
@@ -343,7 +350,8 @@ class RemediationEngine:
         else:
             critical_gates = {"G1", "G5", "G6", "G7", "G11", "G14", "G15", "G16"}
             failed_critical = [
-                gate_id for gate_id, detail in gate_details.items()
+                gate_id
+                for gate_id, detail in gate_details.items()
                 if not detail.passed and gate_id in critical_gates
             ]
             if failed_critical:
@@ -364,11 +372,13 @@ class RemediationEngine:
 
             # Add default action if no template
             if not gate_actions:
-                gate_actions = [{
-                    "type": RemediationActionType.CUSTOM,
-                    "description": f"Remediate {detail.gate_name} failure: {detail.violations[0] if detail.violations else 'Unknown'}",
-                    "verification": f"Gate {gate_id} passes on re-evaluation",
-                }]
+                gate_actions = [
+                    {
+                        "type": RemediationActionType.CUSTOM,
+                        "description": f"Remediate {detail.gate_name} failure: {detail.violations[0] if detail.violations else 'Unknown'}",
+                        "verification": f"Gate {gate_id} passes on re-evaluation",
+                    }
+                ]
 
             for action_template in gate_actions:
                 action_counter += 1
@@ -437,7 +447,7 @@ class RemediationEngine:
             if condition.status in (condition.status.SATISFIED, condition.status.WAIVED):
                 continue
 
-            action_id = f"{plan_id}-A{i+1:03d}"
+            action_id = f"{plan_id}-A{i + 1:03d}"
 
             # Map condition type to action type
             action_type_map = {
@@ -452,7 +462,9 @@ class RemediationEngine:
 
             action = RemediationAction(
                 action_id=action_id,
-                action_type=action_type_map.get(condition.condition_type, RemediationActionType.CUSTOM),
+                action_type=action_type_map.get(
+                    condition.condition_type, RemediationActionType.CUSTOM
+                ),
                 description=condition.description,
                 gate_id=condition.gate_id,
                 law_refs=condition.law_refs,
@@ -491,7 +503,7 @@ class RemediationEngine:
         if authority < AuthorityLevel.A5:
             return False, "Insufficient authority to approve plan (requires A5+)"
 
-        if plan.status != RemediationStatus.DRAFT and plan.status != RemediationStatus.PENDING_APPROVAL:
+        if plan.status not in (RemediationStatus.DRAFT, RemediationStatus.PENDING_APPROVAL):
             return False, f"Plan cannot be approved from status: {plan.status.value}"
 
         plan.status = RemediationStatus.APPROVED
@@ -665,12 +677,16 @@ class RemediationEngine:
 
         by_priority = {}
         for priority in RemediationPriority:
-            by_priority[priority.value] = sum(1 for p in self._plans.values() if p.priority == priority)
+            by_priority[priority.value] = sum(
+                1 for p in self._plans.values() if p.priority == priority
+            )
 
         total_actions = sum(len(p.actions) for p in self._plans.values())
         completed_actions = sum(
-            1 for p in self._plans.values()
-            for a in p.actions if a.status == RemediationStatus.COMPLETED
+            1
+            for p in self._plans.values()
+            for a in p.actions
+            if a.status == RemediationStatus.COMPLETED
         )
 
         return {
