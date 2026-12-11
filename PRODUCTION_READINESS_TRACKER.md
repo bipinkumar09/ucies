@@ -1,17 +1,18 @@
 # UCIES Ω∞ Production Readiness Tracker
 
 **Last Updated:** 2026-12-10  
-**Project Status:** Phase P5 (Bounded Pilot) — 85% complete (11/13 tasks done)  
-**Test Suite:** 569 tests passing (44.47% coverage, target ≥90%)  
+**Project Status:** Phase P5 (Bounded Pilot) — 92% complete (12/13 tasks done, P5-13 blocked on CACA reviewer)  
+**Test Suite:** 571 tests passing (44.62% coverage, target ≥90%)  
 **Registry Validation:** 0 failures (2 notes)  
 **Conformance Check:** Passing  
 **Lint:** ruff check src+tests clean, ruff format clean  
+**REQ→Test Traceability:** All 15 enforceable laws have test coverage  
 
 ---
 
 ## Executive Summary
 
-UCIES Ω∞ implements a constitutional governance framework for intelligence systems with 36 laws, 14 epistemic statuses, 13 knowledge states, 7 memory classes, and 16 CACA gates. The codebase has substantial implementation (536 tests pass) but has **critical gaps preventing production deployment**:
+UCIES Ω∞ implements a constitutional governance framework for intelligence systems with 36 laws, 14 epistemic statuses, 13 knowledge states, 7 memory classes, and 16 CACA gates. The codebase has substantial implementation (571 tests pass) but has **critical gaps preventing production deployment**:
 
 | Category | Status | Critical Items |
 |----------|--------|----------------|
@@ -19,7 +20,7 @@ UCIES Ω∞ implements a constitutional governance framework for intelligence sy
 | **Test Coverage** | 🔴 FAIL | 44.47% vs 90% required — API, legal, license, DPA, observability, providers, webui untested |
 | **Registry State** | 🟡 PARTIAL | Placeholder owners `[PENDING ISS-008]`; gates NOT_ASSESSED; capabilities/services template |
 | **Inconsistencies** | ✅ FIXED | P4-11, P4-12, P4-13 resolved (2026-12-09) |
-| **Production Hardening** | 🟡 PARTIAL | Secret scanning ✅, THIRD_PARTY_NOTICES ✅, REQ→test traceability pending, Docker HEALTHCHECK ✅ |
+| **Production Hardening** | 🟡 PARTIAL | Secret scanning ✅, THIRD_PARTY_NOTICES ✅, REQ→test traceability ✅, Docker HEALTHCHECK ✅ |
 
 ---
 
@@ -235,7 +236,7 @@ The CI pipeline (`pyproject.toml:144-160`, `.github/workflows/ci.yaml:118-125`) 
 | ~~P0~~ | ~~Fix P4-13: Standardize gate IDs~~ | ✅ Done (2026-12-09) |
 | ~~P1~~ | ~~Add secret scanning to CI (P4-14)~~ | ✅ Done (2026-12-09) |
 | ~~P1~~ | ~~Create THIRD_PARTY_NOTICES.md (P4-16)~~ | ✅ Done (2026-12-09) |
-| P1 | Add REQ→test traceability to CI (P4-15) | ⬜ Not started |
+| P1 | Add REQ→test traceability to CI (P4-15) | ✅ Done (2026-12-10) |
 | P1 | Add tests for `src/ucies/api/` (target: 90% coverage) | ⬜ Not started |
 | P1 | Add tests for `src/ucies/license/` | ⬜ Not started |
 | P1 | Add tests for `src/ucies/dpa/` | ⬜ Not started |
@@ -243,7 +244,7 @@ The CI pipeline (`pyproject.toml:144-160`, `.github/workflows/ci.yaml:118-125`) 
 | P1 | Add tests for `src/ucies/observability/` | ⬜ Not started |
 | P1 | Add tests for `src/ucies/providers/` | ⬜ Not started |
 | P1 | Add tests for `src/ucies/cli.py` | ✅ Done (test_cli.py, 2026-12-10) |
-| P0 | P5 pilot tests T1-T10 wired in CI | ⬜ Not started (tests exist, all pass) |
+| P0 | P5 pilot tests T1-T10 wired in CI | ✅ Done (2026-12-10) |
 
 ### Requires Founder Decisions (Blocked)
 
