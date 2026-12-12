@@ -47,6 +47,8 @@ def _get_error_detail(result) -> str:
     """Extract error detail from InterfaceResult."""
     if result.success:
         return ""
+    if result.error:
+        return result.error
     return "; ".join(r.message for r in result.results if not r.passed)
 
 
@@ -120,11 +122,11 @@ async def list_evidence(
 
     records = result.data
 
-    # Apply filters
+    # Apply filters (records are dicts from interface)
     if source:
-        records = [r for r in records if r.source == source]
+        records = [r for r in records if r["source"] == source]
     if epistemic_status:
-        records = [r for r in records if r.epistemic_status == epistemic_status]
+        records = [r for r in records if r["epistemic_status"] == epistemic_status]
 
     # Paginate
     total = len(records)

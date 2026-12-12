@@ -36,6 +36,8 @@ from ucies.models import (
     Recommendation,
 )
 from ucies.stores import (
+    StoreConflictError,
+    StoreError,
     StoreRegistry,
     get_store_registry,
 )
@@ -61,6 +63,7 @@ class InterfaceResult:
     results: list[EnforcementResult]
     data: Any = None
     audit_id: str | None = None
+    error: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -273,7 +276,12 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
             return InterfaceResult(False, enforcement)
 
         store = self.registry.get(MemoryClass.MEM_E)
-        store.append(record)  # type: ignore[attr-defined]
+        try:
+            store.append(record)  # type: ignore[attr-defined]
+        except StoreConflictError as e:
+            return InterfaceResult(False, enforcement, error=str(e))
+        except StoreError as e:
+            return InterfaceResult(False, enforcement, error=str(e))
 
         audit_id = self._record_audit(
             _AuditParams(
@@ -308,6 +316,13 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         store = self.registry.get(MemoryClass.MEM_E)
         record = store.get(evidence_id)  # type: ignore[attr-defined]
 
+        if record is None:
+            return InterfaceResult(
+                False,
+                enforcement,
+                error=f"Evidence record {evidence_id} not found",
+            )
+
         audit_id = self._record_audit(
             _AuditParams(
                 record_type="evidence",
@@ -319,7 +334,7 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
             )
         )
 
-        data = {"record": record.to_dict() if record else None}
+        data = {"record": record.to_dict()}
         return InterfaceResult(True, enforcement, data, audit_id)
 
     def evidence_list(

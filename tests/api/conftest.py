@@ -26,8 +26,14 @@ def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def app(data_dir: Path):
     """Create test app with isolated stores."""
     from ucies.api.main import create_app
+    from ucies.interface import GovernedInterface
+    from ucies.stores import StoreRegistry
 
-    return create_app()
+    registry = StoreRegistry(data_dir)
+    interface = GovernedInterface(registry)
+    app = create_app()
+    app.state.interface = interface
+    return app
 
 
 @pytest.fixture()
