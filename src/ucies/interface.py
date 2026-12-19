@@ -922,14 +922,23 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
         reason: str,
         caller_identity: str,
     ) -> InterfaceResult:
-        """Review constitutional halt (LAW-036)."""
+        """Review constitutional halt (LAW-036).
+
+        The halt is lifted ONLY when the decision is "GRANT" AND the
+        review actually grants it. A "DENY" decision records the review
+        and leaves the halt in place (fail closed).
+        """
         from ucies.enforce import request_review_lift
 
         if decision not in ("GRANT", "DENY"):
             return InterfaceResult(False, [], {"error": "Decision must be GRANT or DENY"})
 
-        # Request review lift
-        granted = request_review_lift(reviewer_identity, reason)
+        halt = get_constitutional_halt()
+        lifted = False
+        if decision == "GRANT":
+            # Only a GRANT decision may attempt to lift the halt.
+            lifted = request_review_lift(reviewer_identity, reason)
+        # DENY records the review but never lifts the halt.
 
         audit_id = self._record_audit(
             _AuditParams(
@@ -938,15 +947,24 @@ class GovernedInterface:  # ruff: ignore[too-many-public-methods]
                 action=f"review_{decision.lower()}",
                 caller_identity=caller_identity,
                 authorising_interface="governed_interface.halt_review",
-                details={"reviewer": reviewer_identity, "decision": decision, "reason": reason},
+                details={
+                    "reviewer": reviewer_identity,
+                    "decision": decision,
+                    "reason": reason,
+                    "lifted": lifted,
+                },
             )
         )
 
-        halt = get_constitutional_halt()
         return InterfaceResult(
             True,
             [],
-            {"halted": halt.is_halted, "decision": decision, "reviewed_by": reviewer_identity},
+            {
+                "halted": halt.is_halted,
+                "decision": decision,
+                "reviewed_by": reviewer_identity,
+                "lifted": lifted,
+            },
             audit_id,
         )
 

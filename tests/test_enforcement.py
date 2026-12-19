@@ -887,3 +887,146 @@ def test_request_review_lift_function():
     granted = request_review_lift("sovereign_reviewer", "Emergency fix approved")
     assert granted is True
     assert halt.is_halted is False
+
+
+# ---------------------------------------------------------------------------
+# B2 regression: halt_review must not lift the halt on a DENY decision
+# ---------------------------------------------------------------------------
+
+
+def _halted_interface(tmp_path):
+    """Build a GovernedInterface backed by a temp store + halted global."""
+    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, set_constitutional_halt
+    from ucies.interface import GovernedInterface
+    from ucies.stores import StoreRegistry
+
+    halt = ConstitutionalHalt()
+    set_constitutional_halt(halt)
+    registry = StoreRegistry(tmp_path / "data")
+    interface = GovernedInterface(registry)
+    return interface, halt
+
+
+def test_halt_review_deny_keeps_halt(tmp_path):
+    """A DENY review must never lift the constitutional halt."""
+    from ucies.enforce import ConstitutionalHaltError
+    from ucies.caca_gates import GateEnforcementResult
+
+    interface, halt = _halted_interface(tmp_path)
+    try:
+        halt.check_and_halt(
+            {
+                "G1": GateEnforcementResult(
+                    gate_id="G1",
+                    gate_name="Constitutional alignment",
+                    passed=False,
+                    enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+                    details={"item_id": "test-001"},
+                ),
+            },
+            "test_operation",
+            "test_caller",
+        )
+    except ConstitutionalHaltError:
+        pass
+    assert halt.is_halted is True
+
+    result = interface.halt_review("reviewer", "DENY", "not justified", "caller")
+
+    assert result.success is True
+    assert result.data["halted"] is True
+    assert result.data["lifted"] is False
+    assert halt.is_halted is True
+    # The review was still audited.
+    assert result.audit_id
+
+
+def test_halt_review_grant_lifts_halt(tmp_path):
+    """A GRANT review with justification lifts the halt."""
+    from ucies.enforce import ConstitutionalHaltError
+    from ucies.caca_gates import GateEnforcementResult
+
+    interface, halt = _halted_interface(tmp_path)
+    try:
+        halt.check_and_halt(
+            {
+                "G1": GateEnforcementResult(
+                    gate_id="G1",
+                    gate_name="Constitutional alignment",
+                    passed=False,
+                    enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+                    details={"item_id": "test-001"},
+                ),
+            },
+            "test_operation",
+            "test_caller",
+        )
+    except ConstitutionalHaltError:
+        pass
+    assert halt.is_halted is True
+
+    result = interface.halt_review("sovereign_reviewer", "GRANT", "justification", "caller")
+
+    assert result.success is True
+    assert result.data["halted"] is False
+    assert result.data["lifted"] is True
+    assert halt.is_halted is False
+
+
+def test_halt_review_grant_without_justification_keeps_halt(tmp_path):
+    """A GRANT review with an empty justification is refused (still halted)."""
+    from ucies.enforce import ConstitutionalHaltError
+    from ucies.caca_gates import GateEnforcementResult
+
+    interface, halt = _halted_interface(tmp_path)
+    try:
+        halt.check_and_halt(
+            {
+                "G1": GateEnforcementResult(
+                    gate_id="G1",
+                    gate_name="Constitutional alignment",
+                    passed=False,
+                    enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+                    details={"item_id": "test-001"},
+                ),
+            },
+            "test_operation",
+            "test_caller",
+        )
+    except ConstitutionalHaltError:
+        pass
+
+    result = interface.halt_review("reviewer", "GRANT", "", "caller")
+
+    assert result.success is True
+    assert result.data["lifted"] is False
+    assert halt.is_halted is True
+
+
+def test_halt_review_invalid_decision_rejected(tmp_path):
+    """A decision other than GRANT/DENY is rejected and changes nothing."""
+    from ucies.enforce import ConstitutionalHaltError
+    from ucies.caca_gates import GateEnforcementResult
+
+    interface, halt = _halted_interface(tmp_path)
+    try:
+        halt.check_and_halt(
+            {
+                "G1": GateEnforcementResult(
+                    gate_id="G1",
+                    gate_name="Constitutional alignment",
+                    passed=False,
+                    enforcement_results=[EnforcementResult("LAW-001", False, "Owner required")],
+                    details={"item_id": "test-001"},
+                ),
+            },
+            "test_operation",
+            "test_caller",
+        )
+    except ConstitutionalHaltError:
+        pass
+
+    result = interface.halt_review("reviewer", "MAYBE", "reason", "caller")
+
+    assert result.success is False
+    assert halt.is_halted is True
