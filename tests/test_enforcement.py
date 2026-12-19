@@ -896,7 +896,7 @@ def test_request_review_lift_function():
 
 def _halted_interface(tmp_path):
     """Build a GovernedInterface backed by a temp store + halted global."""
-    from ucies.enforce import ConstitutionalHalt, ConstitutionalHaltError, set_constitutional_halt
+    from ucies.enforce import ConstitutionalHalt, set_constitutional_halt
     from ucies.interface import GovernedInterface
     from ucies.stores import StoreRegistry
 
@@ -909,8 +909,8 @@ def _halted_interface(tmp_path):
 
 def test_halt_review_deny_keeps_halt(tmp_path):
     """A DENY review must never lift the constitutional halt."""
-    from ucies.enforce import ConstitutionalHaltError
     from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHaltError
 
     interface, halt = _halted_interface(tmp_path)
     try:
@@ -943,8 +943,8 @@ def test_halt_review_deny_keeps_halt(tmp_path):
 
 def test_halt_review_grant_lifts_halt(tmp_path):
     """A GRANT review with justification lifts the halt."""
-    from ucies.enforce import ConstitutionalHaltError
     from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHaltError
 
     interface, halt = _halted_interface(tmp_path)
     try:
@@ -975,8 +975,8 @@ def test_halt_review_grant_lifts_halt(tmp_path):
 
 def test_halt_review_grant_without_justification_keeps_halt(tmp_path):
     """A GRANT review with an empty justification is refused (still halted)."""
-    from ucies.enforce import ConstitutionalHaltError
     from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHaltError
 
     interface, halt = _halted_interface(tmp_path)
     try:
@@ -1005,8 +1005,8 @@ def test_halt_review_grant_without_justification_keeps_halt(tmp_path):
 
 def test_halt_review_invalid_decision_rejected(tmp_path):
     """A decision other than GRANT/DENY is rejected and changes nothing."""
-    from ucies.enforce import ConstitutionalHaltError
     from ucies.caca_gates import GateEnforcementResult
+    from ucies.enforce import ConstitutionalHaltError
 
     interface, halt = _halted_interface(tmp_path)
     try:

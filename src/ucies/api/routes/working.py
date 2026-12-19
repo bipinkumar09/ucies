@@ -1,6 +1,6 @@
 """Working Memory (MEM-W) routes."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -50,7 +50,7 @@ async def put_working(request: Request, session_id: str, key: str, payload: Work
         session_id=session_id,
         key=key,
         data=payload.data,
-        created_at=datetime.utcnow(),  # Store doesn't return this, approximate
+        created_at=datetime.now(UTC),  # Store doesn't return this, approximate
         expires_at=None,  # Would need to compute from TTL
         audit_id=result.audit_id,
     )
@@ -72,7 +72,7 @@ async def get_working(request: Request, session_id: str, key: str):
         session_id=session_id,
         key=key,
         data=result.data,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(UTC),
         expires_at=None,
         audit_id=result.audit_id,
     )
@@ -113,7 +113,7 @@ async def get_session(request: Request, session_id: str):
         message="Session retrieved successfully",
         session_id=session_id,
         items=result.data,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(UTC),
         expires_at=None,
     )
 

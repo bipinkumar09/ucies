@@ -8,7 +8,7 @@ import base64
 import secrets
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
@@ -132,7 +132,7 @@ class LicenseGenerator:
         Returns:
             Signed LicenseKey
         """
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
         expires_at = now + timedelta(days=options.validity_days)
 
         # Generate customer ID if not provided

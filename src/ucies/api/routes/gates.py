@@ -1,6 +1,6 @@
 """CACA Gates routes."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -105,7 +105,7 @@ async def evaluate_gates(request: Request, payload: GateEvaluationRequest):
         item_type=payload.item_type,
         results=gate_responses,
         overall_passed=overall_passed,
-        evaluated_at=datetime.utcnow(),
+        evaluated_at=datetime.now(UTC),
     )
 
 
@@ -149,10 +149,10 @@ async def list_gates():
                 law=g["law"],
                 passed=True,
                 details={"name": g["name"]},
-                timestamp=datetime.utcnow(),
+                timestamp=datetime.now(UTC),
             )
             for g in gates_info
         ],
         overall_passed=True,
-        evaluated_at=datetime.utcnow(),
+        evaluated_at=datetime.now(UTC),
     )

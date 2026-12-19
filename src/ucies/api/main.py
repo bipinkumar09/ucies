@@ -157,7 +157,11 @@ def create_app() -> FastAPI:
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception):
         logger.error(
-            "Unhandled error on %s %s: %s", request.method, request.url.path, exc, exc_info=True
+            "Unhandled error on %s %s: %s",
+            request.method,
+            request.url.path,
+            exc,
+            exc_info=True,  # noqa: LOG014 - FastAPI calls this handler outside an active except block; exc_info is required for the traceback
         )
         return JSONResponse(
             status_code=500,

@@ -8,7 +8,7 @@ ProviderConfig which is stored encrypted in the database.
 import uuid
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from typing import Any
 
@@ -68,8 +68,8 @@ class ProviderConfig:
     consecutive_failures: int = 0
 
     # Audit
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     created_by: str = ""
     updated_by: str = ""
 

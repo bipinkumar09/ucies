@@ -5,7 +5,7 @@ DPA data models for UCIES Ω∞ SaaS onboarding.
 import json
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum, StrEnum
 from typing import Any
 
@@ -99,8 +99,8 @@ class DPAAcceptance:
     retention_overrides: dict[str, int] = field(default_factory=dict)  # memory_class -> days
 
     # Audit
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     ip_address: str = ""
     user_agent: str = ""
 
@@ -110,17 +110,17 @@ class DPAAcceptance:
     def accept(self, accepted_by: str, ip_address: str = "", user_agent: str = "") -> None:
         """Mark DPA as accepted."""
         self.status = DPAStatus.ACCEPTED
-        self.accepted_at = datetime.utcnow()
+        self.accepted_at = datetime.now(UTC)
         self.accepted_by = accepted_by
         self.ip_address = ip_address
         self.user_agent = user_agent
-        self.updated_at = datetime.utcnow()
+        self.updated_at = datetime.now(UTC)
 
     def reject(self, reason: str = "") -> None:
         """Mark DPA as rejected."""
         self.status = DPAStatus.REJECTED
         self.metadata["rejection_reason"] = reason
-        self.updated_at = datetime.utcnow()
+        self.updated_at = datetime.now(UTC)
 
     def is_valid(self) -> bool:
         """Check if DPA acceptance is currently valid."""
@@ -153,7 +153,7 @@ class DataSubjectRequest:
 
     # Processing
     status: DataSubjectRequestStatus = DataSubjectRequestStatus.SUBMITTED
-    submitted_at: datetime = field(default_factory=datetime.utcnow)
+    submitted_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     verified_at: datetime | None = None
     completed_at: datetime | None = None
 
@@ -213,7 +213,7 @@ class DPAOnboardingFlow:
     dpa_acceptance: DPAAcceptance | None = None
 
     # Timestamps
-    started_at: datetime = field(default_factory=datetime.utcnow)
+    started_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     completed_at: datetime | None = None
 
     def advance_step(self) -> bool:
@@ -223,7 +223,7 @@ class DPAOnboardingFlow:
 
         self.current_step += 1
         if self.current_step >= self.total_steps:
-            self.completed_at = datetime.utcnow()
+            self.completed_at = datetime.now(UTC)
             return True
         return False
 

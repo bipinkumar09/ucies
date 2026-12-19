@@ -5,9 +5,16 @@ Legal execution tracking models for UCIES Ω∞.
 import json
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any
+
+
+def _to_utc(dt: datetime) -> datetime:
+    """Normalise a datetime to aware UTC (naive values are legacy, stored as UTC)."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=UTC)
+    return dt
 
 
 class DatetimeEncoder(json.JSONEncoder):
@@ -128,8 +135,8 @@ class LegalExecutionItem:
     filing: FilingInfo = field(default_factory=FilingInfo)
 
     # Timeline
-    created_at: datetime = field(default_factory=datetime.utcnow)
-    updated_at: datetime = field(default_factory=datetime.utcnow)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     target_filing_date: datetime | None = None
     actual_filing_date: datetime | None = None
     estimated_completion: datetime | None = None
@@ -165,7 +172,7 @@ class LegalExecutionItem:
     def update_status(self, status: LegalExecutionStatus, modified_by: str = "") -> None:
         """Update status with timestamp."""
         self.status = status
-        self.updated_at = datetime.utcnow()
+        self.updated_at = datetime.now(UTC)
         if modified_by:
             self.last_modified_by = modified_by
 
@@ -173,7 +180,7 @@ class LegalExecutionItem:
         """Set next action item."""
         self.next_action_description = description
         self.next_action_date = due_date
-        self.updated_at = datetime.utcnow()
+        self.updated_at = datetime.now(UTC)
         if modified_by:
             self.last_modified_by = modified_by
 
@@ -190,7 +197,7 @@ class LegalExecutionItem:
             }
         )
         self.actual_cost += amount
-        self.updated_at = datetime.utcnow()
+        self.updated_at = datetime.now(UTC)
 
     def is_overdue(self) -> bool:
         """Check if next action is overdue."""
@@ -199,13 +206,13 @@ class LegalExecutionItem:
             LegalExecutionStatus.ABANDONED,
             LegalExecutionStatus.REJECTED,
         ):
-            return datetime.utcnow() > self.next_action_date
+            return _to_utc(datetime.now(UTC)) > self.next_action_date
         return False
 
     def days_until_next_action(self) -> int | None:
         """Days until next action (negative if overdue)."""
         if self.next_action_date:
-            delta = self.next_action_date - datetime.utcnow()
+            delta = self.next_action_date - _to_utc(datetime.now(UTC))
             return delta.days
         return None
 
@@ -265,7 +272,7 @@ DEFAULT_LEGAL_ITEMS = [
         priority=LegalExecutionPriority.CRITICAL,
         owner="bipin.kumar",
         assignee="bipin.kumar",
-        target_filing_date=datetime.utcnow() + timedelta(days=30),
+        target_filing_date=datetime.now(UTC) + timedelta(days=30),
         estimated_cost=15000.0,
         budget_approved=True,
         tags=["patent", "core-ip", "blocking"],
@@ -283,7 +290,7 @@ DEFAULT_LEGAL_ITEMS = [
         priority=LegalExecutionPriority.HIGH,
         owner="bipin.kumar",
         assignee="bipin.kumar",
-        target_filing_date=datetime.utcnow() + timedelta(days=60),
+        target_filing_date=datetime.now(UTC) + timedelta(days=60),
         estimated_cost=5000.0,
         budget_approved=True,
         tags=["trademark", "brand-protection"],
@@ -301,7 +308,7 @@ DEFAULT_LEGAL_ITEMS = [
         priority=LegalExecutionPriority.HIGH,
         owner="bipin.kumar",
         assignee="bipin.kumar",
-        target_filing_date=datetime.utcnow() + timedelta(days=45),
+        target_filing_date=datetime.now(UTC) + timedelta(days=45),
         estimated_cost=0.0,  # No filing fee
         budget_approved=True,
         tags=["export-control", "ccats", "government-sales"],

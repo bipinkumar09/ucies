@@ -6,7 +6,7 @@ Manages legal items, persists to storage, integrates with MEM-D audit trail.
 
 import json
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -20,6 +20,7 @@ from .models import (
     LegalExecutionPriority,
     LegalExecutionStatus,
     LegalExecutionType,
+    _to_utc,
 )
 
 
@@ -126,7 +127,7 @@ class LegalTrackingService:
         ]
         for field_name in datetime_fields:
             if data.get(field_name) and isinstance(data[field_name], str):
-                data[field_name] = datetime.fromisoformat(data[field_name])
+                data[field_name] = _to_utc(datetime.fromisoformat(data[field_name]))
 
         # Parse invoice dates
         if "invoices" in data:
@@ -247,7 +248,13 @@ class LegalTrackingService:
             }
             items = [i for i in items if i.status not in completed_statuses]
 
-        return sorted(items, key=lambda i: (i.priority.value, i.next_action_date or datetime.max))
+        return sorted(
+            items,
+            key=lambda i: (
+                i.priority.value,
+                _to_utc(i.next_action_date) if i.next_action_date else datetime.max,
+            ),
+        )
 
     def update_item(
         self,
@@ -267,7 +274,7 @@ class LegalTrackingService:
             if hasattr(item, key):
                 setattr(item, key, value)
 
-        item.updated_at = datetime.utcnow()
+        item.updated_at = datetime.now(UTC)
         if modified_by:
             item.last_modified_by = modified_by
 
@@ -333,7 +340,7 @@ class LegalTrackingService:
 
         if document_path not in item.document_paths:
             item.document_paths.append(document_path)
-            item.updated_at = datetime.utcnow()
+            item.updated_at = datetime.now(UTC)
             self._save_item(item)
         return item
 
@@ -343,7 +350,7 @@ class LegalTrackingService:
             item = self._items[item_id]
             # Mark as abandoned instead of deleting for audit trail
             item.status = LegalExecutionStatus.ABANDONED
-            item.updated_at = datetime.utcnow()
+            item.updated_at = datetime.now(UTC)
             self._save_item(item)
             return True
         return False
@@ -496,7 +503,7 @@ class LegalTrackingService:
         log_dir.mkdir(parents=True, exist_ok=True)
 
         log_entry = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "item_id": item.item_id,
             "title": item.title,
             "old_status": old_status.value,
@@ -504,7 +511,7 @@ class LegalTrackingService:
             "modified_by": modified_by,
         }
 
-        log_file = log_dir / f"status_changes_{datetime.utcnow().strftime('%Y%m')}.jsonl"
+        log_file = log_dir / f"status_changes_{datetime.now(UTC).strftime('%Y%m')}.jsonl"
         with Path(log_file).open("a") as f:
             f.write(json.dumps(log_entry) + "\n")
 

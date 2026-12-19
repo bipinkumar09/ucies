@@ -4,8 +4,15 @@ License key data models for UCIES Ω∞ commercial licensing.
 
 import base64
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
+
+
+def _to_utc(dt: datetime) -> datetime:
+    """Normalise a datetime to aware UTC (naive values are legacy, stored as UTC)."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=UTC)
+    return dt
 
 
 class LicenseTier(str, Enum):
@@ -160,12 +167,12 @@ class LicenseKey:
     @property
     def is_expired(self) -> bool:
         """Check if license has expired."""
-        return datetime.utcnow() > self.expires_at
+        return _to_utc(datetime.now(UTC)) > self.expires_at
 
     @property
     def days_remaining(self) -> int:
         """Days until expiration."""
-        delta = self.expires_at - datetime.utcnow()
+        delta = self.expires_at - _to_utc(datetime.now(UTC))
         return max(0, delta.days)
 
     @property
@@ -246,8 +253,8 @@ class LicenseKey:
             customer_name=data["customer_name"],
             customer_email=data["customer_email"],
             customer_id=data["customer_id"],
-            issued_at=datetime.fromisoformat(data["issued_at"]),
-            expires_at=datetime.fromisoformat(data["expires_at"]),
+            issued_at=_to_utc(datetime.fromisoformat(data["issued_at"])),
+            expires_at=_to_utc(datetime.fromisoformat(data["expires_at"])),
             max_domains=data.get("max_domains", 10),
             max_nodes=data.get("max_nodes", 100),
             features=features,

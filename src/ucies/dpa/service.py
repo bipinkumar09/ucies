@@ -7,7 +7,7 @@ Manages DPA acceptance flow, data subject requests, and compliance operations.
 import json
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -422,7 +422,7 @@ class DPAService:
 
         acceptance.status = DPAStatus.WITHDRAWN
         acceptance.metadata["withdrawal_reason"] = reason
-        acceptance.updated_at = datetime.utcnow()
+        acceptance.updated_at = datetime.now(UTC)
 
         self._save_acceptance(acceptance)
         return acceptance
@@ -492,7 +492,7 @@ class DPAService:
             raise ValueError(f"Request {request_id} not found")
 
         request.status = DataSubjectRequestStatus.VERIFIED
-        request.verified_at = datetime.utcnow()
+        request.verified_at = datetime.now(UTC)
         request.verification_method = verification_method
         request.verification_token = uuid.uuid4().hex
 
@@ -522,7 +522,7 @@ class DPAService:
             request.result_format = result_format
             request.result_location = result_location
 
-        request.completed_at = datetime.utcnow()
+        request.completed_at = datetime.now(UTC)
         request.processed_by = processed_by
 
         # Check legal holds for erasure requests
@@ -712,7 +712,7 @@ class DPAService:
         # For now, return structure
         return {
             "subject_identifier": subject_identifier,
-            "exported_at": datetime.utcnow().isoformat(),
+            "exported_at": datetime.now(UTC).isoformat(),
             "format": format,
             "data": {
                 "MEM-E": {"description": "Evidence records", "records": [], "count": 0},
@@ -756,7 +756,7 @@ class DPAService:
         return {
             "success": True,
             "subject_identifier": subject_identifier,
-            "erased_at": datetime.utcnow().isoformat(),
+            "erased_at": datetime.now(UTC).isoformat(),
             "memory_classes_erased": ["MEM-E", "MEM-K", "MEM-M", "MEM-P", "MEM-U", "MEM-W"],
             "memory_classes_retained": ["MEM-D"],
             "verification": "Cryptographic erasure completed",

@@ -1,6 +1,6 @@
 """Recommendations routes."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -93,7 +93,7 @@ async def accept_recommendation(request: Request, payload: RecommendationAcceptR
         recommendation_id=payload.recommendation_id,
         accepted=payload.accept,
         actor_identity=payload.actor_identity,
-        acted_at=datetime.utcnow(),
+        acted_at=datetime.now(UTC),
         audit_id=result.audit_id,
     )
 

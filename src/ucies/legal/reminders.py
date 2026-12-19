@@ -5,13 +5,13 @@ Automated reminders for legal execution items.
 import json
 import smtplib
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Any
 
-from .models import LegalExecutionItem
+from .models import LegalExecutionItem, _to_utc
 from .service import LegalTrackingService, get_legal_tracking_service
 
 
@@ -98,7 +98,7 @@ class ReminderScheduler:
         """Mark reminder as sent."""
         key = self._get_reminder_key(item_id, reminder_type, days_offset)
         self._sent_reminders[key] = {
-            "sent_at": datetime.utcnow().isoformat(),
+            "sent_at": datetime.now(UTC).isoformat(),
             "item_id": item_id,
             "reminder_type": reminder_type,
             "days_offset": days_offset,
@@ -257,7 +257,7 @@ This is an automated reminder from UCIES Legal Tracking.
         }
 
         items = self.legal_service.list_items(include_completed=False)
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
 
         for item in items:
             results["checked"] += 1
@@ -265,7 +265,7 @@ This is an automated reminder from UCIES Legal Tracking.
             if not item.next_action_date:
                 continue
 
-            days_until = (item.next_action_date - now).days
+            days_until = (_to_utc(item.next_action_date) - now).days
 
             # Upcoming reminders
             for interval in self.config.reminder_intervals:
@@ -381,13 +381,13 @@ This is an automated reminder from UCIES Legal Tracking.
         """Get upcoming reminder schedule for all items."""
         schedule = []
         items = self.legal_service.list_items(include_completed=False)
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
 
         for item in items:
             if not item.next_action_date:
                 continue
 
-            days_until = (item.next_action_date - now).days
+            days_until = (_to_utc(item.next_action_date) - now).days
 
             # Upcoming
             for interval in self.config.reminder_intervals:

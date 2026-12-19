@@ -1,6 +1,6 @@
 """Episodic Memory (MEM-P) routes."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -36,7 +36,7 @@ async def append_episodic(request: Request, payload: EpisodicAppendRequest):
     interface = request.app.state.interface
     caller = request.state.caller_identity
 
-    timestamp = payload.timestamp or datetime.utcnow()
+    timestamp = payload.timestamp or datetime.now(UTC)
 
     # Build context with domain/scope for LAW-010
     context = {}
