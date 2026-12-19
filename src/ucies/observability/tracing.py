@@ -14,16 +14,12 @@ try:
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
         OTLPSpanExporter as OTLPHTTPExporter,
     )
-    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-    from opentelemetry.instrumentation.requests import RequestsInstrumentor
-    from opentelemetry.instrumentation.sqlite3 import SQLite3Instrumentor
     from opentelemetry.propagate import set_global_textmap
-    from opentelemetry.propagators.b3 import B3MultiFormat
     from opentelemetry.propagators.composite import CompositeHTTPPropagator
-    from opentelemetry.propagators.jaeger import JaegerPropagator
     from opentelemetry.sdk.resources import SERVICE_NAME, SERVICE_VERSION, Resource
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
+    from opentelemetry.sdk.trace.sampling import ParentBasedTraceIdRatio
     from opentelemetry.trace import SpanKind, Status, StatusCode
 
     OTEL_AVAILABLE = True
@@ -34,6 +30,38 @@ except ImportError:
     SpanKind = None
     Status = None
     StatusCode = None
+    CompositeHTTPPropagator = None
+    set_global_textmap = None
+
+# Optional propagator formats are separate extras; missing one must not
+# disable core tracing (propagation just falls back to the default).
+try:
+    from opentelemetry.propagators.b3 import B3MultiFormat
+except ImportError:
+    B3MultiFormat = None
+
+try:
+    from opentelemetry.propagators.jaeger import JaegerPropagator
+except ImportError:
+    JaegerPropagator = None
+
+# Optional auto-instrumentation packages are separate extras; missing one
+# must not disable core tracing (they are used in _auto_instrument, which
+# already suppresses failures).
+try:
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+except ImportError:
+    FastAPIInstrumentor = None
+
+try:
+    from opentelemetry.instrumentation.requests import RequestsInstrumentor
+except ImportError:
+    RequestsInstrumentor = None
+
+try:
+    from opentelemetry.instrumentation.sqlite3 import SQLite3Instrumentor
+except ImportError:
+    SQLite3Instrumentor = None
 
 
 class _MockSpanKind:
@@ -107,7 +135,7 @@ class UCITracer:
         # Create tracer provider
         self._tracer_provider = TracerProvider(
             resource=resource,
-            sampler=trace.ParentBasedTraceIdRatio(self.config.sample_rate),
+            sampler=ParentBasedTraceIdRatio(self.config.sample_rate),
         )
 
         # Configure exporters
@@ -129,33 +157,30 @@ class UCITracer:
         # Set global tracer provider
         trace.set_tracer_provider(self._tracer_provider)
 
-        # Configure propagators
-        if self.config.propagate_headers:
-            propagator = CompositeHTTPPropagator(
-                [
-                    B3MultiFormat(),
-                    JaegerPropagator(),
-                ]
-            )
-            set_global_textmap(propagator)
+        # Configure propagators (only the formats actually installed)
+        if self.config.propagate_headers and CompositeHTTPPropagator is not None:
+            formats = [p for p in (B3MultiFormat, JaegerPropagator) if p is not None]
+            if formats:
+                propagator = CompositeHTTPPropagator([p() for p in formats])
+                set_global_textmap(propagator)
 
         # Get tracer
-        self._tracer = trace.get_tracer(
-            self.config.service_name,
-            version=self.config.service_version,
-        )
+        self._tracer = trace.get_tracer(self.config.service_name)
 
         # Auto-instrument
         self._auto_instrument()
 
     def _auto_instrument(self):
-        """Auto-instrument common libraries."""
-        with suppress(Exception):
-            FastAPIInstrumentor.instrument()
-        with suppress(Exception):
-            RequestsInstrumentor.instrument()
-        with suppress(Exception):
-            SQLite3Instrumentor.instrument()
+        """Auto-instrument common libraries (each optional)."""
+        if FastAPIInstrumentor is not None:
+            with suppress(Exception):
+                FastAPIInstrumentor.instrument()
+        if RequestsInstrumentor is not None:
+            with suppress(Exception):
+                RequestsInstrumentor.instrument()
+        if SQLite3Instrumentor is not None:
+            with suppress(Exception):
+                SQLite3Instrumentor.instrument()
 
     def get_tracer(self):
         """Get the tracer instance."""
