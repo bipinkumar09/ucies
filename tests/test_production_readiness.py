@@ -36,6 +36,10 @@ class TestHealthProbeFailsWhenStoreCannotOpen:
 
     @pytest.fixture(autouse=True)
     def _setup(self, tmp_path: Path):
+        from ucies.enforce import ConstitutionalHalt, set_constitutional_halt
+
+        # Reset the global halt so prior tests do not make health "degraded"
+        set_constitutional_halt(ConstitutionalHalt())
         self.data_dir = tmp_path / "health-probe-data"
         self.registry = StoreRegistry(self.data_dir)
         self.app = create_app()
