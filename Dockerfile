@@ -10,8 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
-COPY pyproject.toml .
+# Copy source and install
+COPY . .
 RUN pip install --no-cache-dir --prefix=/install .
 
 # Stage 2: Runtime

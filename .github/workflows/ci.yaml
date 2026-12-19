@@ -42,7 +42,7 @@ jobs:
         run: mypy src/ --ignore-missing-imports --no-strict-optional
 
       - name: Run Bandit (security linting)
-        run: bandit -r src/ -f json -o bandit-report.json || true
+        run: bandit -r src/ -f json -o bandit-report.json
 
       - name: Upload Bandit report
         uses: actions/upload-artifact@v4
@@ -51,7 +51,7 @@ jobs:
           path: bandit-report.json
 
       - name: Run TruffleHog (secret scanning)
-        uses: trufflesecurity/trufflehog@main
+        uses: trufflesecurity/trufflehog@v3.67.6
         with:
           path: ./
           base: main
@@ -80,10 +80,10 @@ jobs:
           pip install safety pip-audit
 
       - name: Run Safety check
-        run: safety check --json --output safety-report.json || true
+        run: safety check --json --output safety-report.json
 
       - name: Run pip-audit
-        run: pip-audit --format=json --output=pip-audit-report.json || true
+        run: pip-audit --format=json --output=pip-audit-report.json
 
       - name: Upload Safety report
         uses: actions/upload-artifact@v4
@@ -105,7 +105,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.12", "3.13"]
       fail-fast: false
     steps:
       - name: Checkout repository
@@ -265,7 +265,7 @@ jobs:
     if: github.event_name == 'push'
     steps:
       - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.20.0
         with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
           format: sarif
@@ -281,7 +281,7 @@ jobs:
         uses: anchore/scan-action@v3
         with:
           image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
-          fail-build: false
+          fail-build: true
           severity-cutoff: high
 
   # ========================================================================
@@ -365,8 +365,8 @@ jobs:
 
       - name: Update latest tag
         run: |
-          git tag -f latest
-          git push -f origin latest
+          git tag latest
+          git push origin latest
 
   # ========================================================================
   # Deploy to Staging (on develop branch)
