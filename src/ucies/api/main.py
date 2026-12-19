@@ -1,5 +1,6 @@
 """FastAPI application for UCIES REST API."""
 
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -22,8 +23,11 @@ from ucies.api.routes import (
     utility,
     working,
 )
+from ucies.api.schemas import ErrorResponse
 from ucies.interface import GovernedInterface
 from ucies.stores import StoreRegistry, get_store_registry, set_store_registry
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -95,23 +99,33 @@ def create_app() -> FastAPI:
     # Caller identity middleware
     @app.middleware("http")
     async def caller_identity_middleware(request: Request, call_next):
-        """Extract and validate caller identity from headers."""
-        # Caller identity is optional for health checks
+        """Extract and validate caller identity from headers.
+
+        Fail closed: when settings.require_caller_identity is on, a request
+        without X-Caller-Identity is rejected with 401.
+        """
+        # Caller identity is optional for health checks and docs
         if request.url.path in ["/health", "/docs", "/redoc", "/openapi.json"]:
             return await call_next(request)
 
-        caller_identity = request.headers.get("X-Caller-Identity")
-        if not caller_identity:
-            return JSONResponse(
-                status_code=401,
-                content={
-                    "error": "Missing caller identity",
-                    "detail": "X-Caller-Identity header is required",
-                },
-            )
+        if settings.require_caller_identity:
+            caller_identity = request.headers.get("X-Caller-Identity")
+            if not caller_identity:
+                return JSONResponse(
+                    status_code=401,
+                    content={
+                        "error": "Missing caller identity",
+                        "detail": "X-Caller-Identity header is required",
+                    },
+                )
+        else:
+            caller_identity = request.headers.get("X-Caller-Identity", "")
 
-        # Validate authority level if provided
+        # Validate authority level if provided (fail closed: missing/invalid
+        # authority is treated as level 0, the lowest; A5+ routes therefore
+        # require an explicit, valid header).
         authority_header = request.headers.get("X-Authority-Level")
+        authority = 0
         if authority_header:
             try:
                 authority = int(authority_header)
@@ -134,9 +148,24 @@ def create_app() -> FastAPI:
 
         # Store caller identity in request state for route handlers
         request.state.caller_identity = caller_identity
-        request.state.authority_level = authority_header
+        request.state.authority_level = authority
 
         return await call_next(request)
+
+    # Global exception handler: unexpected errors return the standard
+    # ErrorResponse shape (JSON) instead of FastAPI's default HTML 500.
+    @app.exception_handler(Exception)
+    async def unhandled_exception_handler(request: Request, exc: Exception):
+        logger.error(
+            "Unhandled error on %s %s: %s", request.method, request.url.path, exc, exc_info=True
+        )
+        return JSONResponse(
+            status_code=500,
+            content=ErrorResponse(
+                error="Internal server error",
+                detail=str(exc) if settings.debug else None,
+            ).model_dump(),
+        )
 
     # Include routers
     app.include_router(health.router, tags=["Health"])

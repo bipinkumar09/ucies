@@ -1,6 +1,6 @@
 """UJIS Integration routes (ISS-021 stub)."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -22,13 +22,14 @@ async def ujis_publish(request: Request, payload: UJISPublishRequest):
 
     # In real implementation, this would call UJIS API
     # For stub, we just log and return success
-    message_id = f"UJIS-MSG-{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')[:-3]}"
+    now = datetime.now(UTC)
+    message_id = f"UJIS-MSG-{now.strftime('%Y%m%d%H%M%S%f')[:-3]}"
 
     return UJISPublishResponse(
         message=f"Message published to UJIS topic '{payload.topic}' (stub)",
         message_id=message_id,
         topic=payload.topic,
-        published_at=datetime.utcnow(),
+        published_at=now,
     )
 
 
@@ -37,14 +38,15 @@ async def ujis_subscribe(request: Request, payload: UJISSubscribeRequest):
     """Subscribe to UJIS topic (stub implementation)."""
     get_ujis_client()
 
-    subscription_id = f"UJIS-SUB-{datetime.utcnow().strftime('%Y%m%d%H%M%S%f')[:-3]}"
+    now = datetime.now(UTC)
+    subscription_id = f"UJIS-SUB-{now.strftime('%Y%m%d%H%M%S%f')[:-3]}"
 
     return UJISSubscribeResponse(
         message=f"Subscribed to UJIS topic '{payload.topic}' (stub)",
         subscription_id=subscription_id,
         topic=payload.topic,
         callback_url=payload.callback_url,
-        created_at=datetime.utcnow(),
+        created_at=now,
     )
 
 
@@ -64,19 +66,15 @@ async def ujis_client_status(request: Request):
 @router.post("/client/configure")
 async def ujis_configure_client(request: Request, endpoint: str, api_key: str):
     """Configure UJIS client endpoint and API key (admin only)."""
-    authority_header = request.state.authority_level
-
-    # Require A5+ for configuration
-    if authority_header:
-        try:
-            authority = int(authority_header)
-            if authority < 5:
-                raise HTTPException(
-                    status_code=403,
-                    detail="UJIS client configuration requires authority level A5 or higher",
-                )
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid authority level")
+    # Fail closed: the middleware always sets an integer authority level
+    # (0 when the X-Authority-Level header is missing), so configuration
+    # without an explicit A5+ header is rejected.
+    authority = request.state.authority_level
+    if not isinstance(authority, int) or authority < 5:
+        raise HTTPException(
+            status_code=403,
+            detail="UJIS client configuration requires authority level A5 or higher",
+        )
 
     # In real implementation, this would reconfigure the client
     # For stub, we just return the config

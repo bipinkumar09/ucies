@@ -1,6 +1,6 @@
 """Constitutional Halt routes."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request
 
@@ -36,18 +36,15 @@ async def review_halt(request: Request, payload: HaltReviewRequest):
     interface = request.app.state.interface
     caller = request.state.caller_identity
 
-    # Verify authority level from header
-    authority_header = request.state.authority_level
-    if authority_header:
-        try:
-            authority = int(authority_header)
-            if authority < 5:
-                raise HTTPException(
-                    status_code=403,
-                    detail="Constitutional halt review requires authority level A5 or higher",
-                )
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid authority level")
+    # Fail closed: the middleware always sets an integer authority level
+    # (0 when the X-Authority-Level header is missing or invalid), so a
+    # review without an explicit A5+ header is rejected.
+    authority = request.state.authority_level
+    if not isinstance(authority, int) or authority < 5:
+        raise HTTPException(
+            status_code=403,
+            detail="Constitutional halt review requires authority level A5 or higher",
+        )
 
     if payload.decision not in ["GRANT", "DENY"]:
         raise HTTPException(status_code=400, detail="Decision must be GRANT or DENY")
@@ -69,7 +66,7 @@ async def review_halt(request: Request, payload: HaltReviewRequest):
         decision=payload.decision,
         halted=halt.is_halted,
         reviewed_by=payload.reviewer_identity,
-        reviewed_at=datetime.utcnow(),
+        reviewed_at=datetime.now(UTC),
     )
 
 
