@@ -8,7 +8,6 @@ touches ~/.ucies or any file outside tmp_path.
 """
 
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
 from cryptography.hazmat.primitives import serialization
@@ -21,7 +20,7 @@ from ucies.license.models import (
     LicenseStatus,
     LicenseTier,
 )
-from ucies.license.validator import LicenseValidator, ValidationResult
+from ucies.license.validator import LicenseValidator
 
 
 def _new_keypair() -> tuple[str, str]:
@@ -44,13 +43,13 @@ def _new_keypair() -> tuple[str, str]:
 
 
 def _make_key(generator: LicenseGenerator, **overrides) -> LicenseKey:
-    opts = dict(
-        tier=LicenseTier.ENTERPRISE,
-        customer_name="Acme Corp",
-        customer_email="admin@acme.example",
-        customer_id="cust-acme-1",
-        validity_days=365,
-    )
+    opts = {
+        "tier": LicenseTier.ENTERPRISE,
+        "customer_name": "Acme Corp",
+        "customer_email": "admin@acme.example",
+        "customer_id": "cust-acme-1",
+        "validity_days": 365,
+    }
     opts.update(overrides)
     return generator.generate(GenerationOptions(**opts))
 
@@ -102,16 +101,16 @@ class TestLicenseFeatures:
 class TestLicenseKey:
     def _key(self, **overrides) -> LicenseKey:
         now = datetime.now(UTC)
-        defaults = dict(
-            key_id="key-test-1",
-            tier=LicenseTier.ENTERPRISE,
-            customer_name="Acme",
-            customer_email="a@b.c",
-            customer_id="cust-1",
-            issued_at=now - timedelta(days=1),
-            expires_at=now + timedelta(days=30),
-            features=LicenseFeatures.for_tier(LicenseTier.ENTERPRISE),
-        )
+        defaults = {
+            "key_id": "key-test-1",
+            "tier": LicenseTier.ENTERPRISE,
+            "customer_name": "Acme",
+            "customer_email": "a@b.c",
+            "customer_id": "cust-1",
+            "issued_at": now - timedelta(days=1),
+            "expires_at": now + timedelta(days=30),
+            "features": LicenseFeatures.for_tier(LicenseTier.ENTERPRISE),
+        }
         defaults.update(overrides)
         return LicenseKey(**defaults)
 
