@@ -6,6 +6,7 @@ Verifies the P0 infra behaviours that the review fix established:
 3. Empty data_dir is handled (stores self-create on first access)
 4. Dockerfile declares HEALTHCHECK and a real uvicorn entrypoint
 5. Auth stubs are annotated to avoid SEC004 (in review they were)
+6. API settings use the UCIES_ env prefix and are cached
 
 Each test uses isolated temp directories so they never touch production data.
 """
@@ -201,3 +202,40 @@ class TestAuthStubMarkedSecure:
             "providers/auth.py must contain 'euron: ignore-security' "
             "on or near any stub credentials to pass SEC004 scanners"
         )
+
+
+# ---------------------------------------------------------------------------
+# API settings: UCIES_ env prefix, caching, safe CORS (B4/B5 regression guard)
+# ---------------------------------------------------------------------------
+
+
+class TestApiSettings:
+    """Settings must read UCIES_-prefixed env vars and be cached."""
+
+    def test_data_dir_reads_ucies_env_prefix(self, monkeypatch, tmp_path):
+        """UCIES_DATA_DIR env var is honoured by Settings (env_prefix)."""
+        monkeypatch.setenv("UCIES_DATA_DIR", str(tmp_path / "custom-data"))
+        from ucies.api.config import Settings
+
+        settings = Settings()
+        assert settings.data_dir == str(tmp_path / "custom-data")
+
+    def test_get_settings_is_cached(self, monkeypatch):
+        """get_settings() returns the same instance (lru_cache)."""
+        from ucies.api import config
+
+        config.get_settings.cache_clear()
+        monkeypatch.setenv("UCIES_DATA_DIR", "/tmp/ucies-test-a")
+        first = config.get_settings()
+        monkeypatch.setenv("UCIES_DATA_DIR", "/tmp/ucies-test-b")
+        second = config.get_settings()
+        config.get_settings.cache_clear()
+        assert first is second
+
+    def test_default_cors_origins_are_not_wildcard(self):
+        """The default CORS list must not allow any origin with credentials."""
+        from ucies.api.config import Settings
+
+        settings = Settings()
+        assert "*" not in settings.cors_origins
+        assert all(o.startswith("http://localhost") for o in settings.cors_origins)
