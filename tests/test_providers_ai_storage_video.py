@@ -8,40 +8,32 @@ implementations across three categories. All tests are deterministic
 import asyncio
 
 from ucies.providers.ai import (
+    AnthropicProvider,
     ChatChoice,
     ChatRequest,
     ChatResponse,
+    CustomAIProvider,
     EmbeddingData,
     EmbeddingRequest,
     EmbeddingResponse,
+    LocalLLMProvider,
     Message,
     MessageRole,
     ModelInfo,
     ModelType,
+    OpenAIProvider,
     SelfEvolvingAIProvider,
     Usage,
-)
-from ucies.providers.ai import (
-    AnthropicProvider,
-    CustomAIProvider,
-    LocalLLMProvider,
-    OpenAIProvider,
 )
 from ucies.providers.base import ProviderConfig, ProviderType
 from ucies.providers.storage import (
     AzureBlobStorageProvider,
     BucketConfig,
     CustomStorageProvider,
-    DownloadResult,
     GCSStorageProvider,
-    ListResult,
     LocalStorageProvider,
     MinIOStorageProvider,
-    PresignedUrlResult,
     S3StorageProvider,
-    StorageClass,
-    StorageObject,
-    UploadResult,
 )
 from ucies.providers.video import (
     AWSIVSVideoProvider,
@@ -539,7 +531,7 @@ class TestLocalStorageProvider:
     def test_upload_file(self, tmp_path):
         p = self._provider(tmp_path)
         src = tmp_path / "src.txt"
-        src.write_bytes("test data".encode())
+        src.write_bytes(b"test data")
         result = _run(p.upload_file("uploaded.txt", str(src)))
         assert result.success is True
         assert result.size == 9

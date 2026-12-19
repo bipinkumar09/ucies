@@ -11,6 +11,10 @@ import pytest
 from ucies.enforce import enforce_law_033_canonical_uniqueness, enforce_single_owner
 from ucies.models import AcquiredItem, EvidenceRecord
 
+# Project root (this file lives at tests/pilot/test_t09_uniqueness.py),
+# so subprocess calls work from any clone location, not just this machine.
+PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+
 
 class TestT9CanonicalUniqueness:
     """T9 - Canonical uniqueness tests."""
@@ -109,7 +113,7 @@ capabilities:
         try:
             result = subprocess.run(
                 [python_exe, "scripts/validate_registries.py"],
-                cwd="/Users/bipin/Desktop/Projects/ucies",
+                cwd=str(PROJECT_ROOT),
                 capture_output=True,
                 text=True,
             )
@@ -166,7 +170,7 @@ capabilities:
             # Note: we're testing the real validator, which should pass on real registry
             result = subprocess.run(
                 [python_exe, "scripts/validate_registries.py"],
-                cwd="/Users/bipin/Desktop/Projects/ucies",
+                cwd=str(PROJECT_ROOT),
                 capture_output=True,
                 text=True,
             )
