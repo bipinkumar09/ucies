@@ -21,6 +21,23 @@ classifiers = [
     "Topic :: Software Development :: Libraries",
 ]
 urls = { "Repository" = "https://github.com/echelonx-ventures/ucies", "Issues" = "https://github.com/echelonx-ventures/ucies/issues" }
+dependencies = [
+    # CLI
+    "click>=8.1.0",
+    # Core domain models & validation
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.3.0",
+    # HTTP API
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.29.0",
+    # License verification & signing
+    "cryptography>=42.0.0",
+    # Observability (used by ucies.observability)
+    "prometheus-client>=0.20.0",
+    "opentelemetry-api>=1.24.0",
+    "opentelemetry-sdk>=1.24.0",
+    "opentelemetry-exporter-prometheus>=0.45b0",
+]
 
 [project.optional-dependencies]
 dev = [
