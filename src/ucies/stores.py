@@ -37,6 +37,18 @@ class StoreError(Exception):
     pass
 
 
+class StoreSchemaError(StoreError):
+    """Raised when the database schema version is incompatible."""
+
+    pass
+
+
+# Schema version for all stores; bump on schema changes.
+# Stored in PRAGMA user_version. 0 = unset (legacy databases from before
+# versioning existed).
+SCHEMA_VERSION = 1
+
+
 class StoreNotFoundError(StoreError):
     """Raised when a record is not found."""
 
@@ -231,18 +243,39 @@ class BaseStore:
         self._ensure_db()
 
     def _ensure_db(self) -> None:
-        """Create database directory and initialize schema."""
+        """Create database directory, initialise schema, check version."""
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connection() as conn:
+            # Refuse to open a database written by a NEWER schema version
+            # (fail closed; a downgrade could silently corrupt data).
+            row = conn.execute("PRAGMA user_version").fetchone()
+            version = row[0] if row is not None else 0
+            if version > SCHEMA_VERSION:
+                msg = (
+                    f"Database {self.db_path} has schema version {version}, "
+                    f"but this code supports at most {SCHEMA_VERSION}. "
+                    "Upgrade the application before opening this database."
+                )
+                raise StoreSchemaError(msg)
+
             conn.executescript(self.config.schema)
+            if version != SCHEMA_VERSION:
+                conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             conn.commit()
 
     @contextmanager
     def _connection(self) -> Generator[sqlite3.Connection, None, None]:
-        """Get a database connection with row factory."""
+        """Get a database connection with row factory and WAL mode.
+
+        WAL (write-ahead logging) allows concurrent readers while a writer
+        holds the write lock; busy_timeout avoids immediate 'database is
+        locked' failures under concurrent access.
+        """
         conn = sqlite3.connect(self.db_path)
         conn.row_factory = sqlite3.Row
         try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA busy_timeout=5000")
             yield conn
         finally:
             conn.close()
