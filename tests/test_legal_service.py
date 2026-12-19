@@ -1,6 +1,6 @@
 """Tests for legal execution tracking service."""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -278,7 +278,7 @@ class TestLegalTrackingServiceUpdateItem:
             title="Test",
             description="Test",
         )
-        due = datetime.utcnow() + timedelta(days=7)
+        due = datetime.now(UTC) + timedelta(days=7)
 
         updated = service.set_next_action(
             item.item_id,
@@ -324,7 +324,7 @@ class TestLegalTrackingServiceAdditions:
             title="Test",
             description="Test",
         )
-        now = datetime.utcnow()
+        now = datetime.now(UTC)
 
         updated = service.add_invoice(
             item.item_id,
