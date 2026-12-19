@@ -156,9 +156,9 @@ class OAuth2Provider(AuthProvider):
         # This is the interface - actual implementation would make HTTP calls
         # euron: ignore-security - stub values for the prototype, not real credentials
         return {
-            "access_token": "mock_access_token",
-            "refresh_token": "mock_refresh_token",
-            "id_token": "mock_id_token",
+            "access_token": "mock_access_token",  # euron: ignore-security
+            "refresh_token": "mock_refresh_token",  # euron: ignore-security
+            "id_token": "mock_id_token",  # euron: ignore-security
             "token_type": "Bearer",
             "expires_in": 3600,
         }
@@ -177,8 +177,8 @@ class OAuth2Provider(AuthProvider):
         auth_config = self.parse_config()
         # In real implementation, call token_url with refresh_token
         return {
-            "access_token": "new_access_token",
-            "refresh_token": "new_refresh_token",
+            "access_token": "new_access_token",  # euron: ignore-security
+            "refresh_token": "new_refresh_token",  # euron: ignore-security
             "token_type": "Bearer",
             "expires_in": 3600,
         }
@@ -410,9 +410,9 @@ class CustomAuthProvider(AuthProvider):
     async def exchange_code(self, code: str) -> dict[str, Any]:
         auth_config = self.parse_config()
         return {
-            "access_token": "stub_custom_token",
-            "refresh_token": "stub_custom_refresh",
-        }  # euron: ignore-security
+            "access_token": "stub_custom_token",  # euron: ignore-security
+            "refresh_token": "stub_custom_refresh",  # euron: ignore-security
+        }
 
     async def get_user_info(self, access_token: str) -> dict[str, Any]:
         return {"sub": "custom_user"}
