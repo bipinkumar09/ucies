@@ -51,7 +51,9 @@ class TestSchemaVersioning:
         # Create a database with a newer schema version
         conn = sqlite3.connect(db_path)
         conn.executescript(config.schema)
-        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
+        conn.execute(
+            f"PRAGMA user_version = {SCHEMA_VERSION + 1}"
+        )  # euron: ignore-security - test constant
         conn.commit()
         conn.close()
 

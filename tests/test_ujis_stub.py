@@ -128,8 +128,9 @@ class TestUJISClient:
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             client = UJISClient(
-                endpoint="https://ujis.example.com", api_key="stub-real-key"
-            )  # euron: ignore-security - test value
+                endpoint="https://ujis.example.com",
+                api_key="stub-real-key",  # euron: ignore-security - test value
+            )
             assert len(w) == 1
 
         assert client.endpoint == "https://ujis.example.com"

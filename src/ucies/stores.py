@@ -260,7 +260,8 @@ class BaseStore:
 
             conn.executescript(self.config.schema)
             if version != SCHEMA_VERSION:
-                conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+                # SCHEMA_VERSION is a module-level int constant, never user input.
+                conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")  # euron: ignore-security
             conn.commit()
 
     @contextmanager
