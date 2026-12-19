@@ -269,7 +269,7 @@ class MonitoringProvider(Provider):
         """Create a dashboard."""
         pass
 
-    @dataclass
+    @abstractmethod
     async def get_dashboard(self, dashboard_id: str) -> Dashboard | None:
         """Get a dashboard by ID."""
         pass
